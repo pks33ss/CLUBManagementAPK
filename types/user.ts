@@ -7,7 +7,9 @@ export interface UserBasic {
   username: string | null
   name: string
   lastName: string
-  avatar: string | null
+    avatar: string | null
+  /** Foto de jugadora. Independiente del avatar de la cuenta. */
+  profilePhoto?: string | null
   isGhost?: boolean
 }
 
@@ -17,6 +19,7 @@ export interface UserPublic {
   name: string
   lastName: string
   avatar: string | null
+  profilePhoto?: string | null
   bio: string | null
   role: string
   isGhost?: boolean
@@ -56,6 +59,7 @@ export interface UserMe {
   lastName: string
   phone: string | null
   avatar: string | null
+  profilePhoto?: string | null
   bio: string | null
   role: string
   licenseType: LicenseType
@@ -112,6 +116,8 @@ export interface PlayerProfile {
 
   createdAt: string
   updatedAt: string
+  /** Devuelto por updatePlayerProfile: la foto vive en User. */
+  profilePhoto?: string | null
 }
 
 export type InjuryStatus = 'ACTIVE' | 'RECOVERED' | 'CHRONIC'

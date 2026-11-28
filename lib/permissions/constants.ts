@@ -34,7 +34,7 @@ export const RESOURCE_LABELS_ES: Record<PermissionResource, string> = {
   club_branding: 'Branding',
   stats: 'Estadísticas',
   role_admin: 'Gestión de roles',
-  player_profile: 'Perfiles de jugador',
+  player_profile: 'Perfiles de usuario',
   stats_config: 'Configuración de estadísticas',
   user_data: 'Datos privados de usuarios',
   ghost_edit: 'Edición de miembros no registrados',

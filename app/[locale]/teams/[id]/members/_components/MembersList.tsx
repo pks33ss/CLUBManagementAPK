@@ -14,6 +14,7 @@ import type { Role as PermissionRole } from '@/lib/permissions/types'
 import api from '@/lib/api'
 import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
 import { Can } from '@/lib/permissions/can'
+import PlayerAvatar, { JerseyLabel } from '@/components/PlayerAvatar'
 
 type Role = 'PLAYER' | 'ASSISTANT' | 'COACH' | 'ADMIN_TEAM'
 
@@ -61,6 +62,15 @@ export default function MembersList({
 }: Props) {
   const t = useTranslations('Members.list')
   const tRoles = useTranslations('Roles')
+
+  const getRoleLabel = (role: string): string => {
+    // next-intl tiene un método `has` para comprobar si la clave existe
+    if (tRoles.has(role as any)) {
+      return tRoles(role as any)
+    }
+    // Si no existe, devolvemos el nombre del rol tal cual (ej. "Tesorero Junior")
+    return role
+  }
   const tCommon = useTranslations('Common')
 
   const {
@@ -86,8 +96,18 @@ export default function MembersList({
   const [teams, setTeams] = useState<any[]>([])
   const [clubId, setClubId] = useState<string | null>(null)
 
+ // ===== Modal de roles =====
+  const initialRolesRef = useMemo(
+    () => (selectedMember ? getTargetRoles(selectedMember) : []),
+    [selectedMember]
+  )
+
+
   const teamId = members[0]?.teamId ?? null
   const permissionsReady = !permissionsLoading && !permissionsError
+
+ 
+
 
   // ===== Permisos derivados =====
   const canViewProfile =
@@ -150,15 +170,7 @@ export default function MembersList({
     }
   }
 
-  if (members.length === 0) {
-    return (
-      <Card>
-        <CardBody className="text-center py-8">
-          <p className="text-text-muted">{t('empty')}</p>
-        </CardBody>
-      </Card>
-    )
-  }
+ 
 
   // ===== Reglas por fila =====
   const canEditGhostRow = (m: MembershipWithUser) =>
@@ -181,7 +193,7 @@ export default function MembersList({
     return null
   }
 
-  const renderRoleBadges = (m: MembershipWithUser) => {
+   const renderRoleBadges = (m: MembershipWithUser) => {
     const teamRoles = getTargetRoles(m)
     const clubRoles = getClubRoles(m).filter(
       (r) => !teamRoles.includes(r as Role),
@@ -190,28 +202,24 @@ export default function MembersList({
     return (
       <div className="flex flex-wrap gap-1">
         {teamRoles.map((r) => (
-          <span key={`t-${r}`} title={`${tRoles(r)} · equipo`}>
-            <Badge variant={ROLE_VARIANT[r] || 'neutral'}>{tRoles(r)}</Badge>
+          <span key={`t-${r}`} title={`${getRoleLabel(r)} · equipo`}>
+            <Badge variant={ROLE_VARIANT[r] || 'neutral'}>{getRoleLabel(r)}</Badge>
           </span>
         ))}
         {clubRoles.map((r) => (
           <span
             key={`c-${r}`}
-            title={`${tRoles(r as any)} · club`}
+            title={`${getRoleLabel(r)} · club`}
             className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-surface-elevated text-text-secondary border border-border-subtle"
           >
-            {tRoles(r as any)}
+            {getRoleLabel(r)}
           </span>
         ))}
       </div>
     )
   }
 
-  // ===== Modal de roles =====
-  const initialRolesRef = useMemo(
-    () => (selectedMember ? getTargetRoles(selectedMember) : []),
-    [selectedMember]
-  )
+
 
   const openRoleModal = (member: MembershipWithUser) => {
     setSelectedMember(member)
@@ -341,6 +349,17 @@ export default function MembersList({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [createdMember, canAnyRoleAction])
 
+
+   if (members.length === 0) {
+    return (
+      <Card>
+        <CardBody className="text-center py-8">
+          <p className="text-text-muted">{t('empty')}</p>
+        </CardBody>
+      </Card>
+    )
+  }
+
   return (
     <>
       <Card>
@@ -376,45 +395,36 @@ export default function MembersList({
                 const profileHref = userProfileHref(m)
                 return (
                   <tr key={m.id} className="hover:bg-surface-elevated transition">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        {m.user?.avatar ? (
-                          <img
-                            src={m.user.avatar}
-                            alt={m.user.name}
-                            className="w-8 h-8 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-brand-primary/20 text-brand-primary flex items-center justify-center text-xs font-bold">
-                            {m.user?.name?.[0]?.toUpperCase() || '?'}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {canViewProfile ? (
-                              <Link
-                                href={profileHref ?? '#'}
-                                className="font-medium text-text-primary hover:text-brand-primary transition truncate"
-                              >
-                                {m.user?.name} {m.user?.lastName}
-                              </Link>
-                            ) : (
-                              <span className="font-medium text-text-primary truncate">
-                                {m.user?.name} {m.user?.lastName}
-                              </span>
-                            )}
-                            {m.user?.isGhost && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warning/20 text-warning font-bold uppercase">
-                                {t('ghost')}
-                              </span>
-                            )}
-                          </div>
-                          {m.user?.username && (
-                            <p className="text-xs text-brand-primary">{m.user.username}</p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
+                   <td className="px-6 py-4">
+  <div className="flex items-center gap-3">
+    <PlayerAvatar user={m.user} jerseyNumber={m.jerseyNumber} size="sm" />
+    <div className="min-w-0">
+      <div className="flex items-center gap-2 flex-wrap">
+        {canViewProfile ? (
+          <Link
+            href={profileHref ?? '#'}
+            className="font-medium text-text-primary hover:text-brand-primary transition truncate"
+          >
+            {m.user?.name} {m.user?.lastName}
+          </Link>
+        ) : (
+          <span className="font-medium text-text-primary truncate">
+            {m.user?.name} {m.user?.lastName}
+          </span>
+        )}
+        {m.user?.isGhost && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warning/20 text-warning font-bold uppercase">
+            {t('ghost')}
+          </span>
+        )}
+      </div>
+      {m.user?.username && (
+        <p className="text-xs text-brand-primary">{m.user.username}</p>
+      )}
+      <JerseyLabel jerseyNumber={m.jerseyNumber} position={m.position} className="mt-0.5" />
+    </div>
+  </div>
+</td>
                     <td className="px-6 py-4">{renderRoleBadges(m)}</td>
                     <td className="px-6 py-4 text-center text-sm text-text-secondary">
                       {m.jerseyNumber ?? '—'}
@@ -744,8 +754,8 @@ export default function MembersList({
                       />
                       <div className="flex-1">
                         <p className="font-medium text-text-primary">
-                          {tRoles(role.name as any) ?? role.name}
-                        </p>
+  {getRoleLabel(role.name)}
+</p>
                         {role.description && (
                           <p className="text-xs text-text-muted">{role.description}</p>
                         )}

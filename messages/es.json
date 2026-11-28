@@ -823,6 +823,25 @@
   },
   
  "UserProfile": {
+  "photo": {
+  "title": "Foto de jugadora",
+  "hint": "Se muestra en tu perfil, en las tablas de estadísticas y en los listados del equipo. Es independiente de la foto de tu cuenta.",
+  "accountAvatarNote": "Foto de tu cuenta (se mantiene arriba a la derecha)",
+  "formatHint": "JPG o PNG · máx. 5 MB · se recorta en círculo",
+  "upload": "Subir",
+  "change": "Cambiar",
+  "pick": "Elegir archivo",
+  "save": "Guardar foto",
+  "cancel": "Cancelar",
+  "remove": "Quitar foto",
+  "removeConfirm": "¿Quitar la foto de jugadora? Se volverá a usar la foto de tu cuenta o tus iniciales.",
+  "saved": "Foto actualizada",
+  "readOnly": "No tienes permisos para cambiar esta foto.",
+  "errorType": "El archivo debe ser una imagen.",
+  "errorSize": "La imagen supera los 5 MB.",
+  "errorRead": "No se pudo leer el archivo.",
+  "errorSave": "No se pudo guardar la foto."
+},  
   "tabs": {
     "teams": "Teams",
     "personal": "Personal",
@@ -835,6 +854,9 @@
   },
   "header": {
 	"editProfile": "Editar perfil",
+	"playerPhotoBadge": "Foto de jugadora",
+"accountPhotoBadge": "Foto de tu cuenta",
+"editGhostTooltip": "Editar datos",
   "save": "Guardar",
   "cancel": "Cancelar",
   "saving": "Guardando...",
@@ -1488,7 +1510,15 @@
 	"sessionSaveChanges": "Guardar cambios",
 	    "closeSessionButton": "Cerrar sesión",
     "closeSessionConfirm": "¿Seguro que quieres cerrar esta sesión? Ya no podrás editarla hasta que la reabras.",
-    
+ "save": {
+  "unsavedCount": "{n, plural, one {# fila sin guardar} other {# filas sin guardar}}",
+  "saveChanges": "💾 Guardar cambios",
+  "savingProgress": "Guardando {done}/{total}…",
+  "discard": "Descartar",
+  "shortcutHint": "Ctrl + S",
+  "discardConfirm": "¿Descartar {n} fila(s) editadas? Se perderán los cambios no guardados.",
+  "unsavedGuard": "Tienes {n} fila(s) sin guardar. Si continúas se perderán. ¿Continuar?"
+},   
 	"viewAggregateMatches": "Agregado Partidos",
     "viewAggregateTrainings": "Agregado Entrenamientos",
     "trainingModeBanner": "Estás viendo los datos acumulados de entrenamientos (sin rivales).",
@@ -2902,7 +2932,12 @@
     "none": "— Sin resultado"
   },
   "summaryTitle": "📊 Estadísticas del partido",
- 
+ "unsavedCount": "{n, plural, one {# fila sin guardar} other {# filas sin guardar}}",
+"saveChanges": "💾 Guardar cambios",
+"savingProgress": "Guardando {done}/{total}…",
+"discardChanges": "Descartar",
+"discardConfirm": "¿Descartar {n} fila(s) editadas? Se perderán los cambios no guardados.",
+"unsavedGuard": "Tienes {n} fila(s) sin guardar. Si continúas se perderán. ¿Continuar?",
 
   "importButton": "📥 Importar desde sesión",
   "editMatch": "✏️ Editar partido",

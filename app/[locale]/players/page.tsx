@@ -8,6 +8,7 @@ import { getSportIcon } from '@/lib/sport'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
 import { clubsApi, type ClubPlayer } from '@/lib/api/clubs'
 import { Button, Card, CardBody, Badge, Input } from '@/components/ui'
+import PlayerAvatar from '@/components/PlayerAvatar'
 import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
 import { Can } from '@/lib/permissions/can'
 import NoAccess from '@/components/permissions/NoAccess'
@@ -427,17 +428,7 @@ export default function PlayersPage() {
                       <tr key={player.id} className="hover:bg-surface-elevated transition">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            {player.avatar ? (
-                              <img
-                                src={player.avatar}
-                                alt={player.name}
-                                className="w-8 h-8 rounded-full object-cover shrink-0"
-                              />
-                            ) : (
-                              <div className="w-8 h-8 rounded-full bg-brand-primary/20 text-brand-primary flex items-center justify-center text-xs font-bold shrink-0">
-                                {player.name?.[0]?.toUpperCase() || '?'}
-                              </div>
-                            )}
+                            <PlayerAvatar user={player} size="sm" />
                             <div className="min-w-0">
                               {canViewPlayers ? (
                                 <Link

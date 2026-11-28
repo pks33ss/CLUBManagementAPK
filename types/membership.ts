@@ -47,9 +47,10 @@ export interface MembershipUser {
   username: string | null
   email: string | null
   avatar: string | null
+  profilePhoto?: string | null
   isGhost: boolean
-   phone?: string | null    
-  bio?: string | null   
+  phone?: string | null
+  bio?: string | null
 }
 
 /** Membership con `user` incluido — solo en /teams/:id/members */

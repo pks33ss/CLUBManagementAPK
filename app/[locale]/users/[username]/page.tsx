@@ -1,3 +1,5 @@
+// frontend-web/app/[locale]/users/[username]/page.tsx
+
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -10,9 +12,10 @@ import EquiposTab from './_components/EquiposTab'
 import PersonalTab from './_components/PersonalTab'
 import DeportivoTab from './_components/DeportivoTab'
 import LesionesTab from './_components/LesionesTab'
-import EditGhostProfileModal from '@/app/[locale]/teams/[id]/members/_components/EditGhostProfileModal' // <-- IMPORTANTE: ajusta la ruta si es necesario
+import EditGhostProfileModal from '@/app/[locale]/teams/[id]/members/_components/EditGhostProfileModal'
+import NoAccess from '@/components/permissions/NoAccess'
 import type { UserPublic, PlayerProfile, Injury, UserPermissions } from '@/types/user'
-import type { MembershipWithUser } from '@/types/membership' // Asegúrate de que tienes este tipo
+import type { MembershipWithUser } from '@/types/membership'
 
 type TabKey = 'equipos' | 'personal' | 'deportivo' | 'lesiones'
 
@@ -38,7 +41,8 @@ export default function UserProfilePage() {
   const [permissions, setPermissions] = useState<UserPermissions | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>('')
-  const [editingGhostUser, setEditingGhostUser] = useState<MembershipWithUser | null>(null) // <-- NUEVO
+  const [editingGhostUser, setEditingGhostUser] = useState<MembershipWithUser | null>(null)
+  const [permissionsLoading, setPermissionsLoading] = useState(true)
 
   const tabs = useMemo(
     () => [
@@ -50,12 +54,11 @@ export default function UserProfilePage() {
     [t],
   )
 
-   const fetchUser = useCallback(async () => {
+  const fetchUser = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
       
-      // Si el parámetro parece un CUID (empieza por 'c' y tiene ~25 caracteres), buscamos por ID.
       const isCuid = /^c[a-z0-9]{20,30}$/i.test(username)
       
       let userData
@@ -77,6 +80,19 @@ export default function UserProfilePage() {
       setLoading(false)
     }
   }, [username, t])
+
+  const fetchPermissions = useCallback(async (userId: string) => {
+    try {
+      setPermissionsLoading(true)
+      const perms = await usersApi.getPermissions(userId)
+      setPermissions(perms)
+    } catch (err) {
+      console.error('Error cargando permisos:', err)
+      setPermissions(null)
+    } finally {
+      setPermissionsLoading(false)
+    }
+  }, [])
 
   const fetchProfileData = useCallback(async () => {
     if (!user || !permissions?.canViewProfile) {
@@ -105,23 +121,22 @@ export default function UserProfilePage() {
     fetchUser()
   }, [fetchUser, router])
 
-  // ✅ AÑADIR ESTE NUEVO useEffect para cargar los permisos cuando el usuario esté listo
   useEffect(() => {
     if (!user) return
-    const fetchPermissions = async () => {
-      try {
-        const perms = await usersApi.getPermissions(user.id)
-        setPermissions(perms)
-      } catch (err) {
-        console.error('Error cargando permisos:', err)
-      }
-    }
-    fetchPermissions()
-  }, [user])
+    fetchPermissions(user.id)
+  }, [user, fetchPermissions])
 
   useEffect(() => {
     fetchProfileData()
   }, [fetchProfileData])
+
+  // 👇 AÑADE ESTE NUEVO useEffect AQUÍ
+  // Redirige de username a ID si el username tiene un punto
+  useEffect(() => {
+    if (user && username !== user.id && !username.startsWith('c')) {
+      router.replace(`/users/${user.id}?tab=${tab}`, { scroll: false })
+    }
+  }, [user, username, tab, router])
 
   const visibleTabs = useMemo(() => {
     if (!permissions?.canViewProfile) {
@@ -138,18 +153,18 @@ export default function UserProfilePage() {
     }
   }, [permissions, visibleTabs, tab, router, username])
 
-  const setTab = (next: TabKey) => {
-    router.replace(`/users/${username}?tab=${next}`, { scroll: false })
-  }
+const setTab = (next: TabKey) => {
+  // Usamos el ID del usuario en lugar del username para evitar problemas con puntos
+  const userId = user?.id || username
+  router.replace(`/users/${userId}?tab=${next}`, { scroll: false })
+}
 
-  // Construimos un objeto MembershipWithUser mínimo para el modal
   const handleOpenEditGhost = () => {
     if (!user || !user.memberships || user.memberships.length === 0) return
     const m = user.memberships[0]
     
-    // Creamos el objeto que espera el modal
     const fakeMembership: any = {
-      id: 'ghost-profile', // No importa para este endpoint
+      id: 'ghost-profile',
       teamId: m.team.id,
       userId: user.id,
       user: {
@@ -164,7 +179,7 @@ export default function UserProfilePage() {
     setEditingGhostUser(fakeMembership)
   }
 
-  if (loading) {
+  if (loading || permissionsLoading) {
     return (
       <div className="text-center py-12 text-text-muted">{t('loading')}</div>
     )
@@ -182,6 +197,20 @@ export default function UserProfilePage() {
     )
   }
 
+  if (!permissions?.canViewProfile) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <Link
+          href="/home"
+          className="text-brand-primary hover:underline inline-block mb-6"
+        >
+          {t('back')}
+        </Link>
+        <NoAccess backHref="/home" backLabel={t('backToHome')} />
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-4xl mx-auto">
       <Link
@@ -195,8 +224,9 @@ export default function UserProfilePage() {
         user={user}
         canEditProfile={permissions?.canEditProfile ?? false}
         canViewEmail={permissions?.canViewEmail ?? false}
-        onEditGhost={handleOpenEditGhost} // <-- NUEVO
-      />
+             onEditGhost={handleOpenEditGhost}
+     onPhotoSaved={fetchUser}
+   />
 
       {visibleTabs.length > 1 && (
         <div className="mt-6 flex flex-wrap gap-2 border-b border-border-subtle pb-2">
@@ -240,14 +270,13 @@ export default function UserProfilePage() {
         )}
       </div>
 
-      {/* NUEVO: Modal para editar datos del fantasma */}
       {editingGhostUser && (
         <EditGhostProfileModal
           member={editingGhostUser}
           onClose={() => setEditingGhostUser(null)}
           onSaved={async () => {
             setEditingGhostUser(null)
-            await fetchUser() // Recargamos los datos del usuario para ver los cambios
+            await fetchUser()
           }}
         />
       )}

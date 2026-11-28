@@ -7,6 +7,8 @@ import { Link } from '@/navigation'
 import api from '@/lib/api'
 import { teamsApi } from '@/lib/api/teams'
 import { matchesApi } from '@/lib/api/matches'
+import { usersApi } from '@/lib/api/users'
+import PlayerAvatar, { JerseyLabel } from '@/components/PlayerAvatar'
 import { Card, CardBody } from '@/components/ui'
 import PlayerStatsView from './_components/PlayerStatsView'
 import type {
@@ -26,6 +28,10 @@ interface PlayerLite {
   id: string
   name: string
   lastName: string
+  avatar?: string | null
+  profilePhoto?: string | null
+  jerseyNumber?: number | null
+  position?: string | null
 }
 
 export default function PlayerStatsPage() {
@@ -54,16 +60,30 @@ export default function PlayerStatsPage() {
     let cancelled = false
     setLoading(true)
 
-    Promise.all([
-      api.get(`/teams/${teamId}`),
-      matchesApi.getTeamSeasons(teamId).catch(() => [] as string[]),
-      teamsApi.getPlayerTeams(teamId, userId).catch(() => []),
-    ])
-      .then(([teamRes, seasonsRes, playerTeamsRes]) => {
-        if (cancelled) return
-
-        const teamData: TeamLite = teamRes.data
-        setTeam(teamData)
+  Promise.all([
+    api.get(`/teams/${teamId}`),
+    matchesApi.getTeamSeasons(teamId).catch(() => [] as string[]),
+    teamsApi.getPlayerTeams(teamId, userId).catch(() => []),
+    usersApi.getById(userId).catch(() => null),
+  ])
+    .then(([teamRes, seasonsRes, playerTeamsRes, userRes]) => {
+      if (cancelled) return
+      const teamData: TeamLite = teamRes.data
+      setTeam(teamData)
+      if (userRes) {
+        const membership = (userRes.memberships ?? []).find(
+          (m: any) => m.team?.id === teamId,
+        )
+        setPlayer({
+          id: userId,
+          name: userRes.name,
+          lastName: userRes.lastName,
+          avatar: userRes.avatar ?? null,
+          profilePhoto: (userRes as any).profilePhoto ?? null,
+          jerseyNumber: membership?.jerseyNumber ?? null,
+          position: membership?.position ?? null,
+        })
+      }
 
         const seasonList: SeasonOption[] = Array.isArray(seasonsRes)
           ? seasonsRes.map((s) => ({ id: s, name: s, startDate: null, endDate: null }))
@@ -142,17 +162,20 @@ export default function PlayerStatsPage() {
       fetchMatches(season, [teamId])
   }, [season, fetchMatches, teamId])
 
-  const handlePlayerLoaded = useCallback(
-    (p: { name: string; lastName: string }) => {
-      setPlayer((prev) => {
-        if (prev && prev.name === p.name && prev.lastName === p.lastName) {
-          return prev
-        }
-        return { id: userId, name: p.name, lastName: p.lastName }
-      })
-    },
-    [userId],
-  )
+const handlePlayerLoaded = useCallback(
+  (p: { name: string; lastName: string }) => {
+    setPlayer((prev) => ({
+      id: userId,
+      name: p.name,
+      lastName: p.lastName,
+      avatar: prev?.avatar ?? null,
+      profilePhoto: prev?.profilePhoto ?? null,
+      jerseyNumber: prev?.jerseyNumber ?? null,
+      position: prev?.position ?? null,
+    }))
+  },
+  [userId],
+)
 
   if (loading) {
     return (
@@ -189,17 +212,24 @@ export default function PlayerStatsPage() {
         {t('backToTeamStats')}
       </Link>
 
-      <Card className="mb-6">
-        <CardBody>
-          <h1 className="text-3xl font-bold text-text-primary">
-            👤{' '}
-            {player
-              ? `${player.name} ${player.lastName}`
-              : t('fallbackName')}
+  <Card className="mb-6">
+    <CardBody>
+      <div className="flex items-center gap-4">
+        <PlayerAvatar user={player} size="xl" />
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-text-primary truncate">
+            {player ? `${player.name} ${player.lastName}` : t('fallbackName')}
           </h1>
-          <p className="text-text-secondary mt-1">{team.name}</p>
-        </CardBody>
-      </Card>
+          <p className="text-text-secondary mt-1 truncate">{team.name}</p>
+          <JerseyLabel
+            jerseyNumber={player?.jerseyNumber}
+            position={player?.position}
+            className="mt-1.5"
+          />
+        </div>
+      </div>
+    </CardBody>
+  </Card>
 
       <PlayerStatsView
         teamId={teamId}

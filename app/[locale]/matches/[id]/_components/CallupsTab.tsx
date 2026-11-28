@@ -8,6 +8,7 @@ import api from '@/lib/api'
 import { getSportIcon } from '@/lib/sport'
 import type { MatchDetail } from '../page'
 import { Button, Card, CardBody, Modal } from '@/components/ui'
+import PlayerAvatar, { JerseyLabel } from '@/components/PlayerAvatar'
 
 interface Props {
   match: MatchDetail
@@ -31,6 +32,8 @@ interface PlayerRow {
   fromOtherTeam: boolean
   teamName?: string
   isGhost?: boolean
+  avatar?: string | null
+  profilePhoto?: string | null
   flags: CallupFlags
 }
 
@@ -147,15 +150,17 @@ export default function CallupsTab({ match, onUpdate }: Props) {
       }
 
       rows.push({
-        userId: m.user.id,
-        name: m.user.name,
-        lastName: m.user.lastName,
-        number: m.jerseyNumber,
-        position: m.position,
-        fromOtherTeam: false,
-        isGhost: m.user.isGhost,
-        flags,
-      })
+  userId: m.user.id,
+  name: m.user.name,
+  lastName: m.user.lastName,
+  number: m.jerseyNumber,
+  position: m.position,
+  fromOtherTeam: false,
+  isGhost: m.user.isGhost,
+  avatar: m.user.avatar,
+  profilePhoto: (m.user as any).profilePhoto,
+  flags,
+})
       seen.add(m.user.id)
     }
 
@@ -166,17 +171,19 @@ export default function CallupsTab({ match, onUpdate }: Props) {
         calledUpStatus: c.calledUpStatus ?? 'PENDING',
         confirmedStatus: c.confirmedStatus ?? 'PENDING',
       }
-      rows.push({
-        userId: c.userId,
-        name: c.user.name,
-        lastName: c.user.lastName,
-        number: null,
-        position: null,
-        fromOtherTeam: true,
-        teamName: t('otherTeam'),
-        isGhost: c.user.isGhost,
-        flags,
-      })
+rows.push({
+  userId: c.userId,
+  name: c.user.name,
+  lastName: c.user.lastName,
+  number: null,
+  position: null,
+  fromOtherTeam: true,
+  teamName: t('otherTeam'),
+  isGhost: c.user.isGhost,
+  avatar: c.user.avatar,
+  profilePhoto: (c.user as any).profilePhoto,
+  flags,
+})
     }
 
     return rows.sort((a, b) => (a.number ?? 999) - (b.number ?? 999))
@@ -401,26 +408,18 @@ export default function CallupsTab({ match, onUpdate }: Props) {
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  {row.number != null && (
-                    <div className="w-8 h-8 rounded-full bg-brand-primary text-bg-base flex items-center justify-center font-bold text-xs shrink-0">
-                      {row.number}
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="font-medium text-text-primary truncate">
-                      {row.name} {row.lastName}
-                    </p>
-                    <p className="text-xs text-text-muted truncate">
-                      {row.fromOtherTeam ? (
-                        <span className="text-info font-medium">
-                          🔄 {row.teamName}
-                        </span>
-                      ) : (
-                        translatePosition(row.position)
-                      )}
-                    </p>
-                  </div>
-                </div>
+  <PlayerAvatar user={row} size="md" />
+  <div className="min-w-0">
+    <p className="font-medium text-text-primary truncate">
+      {row.name} {row.lastName}
+    </p>
+    {row.fromOtherTeam ? (
+      <span className="text-xs text-info font-medium">🔄 {row.teamName}</span>
+    ) : (
+      <JerseyLabel jerseyNumber={row.number} position={row.position} />
+    )}
+  </div>
+</div>
 
                 <div className="grid grid-cols-3 md:contents gap-2 md:gap-0 pt-2 md:pt-0 border-t md:border-t-0 border-border-subtle">
                   <div className="flex justify-center">
@@ -523,11 +522,7 @@ export default function CallupsTab({ match, onUpdate }: Props) {
                     }}
                     className="w-4 h-4 accent-brand-primary"
                   />
-                  {player.number != null && (
-                    <span className="w-6 h-6 rounded-full bg-brand-primary text-bg-base flex items-center justify-center text-xs font-bold">
-                      {player.number}
-                    </span>
-                  )}
+                  <PlayerAvatar user={player} size="sm" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-text-primary truncate">
                       {player.name} {player.lastName}

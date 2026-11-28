@@ -279,6 +279,141 @@ function deriveRowValues(form: {
 const pct = (made: number, att: number) =>
   att > 0 ? Math.round((made / att) * 1000) / 10 : 0
 
+// ─────────────────────────────────────────────────────────────
+// BORRADOR LOCAL — única fuente de verdad mientras se edita.
+// Los derivados (REB, PTS, TC) NO se guardan: se calculan siempre.
+// ─────────────────────────────────────────────────────────────
+type StatDraft = {
+  minutes: number
+  seconds: number
+  reboundsOff: number
+  reboundsDef: number
+  assists: number
+  steals: number
+  blocks: number
+  turnovers: number
+  fouls: number
+  blocksAgainst: number
+  foulsDrawn: number
+  plusMinus: number
+  twoPointersMade: number
+  twoPointersAttempted: number
+  threePointersMade: number
+  threePointersAttempted: number
+  freeThrowsMade: number
+  freeThrowsAttempted: number
+}
+
+type StatSource = {
+  minutes?: number | null
+  seconds?: number | null
+  reboundsOff?: number | null
+  reboundsDef?: number | null
+  assists?: number | null
+  steals?: number | null
+  blocks?: number | null
+  turnovers?: number | null
+  fouls?: number | null
+  blocksAgainst?: number | null
+  foulsDrawn?: number | null
+  plusMinus?: number | null
+  twoPointersMade?: number | null
+  twoPointersAttempted?: number | null
+  threePointersMade?: number | null
+  threePointersAttempted?: number | null
+  freeThrowsMade?: number | null
+  freeThrowsAttempted?: number | null
+} | null | undefined
+
+function draftFromStats(s: StatSource): StatDraft {
+  return {
+    minutes: s?.minutes ?? 0,
+    seconds: s?.seconds ?? 0,
+    reboundsOff: s?.reboundsOff ?? 0,
+    reboundsDef: s?.reboundsDef ?? 0,
+    assists: s?.assists ?? 0,
+    steals: s?.steals ?? 0,
+    blocks: s?.blocks ?? 0,
+    turnovers: s?.turnovers ?? 0,
+    fouls: s?.fouls ?? 0,
+    blocksAgainst: s?.blocksAgainst ?? 0,
+    foulsDrawn: s?.foulsDrawn ?? 0,
+    plusMinus: s?.plusMinus ?? 0,
+    twoPointersMade: s?.twoPointersMade ?? 0,
+    twoPointersAttempted: s?.twoPointersAttempted ?? 0,
+    threePointersMade: s?.threePointersMade ?? 0,
+    threePointersAttempted: s?.threePointersAttempted ?? 0,
+    freeThrowsMade: s?.freeThrowsMade ?? 0,
+    freeThrowsAttempted: s?.freeThrowsAttempted ?? 0,
+  }
+}
+
+/** Aplica un campo con las protecciones de tiros. Puro, sin efectos. */
+function applyField(d: StatDraft, field: string, value: number): StatDraft {
+  const n: StatDraft = { ...d, [field]: value } as StatDraft
+  if (n.twoPointersMade > n.twoPointersAttempted) {
+    if (field === 'twoPointersMade') n.twoPointersAttempted = n.twoPointersMade
+    else n.twoPointersMade = n.twoPointersAttempted
+  }
+  if (n.threePointersMade > n.threePointersAttempted) {
+    if (field === 'threePointersMade') n.threePointersAttempted = n.threePointersMade
+    else n.threePointersMade = n.threePointersAttempted
+  }
+  if (n.freeThrowsMade > n.freeThrowsAttempted) {
+    if (field === 'freeThrowsMade') n.freeThrowsAttempted = n.freeThrowsMade
+    else n.freeThrowsMade = n.freeThrowsAttempted
+  }
+  return n
+}
+
+/** Derivados: REB = Off + Def · TC = 2P + 3P · PTS = 2·2PM + 3·3PM + FTM */
+function draftDerived(d: StatDraft) {
+  const rebounds = d.reboundsOff + d.reboundsDef
+  const fieldGoalsMade = d.twoPointersMade + d.threePointersMade
+  const fieldGoalsAttempted = d.twoPointersAttempted + d.threePointersAttempted
+  const points =
+    2 * d.twoPointersMade + 3 * d.threePointersMade + d.freeThrowsMade
+  return {
+    rebounds,
+    points,
+    fieldGoalsMade,
+    fieldGoalsAttempted,
+    fieldGoalPct: pct(fieldGoalsMade, fieldGoalsAttempted),
+    threePointPct: pct(d.threePointersMade, d.threePointersAttempted),
+    freeThrowPct: pct(d.freeThrowsMade, d.freeThrowsAttempted),
+    valuation: computeValuationFromBreakdown({
+      points,
+      rebounds,
+      assists: d.assists,
+      steals: d.steals,
+      blocks: d.blocks,
+      foulsDrawn: d.foulsDrawn,
+      twoPointersMade: d.twoPointersMade,
+      twoPointersAttempted: d.twoPointersAttempted,
+      threePointersMade: d.threePointersMade,
+      threePointersAttempted: d.threePointersAttempted,
+      freeThrowsMade: d.freeThrowsMade,
+      freeThrowsAttempted: d.freeThrowsAttempted,
+      turnovers: d.turnovers,
+      blocksAgainst: d.blocksAgainst,
+      fouls: d.fouls,
+    }),
+  }
+}
+
+/** Payload completo para el backend (incluye derivados por compatibilidad). */
+function draftToPayload(d: StatDraft) {
+  const der = draftDerived(d)
+  return {
+    ...d,
+    rebounds: der.rebounds,
+    points: der.points,
+    fieldGoalsMade: der.fieldGoalsMade,
+    fieldGoalsAttempted: der.fieldGoalsAttempted,
+  }
+}
+
+
 function ResultBadge({ result }: { result: MatchResult }) {
   const t = useTranslations('MatchDetail.basketballStats.results')
 
@@ -1649,7 +1784,12 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
   const [showExcludedModal, setShowExcludedModal] = useState(false)
 
   const [opponents, setOpponents] = useState<OpponentPlayerRow[]>([])
- 
+   // Borrador: solo contiene las filas que el usuario ha tocado.
+  const [teamDraft, setTeamDraft] = useState<Record<string, StatDraft>>({})
+  const [oppDraft, setOppDraft] = useState<Record<string, StatDraft>>({})
+  const [saving, setSaving] = useState(false)
+  const [saveProgress, setSaveProgress] = useState({ done: 0, total: 0 })
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const [showAddOpponentModal, setShowAddOpponentModal] = useState(false)
   const [newOpponents, setNewOpponents] = useState<NewOpponentRow[]>([])
@@ -1753,6 +1893,7 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
   }, [showAddOpponentModal, newOpponentsCount, remainingSlots])
 
   const handleToggleStatus = async () => {
+        if (!guardDirty()) return
     const nextStatus = isClosed ? 'SCHEDULED' : 'FINISHED'
     const message = isClosed ? t('reopenConfirm') : t('closeConfirm')
     if (!confirm(message)) return
@@ -1764,297 +1905,175 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
     }
   }
 
+  
+
+  // ── Equipo: los handlers SOLO escriben en el borrador local ──
+  const saveRowField = async (
+    userId: string,
+    field: keyof PlayerStatsInputExtended,
+    rawValue: string,
+  ) => {
+    if (isClosed) return
+    let value: number
+    if (field === 'minutes' || field === 'seconds') {
+      const parsed = parseMmSs(rawValue)
+      value = field === 'minutes' ? parsed.minutes : parsed.seconds
+    } else {
+      value = Number(rawValue) || 0
+    }
+    const base = rosterBase.find((r) => r.userId === userId)
+    // El cálculo va DENTRO del setter: nunca lee estado obsoleto.
+    setTeamDraft((prev) => {
+      const current = prev[userId] ?? draftFromStats(base)
+      return { ...prev, [userId]: applyField(current, field as string, value) }
+    })
+    setSaveError(null)
+  }
+
   const saveRowMinSec = async (
     userId: string,
     minutes: number,
     seconds: number,
   ) => {
     if (isClosed) return
-    const row = roster.find((r) => r.userId === userId)
-    if (!row) return
-
-    const payload = {
-      minutes,
-      seconds,
-      rebounds: row.rebounds ?? 0,
-      reboundsOff: row.reboundsOff ?? 0,
-      reboundsDef: row.reboundsDef ?? 0,
-      assists: row.assists ?? 0,
-      steals: row.steals ?? 0,
-      blocks: row.blocks ?? 0,
-      turnovers: row.turnovers ?? 0,
-      fouls: row.fouls ?? 0,
-      blocksAgainst: row.blocksAgainst ?? 0,
-      foulsDrawn: row.foulsDrawn ?? 0,
-      plusMinus: row.plusMinus ?? 0,
-      twoPointersMade: row.twoPointersMade ?? 0,
-      twoPointersAttempted: row.twoPointersAttempted ?? 0,
-      threePointersMade: row.threePointersMade ?? 0,
-      threePointersAttempted: row.threePointersAttempted ?? 0,
-      freeThrowsMade: row.freeThrowsMade ?? 0,
-      freeThrowsAttempted: row.freeThrowsAttempted ?? 0,
-    }
-
-    try {
-      await matchesApi.upsertPlayerStats(match.id, userId, payload)
-      setStats((prev) => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          players: prev.players.map((p) =>
-            p.userId === userId ? { ...p, ...payload } : p,
-          ),
-        }
-      })
-    } catch (err: any) {
-      alert(err.response?.data?.message || t('saveError'))
-    }
+    const base = rosterBase.find((r) => r.userId === userId)
+    setTeamDraft((prev) => {
+      const current = prev[userId] ?? draftFromStats(base)
+      return { ...prev, [userId]: { ...current, minutes, seconds } }
+    })
+    setSaveError(null)
   }
 
-  const saveRowField = async (
-  userId: string,
-  field: keyof PlayerStatsInputExtended,
-  rawValue: string,
-) => {
-    if (isClosed) return
-    let value: number = 0
-    if (field === 'minutes' || field === 'seconds') {
-      const parsed = parseMmSs(rawValue)
-      if (field === 'minutes') value = parsed.minutes
-      if (field === 'seconds') value = parsed.seconds
-    } else {
-      value = Number(rawValue) || 0
-    }
-
-    const row = roster.find((r) => r.userId === userId)
-    if (!row) return
-
-       const payload = {
-      minutes: row.minutes ?? 0,
-      seconds: row.seconds ?? 0,
-      rebounds: row.rebounds ?? 0,
-      reboundsOff: row.reboundsOff ?? 0,
-      reboundsDef: row.reboundsDef ?? 0,
-      assists: row.assists ?? 0,
-      steals: row.steals ?? 0,
-      blocks: row.blocks ?? 0,
-      turnovers: row.turnovers ?? 0,
-      fouls: row.fouls ?? 0,
-      blocksAgainst: row.blocksAgainst ?? 0,
-      foulsDrawn: row.foulsDrawn ?? 0,
-      plusMinus: row.plusMinus ?? 0,
-      twoPointersMade: row.twoPointersMade ?? 0,
-      twoPointersAttempted: row.twoPointersAttempted ?? 0,
-      threePointersMade: row.threePointersMade ?? 0,
-      threePointersAttempted: row.threePointersAttempted ?? 0,
-      freeThrowsMade: row.freeThrowsMade ?? 0,
-      freeThrowsAttempted: row.freeThrowsAttempted ?? 0,
-    }
-
-    if (field in payload) {
-      payload[field as keyof typeof payload] = value
-    }
-
-    // 🛡️ Protección: evitar datos inconsistentes
-    if (field === 'twoPointersMade' && payload.twoPointersAttempted < value) {
-      payload.twoPointersAttempted = value
-    }
-    if (
-      field === 'threePointersMade' &&
-      payload.threePointersAttempted < value
-    ) {
-      payload.threePointersAttempted = value
-    }
-    if (field === 'freeThrowsMade' && payload.freeThrowsAttempted < value) {
-      payload.freeThrowsAttempted = value
-    }
-    if (field === 'twoPointersAttempted' && value < payload.twoPointersMade) {
-      payload.twoPointersMade = value
-    }
-    if (
-      field === 'threePointersAttempted' &&
-      value < payload.threePointersMade
-    ) {
-      payload.threePointersMade = value
-    }
-    if (field === 'freeThrowsAttempted' && value < payload.freeThrowsMade) {
-      payload.freeThrowsMade = value
-    }
-        // 🛡️ Rebotes: el total siempre es Off + Def (fuente de verdad única).
-    // Sin esto, `rebounds` se queda con el valor viejo y descuadra.
-    if (field === 'reboundsOff' || field === 'reboundsDef') {
-      payload.rebounds =
-        (payload.reboundsOff ?? 0) + (payload.reboundsDef ?? 0)
-    }
-
-    try {
-      await matchesApi.upsertPlayerStats(match.id, userId, payload)
-      setStats((prev) => {
-        if (!prev) return prev
-        return {
-          ...prev,
-          players: prev.players.map((p) =>
-            p.userId === userId ? { ...p, ...payload } : p,
-          ),
-        }
-      })
-    } catch (err: any) {
-      alert(err.response?.data?.message || t('saveError'))
-    }
-  }
-
-  // ── Rival: guardado inline campo a campo (mismo patrón que el equipo) ──
+   // ── Rival: mismo patrón, mismo borrador ──
   const saveOpponentField = async (
     opponentId: string,
     field: string,
     rawValue: string,
   ) => {
     if (isClosed) return
-    const op = opponents.find((o) => o.id === opponentId)
-    if (!op) return
-
     const value = Number(rawValue) || 0
-            const s = op.stats
-    const base: OpponentStatsForm = {
-      minutes: s?.minutes ?? 0,
-      seconds: s?.seconds ?? 0,
-      points: s?.points ?? 0,
-      rebounds: s?.rebounds ?? 0,
-      reboundsOff: s?.reboundsOff ?? 0,
-      reboundsDef: s?.reboundsDef ?? 0,
-      assists: s?.assists ?? 0,
-      steals: s?.steals ?? 0,
-      blocks: s?.blocks ?? 0,
-      turnovers: s?.turnovers ?? 0,
-      fouls: s?.fouls ?? 0,
-      blocksAgainst: s?.blocksAgainst ?? 0,
-      foulsDrawn: s?.foulsDrawn ?? 0,
-      plusMinus: s?.plusMinus ?? 0,
-      twoPointersMade: s?.twoPointersMade ?? 0,
-      twoPointersAttempted: s?.twoPointersAttempted ?? 0,
-      fieldGoalsMade: s?.fieldGoalsMade ?? 0,
-      fieldGoalsAttempted: s?.fieldGoalsAttempted ?? 0,
-      threePointersMade: s?.threePointersMade ?? 0,
-      threePointersAttempted: s?.threePointersAttempted ?? 0,
-      freeThrowsMade: s?.freeThrowsMade ?? 0,
-      freeThrowsAttempted: s?.freeThrowsAttempted ?? 0,
-    }
-    const next: OpponentStatsForm & Record<string, number> = {
-      ...base,
-      [field]: value,
-    }
-
-    // 🛡️ Protecciones de tiros, idénticas a la tabla del equipo.
-    if (field === 'twoPointersMade' && next.twoPointersAttempted < value) {
-      next.twoPointersAttempted = value
-    }
-    if (field === 'threePointersMade' && next.threePointersAttempted < value) {
-      next.threePointersAttempted = value
-    }
-    if (field === 'freeThrowsMade' && next.freeThrowsAttempted < value) {
-      next.freeThrowsAttempted = value
-    }
-    if (field === 'twoPointersAttempted' && value < next.twoPointersMade) {
-      next.twoPointersMade = value
-    }
-    if (field === 'threePointersAttempted' && value < next.threePointersMade) {
-      next.threePointersMade = value
-    }
-    if (field === 'freeThrowsAttempted' && value < next.freeThrowsMade) {
-      next.freeThrowsMade = value
-    }
-
-        // Derivados: siempre coherentes con el desglose.
-    const derived = deriveRowValues(next)
-    next.fieldGoalsMade = derived.fgm
-    next.fieldGoalsAttempted = derived.fga
-    next.points = derived.points ?? 0
-    next.rebounds = (next.reboundsOff ?? 0) + (next.reboundsDef ?? 0)
-
-    const snapshot = opponents
-    setOpponents((prev) =>
-      prev.map((o) => (o.id === opponentId ? { ...o, stats: next as OpponentPlayerRow['stats'] } : o)),
-    )
-
-    try {
-      await api.patch(`/matches/${match.id}/opponents/${opponentId}`, {
-        minutes: next.minutes,
-        seconds: next.seconds,
-        reboundsOff: next.reboundsOff,
-        reboundsDef: next.reboundsDef,
-        assists: next.assists,
-        steals: next.steals,
-        blocks: next.blocks,
-        turnovers: next.turnovers,
-        fouls: next.fouls,
-        blocksAgainst: next.blocksAgainst,
-        foulsDrawn: next.foulsDrawn,
-        plusMinus: next.plusMinus,
-        twoPointersMade: next.twoPointersMade,
-        twoPointersAttempted: next.twoPointersAttempted,
-        threePointersMade: next.threePointersMade,
-        threePointersAttempted: next.threePointersAttempted,
-        freeThrowsMade: next.freeThrowsMade,
-        freeThrowsAttempted: next.freeThrowsAttempted,
-      })
-    } catch (err: any) {
-      setOpponents(snapshot)
-      alert(err.response?.data?.message || t('saveOpponentError'))
-    }
+    const op = opponents.find((o) => o.id === opponentId)
+    setOppDraft((prev) => {
+      const current = prev[opponentId] ?? draftFromStats(op?.stats)
+      return { ...prev, [opponentId]: applyField(current, field, value) }
+    })
+    setSaveError(null)
   }
 
   const saveOpponentMinSec = async (
-  opponentId: string,
-  minutes: number,
-  seconds: number,
-) => {
-  if (isClosed) return
-  const op = opponents.find((o) => o.id === opponentId)
-  if (!op) return
-
-  const snapshot = opponents
-  const s = op.stats
-  const newStatsMinSec: NonNullable<OpponentPlayerRow['stats']> = {
-    minutes: minutes ?? 0,
-    seconds: seconds ?? 0,
-    points: s?.points ?? 0,
-    rebounds: s?.rebounds ?? 0,
-    reboundsOff: s?.reboundsOff ?? 0,
-    reboundsDef: s?.reboundsDef ?? 0,
-    assists: s?.assists ?? 0,
-    steals: s?.steals ?? 0,
-    blocks: s?.blocks ?? 0,
-    turnovers: s?.turnovers ?? 0,
-    fouls: s?.fouls ?? 0,
-    blocksAgainst: s?.blocksAgainst ?? 0,
-    foulsDrawn: s?.foulsDrawn ?? 0,
-    plusMinus: s?.plusMinus ?? 0,
-    twoPointersMade: s?.twoPointersMade ?? 0,
-    twoPointersAttempted: s?.twoPointersAttempted ?? 0,
-    fieldGoalsMade: s?.fieldGoalsMade ?? 0,
-    fieldGoalsAttempted: s?.fieldGoalsAttempted ?? 0,
-    threePointersMade: s?.threePointersMade ?? 0,
-    threePointersAttempted: s?.threePointersAttempted ?? 0,
-    freeThrowsMade: s?.freeThrowsMade ?? 0,
-    freeThrowsAttempted: s?.freeThrowsAttempted ?? 0,
-  }
-  setOpponents((prev) =>
-    prev.map((o) => (o.id === opponentId ? { ...o, stats: newStatsMinSec } : o)),
-  )
-
-  try {
-    await api.patch(`/matches/${match.id}/opponents/${opponentId}`, {
-      minutes,
-      seconds,
+    opponentId: string,
+    minutes: number,
+    seconds: number,
+  ) => {
+    if (isClosed) return
+    const op = opponents.find((o) => o.id === opponentId)
+    setOppDraft((prev) => {
+      const current = prev[opponentId] ?? draftFromStats(op?.stats)
+      return { ...prev, [opponentId]: { ...current, minutes, seconds } }
     })
-  } catch (err: any) {
-    setOpponents(snapshot)
-    alert(err.response?.data?.message || t('saveOpponentError'))
+    setSaveError(null)
   }
-}
+
+    // ── Guardado explícito ─────────────────────────────────────
+  const dirtyCount =
+    Object.keys(teamDraft).length + Object.keys(oppDraft).length
+  const hasDraft = dirtyCount > 0
+
+  const handleSaveAll = async () => {
+    if (isClosed || saving || !hasDraft) return
+    const teamIds = Object.keys(teamDraft)
+    const oppIds = Object.keys(oppDraft)
+    const total = teamIds.length + oppIds.length
+    setSaving(true)
+    setSaveProgress({ done: 0, total })
+    setSaveError(null)
+
+    const failed: string[] = []
+    let done = 0
+
+    // Secuencial a propósito: Neon en frío devuelve 500 si le lanzamos
+    // 30 escrituras de golpe. Con progreso visible el usuario sabe que avanza.
+    for (const userId of teamIds) {
+      try {
+        await matchesApi.upsertPlayerStats(
+          match.id,
+          userId,
+          draftToPayload(teamDraft[userId]),
+        )
+      } catch (err: any) {
+        const r = rosterBase.find((x) => x.userId === userId)
+        failed.push(
+          `${r ? `${r.name} ${r.lastName}` : userId}: ${
+            err.response?.data?.message ?? 'error'
+          }`,
+        )
+      }
+      done++
+      setSaveProgress({ done, total })
+    }
+
+    for (const id of oppIds) {
+      try {
+        await api.patch(
+          `/matches/${match.id}/opponents/${id}`,
+          draftToPayload(oppDraft[id]),
+        )
+      } catch (err: any) {
+        const op = opponents.find((o) => o.id === id)
+        failed.push(
+          `Rival #${op?.number ?? '?'}: ${
+            err.response?.data?.message ?? 'error'
+          }`,
+        )
+      }
+      done++
+      setSaveProgress({ done, total })
+    }
+
+    setSaving(false)
+
+    if (failed.length > 0) {
+      // Conservamos el borrador: no se pierde nada de lo escrito.
+      setSaveError(failed.join(' · '))
+      return
+    }
+
+    setTeamDraft({})
+    setOppDraft({})
+    setSaveProgress({ done: 0, total: 0 })
+    load()
+    loadOpponents()
+    onUpdate()
+  }
+
+  const handleDiscard = () => {
+    if (!hasDraft || saving) return
+    if (!confirm(t('discardConfirm', { n: dirtyCount }))) return
+    setTeamDraft({})
+    setOppDraft({})
+    setSaveError(null)
+  }
+
+  /** Bloquea acciones que recargan del servidor y pisarían el borrador. */
+  const guardDirty = (): boolean => {
+    if (!hasDraft) return true
+    return confirm(t('unsavedGuard', { n: dirtyCount }))
+  }
+
+  // Aviso al cerrar pestaña con cambios pendientes.
+  useEffect(() => {
+    if (!hasDraft) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [hasDraft])
 
   const handleRemoveOpponent = async (op: OpponentPlayerRow) => {
     if (isClosed) return
+        if (!guardDirty()) return
     const name = op.name ?? `#${op.number}`
     if (!confirm(t('removeOpponentConfirm', { name }))) return
     try {
@@ -2095,6 +2114,7 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
 
   const handleExclude = async (row: RosterRow) => {
     if (isClosed) return
+        if (!guardDirty()) return
     const name = `${row.name} ${row.lastName}`
     if (!confirm(t('excludeConfirm', { name }))) return
     try {
@@ -2132,6 +2152,7 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
 
   const handleImport = async () => {
     if (isClosed) return
+        if (!guardDirty()) return
     if (!selectedImportId) return
     if (importMatchHasStats && !confirmOverwrite) return
     setImporting(true)
@@ -2151,49 +2172,54 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
     }
   }
 
-  const roster: RosterRow[] = useMemo(() => {
+  // Filas tal cual vienen del servidor (sin borrador). Sirven de base.
+  const rosterBase: BasketballPlayerStatsExtended[] = useMemo(() => {
     if (!stats) return []
-
     const excluded = new Set(stats.excludedPlayerIds ?? [])
     const playersExt = stats.players as BasketballPlayerStatsExtended[]
-const statsByUser = new Map(playersExt.map((p) => [p.userId, p]))
+    const byUser = new Map(playersExt.map((p) => [p.userId, p]))
+    const out: BasketballPlayerStatsExtended[] = []
+    for (const m of match.team.memberships ?? []) {
+      if (m.status !== 'ACTIVE' || !hasPlayerRole(m)) continue
+      if (excluded.has(m.user.id)) continue
+      out.push(
+        byUser.get(m.user.id) ??
+          emptyStats(m.user.id, m.user.name, m.user.lastName, m.jerseyNumber),
+      )
+    }
+    const seen = new Set(out.map((r) => r.userId))
+    for (const p of playersExt) {
+      if (seen.has(p.userId) || excluded.has(p.userId)) continue
+      out.push(p)
+    }
+    return out
+  }, [stats, match.team.memberships])
 
-    const teamRows: RosterRow[] = (match.team.memberships ?? [])
-      .filter((m) => m.status === 'ACTIVE' && hasPlayerRole(m))
-      .filter((m) => !excluded.has(m.user.id))
-      .map((m) => {
-        const existing = statsByUser.get(m.user.id)
-        if (existing) {
-          return {
-            ...existing,
-            hasStats: true,
-            fromTeam: true,
-            jerseyNumber: m.jerseyNumber ?? null,
-          }
-        }
-        return {
-          ...emptyStats(
-            m.user.id,
-            m.user.name,
-            m.user.lastName,
-            m.jerseyNumber,
-          ),
-          hasStats: false,
-          fromTeam: true,
-          jerseyNumber: m.jerseyNumber ?? null,
-        }
-      })
+  // Filas que se pintan = servidor + borrador encima.
+  const roster: RosterRow[] = useMemo(() => {
+    if (!stats) return []
+    const excluded = new Set(stats.excludedPlayerIds ?? [])
+    const persisted = new Set(stats.players.map((p) => p.userId))
+    const memberById = new Map(
+      (match.team.memberships ?? [])
+        .filter((m) => m.status === 'ACTIVE' && hasPlayerRole(m))
+        .map((m) => [m.user.id, m]),
+    )
 
-    const teamIds = new Set(teamRows.map((r) => r.userId))
-    const extraRows: RosterRow[] = playersExt
-  .filter((p) => !teamIds.has(p.userId) && !excluded.has(p.userId))
-  .map((p) => ({
-    ...p,
-    hasStats: true,
-    fromTeam: false,
-    jerseyNumber: null,
-  }))
+    const rows: RosterRow[] = rosterBase.map((base) => {
+      const d = teamDraft[base.userId]
+      const merged = d ? { ...base, ...d, ...draftDerived(d) } : base
+      const m = memberById.get(base.userId)
+      return {
+        ...merged,
+        hasStats: persisted.has(base.userId) || !!d,
+        fromTeam: !!m && !excluded.has(base.userId),
+        jerseyNumber: m?.jerseyNumber ?? null,
+      }
+    })
 
+    const teamRows = rows.filter((r) => r.fromTeam)
+    const extraRows = rows.filter((r) => !r.fromTeam)
     teamRows.sort((a, b) => {
       const na = a.jerseyNumber ?? 999
       const nb = b.jerseyNumber ?? 999
@@ -2201,9 +2227,8 @@ const statsByUser = new Map(playersExt.map((p) => [p.userId, p]))
       return a.lastName.localeCompare(b.lastName)
     })
     extraRows.sort((a, b) => a.lastName.localeCompare(b.lastName))
-
     return [...teamRows, ...extraRows]
-  }, [stats, match.team.memberships])
+  }, [stats, match.team.memberships, rosterBase, teamDraft])
 
   const excludedRows = useMemo(() => {
     if (!stats) return []
@@ -2359,6 +2384,19 @@ const visibleOpponentCols: BasketballColumnDef[] = useMemo(
     }
   }, [roster])
 
+
+  // Rivales que se pintan = servidor + borrador encima.
+  const displayOpponents: OpponentPlayerRow[] = useMemo(
+    () =>
+      opponents.map((op) => {
+        const d = oppDraft[op.id]
+        if (!d) return op
+        return { ...op, stats: { ...d, ...draftDerived(d) } }
+      }),
+    [opponents, oppDraft],
+  )
+
+
   // ── Totales (rival) — sin tocar en B.2.a ────────────────────
 const opponentTotals = useMemo(() => {
   const acc = {
@@ -2385,7 +2423,7 @@ const opponentTotals = useMemo(() => {
     freeThrowsMade: 0,
     freeThrowsAttempted: 0,
   }
-  for (const op of opponents) {
+      for (const op of displayOpponents) {
     if (!op.stats) continue
     acc.minutes += op.stats.minutes ?? 0
     acc.seconds += op.stats.seconds ?? 0
@@ -2440,7 +2478,7 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
     threePointPct: pct(acc.threePointersMade, acc.threePointersAttempted),
     freeThrowPct: pct(acc.freeThrowsMade, acc.freeThrowsAttempted),
   }
-}, [opponents])
+}, [displayOpponents])
 
   if (loading) {
     return (
@@ -2569,11 +2607,22 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
             <h3 className="text-lg font-semibold text-text-primary">
               {t('teamPlayersTitle', { count: roster.length })}
             </h3>
-            <div className="flex flex-wrap gap-2 items-center">
-              {isClosed && (
-                <button
-                  type="button"
-                  onClick={() => setShowColumnSettingsTeam(true)}
+        <div className="flex flex-wrap gap-2 items-center">
+          {!isClosed && (
+            <SaveCluster
+              dirtyCount={dirtyCount}
+              saving={saving}
+              progress={saveProgress}
+              error={saveError}
+              onSave={handleSaveAll}
+              onDiscard={handleDiscard}
+              t={t}
+            />
+          )}
+          {(
+            <button
+              type="button"
+              onClick={() => setShowColumnSettingsTeam(true)}
                   className="text-text-muted hover:text-brand-primary transition p-1 rounded hover:bg-surface-elevated"
                   title="Configurar columnas"
                 >
@@ -2714,11 +2763,22 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
             <h3 className="text-lg font-semibold text-text-primary">
               {t('opponentTitle', { count: opponents.length })}
             </h3>
-          <div className="flex flex-wrap gap-2 items-center">
-  {isClosed && (
-    <button
-      type="button"
-      onClick={() => setShowColumnSettingsOpponent(true)}
+       <div className="flex flex-wrap gap-2 items-center">
+         {!isClosed && (
+           <SaveCluster
+             dirtyCount={dirtyCount}
+             saving={saving}
+             progress={saveProgress}
+             error={saveError}
+             onSave={handleSaveAll}
+             onDiscard={handleDiscard}
+             t={t}
+           />
+         )}
+         {(
+           <button
+             type="button"
+             onClick={() => setShowColumnSettingsOpponent(true)}
       className="text-text-muted hover:text-brand-primary transition p-1 rounded hover:bg-surface-elevated"
       title="Configurar columnas"
     >
@@ -2796,7 +2856,7 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
   </tr>
 </thead>
                                         <tbody className="divide-y divide-border-subtle">
-                  {opponents.map((op) => (
+                                    {displayOpponents.map((op) => (
                     <tr
                       key={op.id}
                       className="hover:bg-surface-elevated transition group"
@@ -3212,6 +3272,62 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
     </div>
   )
 }
+
+function SaveCluster({
+  dirtyCount,
+  saving,
+  progress,
+  error,
+  onSave,
+  onDiscard,
+  t,
+}: {
+  dirtyCount: number
+  saving: boolean
+  progress: { done: number; total: number }
+  error: string | null
+  onSave: () => void
+  onDiscard: () => void
+  t: (key: string, vars?: Record<string, any>) => string
+}) {
+  if (dirtyCount === 0 && !error) return null
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {error && (
+        <span
+          className="text-xs text-danger max-w-[22rem] truncate"
+          title={error}
+        >
+          ⚠️ {error}
+        </span>
+      )}
+      {dirtyCount > 0 && (
+        <span className="text-xs font-medium text-warning whitespace-nowrap">
+          ● {t('unsavedCount', { n: dirtyCount })}
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={onDiscard}
+        disabled={saving || dirtyCount === 0}
+        className="text-xs px-3 py-1.5 rounded-md border border-border-subtle text-text-secondary hover:bg-surface-elevated transition disabled:opacity-40"
+      >
+        {t('discardChanges')}
+      </button>
+      <button
+        type="button"
+        onClick={onSave}
+        disabled={saving || dirtyCount === 0}
+        className="text-xs font-semibold px-3 py-1.5 rounded-md bg-brand-primary text-bg-base hover:bg-brand-primary/90 transition disabled:opacity-40 whitespace-nowrap"
+      >
+        {saving
+          ? t('savingProgress', { done: progress.done, total: progress.total })
+          : t('saveChanges')}
+      </button>
+    </div>
+  )
+}
+
 
 function StatBox({
   label,

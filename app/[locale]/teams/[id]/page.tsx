@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import api from '@/lib/api'
 import { getSportConfig, isSportInDevelopment } from '@/lib/sport'
 import { Button, Card, CardBody, Badge, Input, Select, Modal } from '@/components/ui'
+import PlayerAvatar, { JerseyLabel } from '@/components/PlayerAvatar'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
 import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
 import { Can } from '@/lib/permissions/can'
@@ -35,6 +36,7 @@ interface Membership {
     lastName: string
     username: string | null
     avatar: string | null
+    profilePhoto?: string | null
     email: string | null
     isGhost: boolean
   }
@@ -540,38 +542,38 @@ export default function TeamDetail() {
                   key={m.id}
                   className="bg-surface-elevated hover:bg-brand-primary/5 rounded-lg p-4 transition border border-border-subtle hover:border-brand-primary/50 flex items-start justify-between gap-3"
                 >
-                  {canViewPlayerProfile ? (
-                    <Link
-                      href={m.user.username ? `/users/${m.user.username.replace('@', '')}` : '#'}
-                      className="flex items-center gap-3 flex-1 min-w-0"
-                    >
-                      <div className="bg-brand-primary/10 text-brand-primary w-10 h-10 rounded-full flex items-center justify-center font-bold shrink-0">
-                        {m.jerseyNumber ?? '?'}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium text-text-primary truncate">
-                          {m.user.name} {m.user.lastName}
-                        </p>
-                        <p className="text-sm text-text-secondary truncate">
-                          {m.position || t('noPosition')}
-                        </p>
-                      </div>
-                    </Link>
-                  ) : (
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="bg-brand-primary/10 text-brand-primary w-10 h-10 rounded-full flex items-center justify-center font-bold shrink-0">
-                        {m.jerseyNumber ?? '?'}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium text-text-primary truncate">
-                          {m.user.name} {m.user.lastName}
-                        </p>
-                        <p className="text-sm text-text-secondary truncate">
-                          {m.position || t('noPosition')}
-                        </p>
-                      </div>
-                    </div>
-                  )}
+{canViewPlayerProfile ? (
+  <Link
+    href={m.user.username ? `/users/${m.user.username.replace('@', '')}` : '#'}
+    className="flex items-center gap-3 flex-1 min-w-0"
+  >
+    <PlayerAvatar user={m.user} size="md" />
+    <div className="min-w-0 flex-1">
+      <p className="font-medium text-text-primary truncate">
+        {m.user.name} {m.user.lastName}
+      </p>
+      <JerseyLabel
+        jerseyNumber={m.jerseyNumber}
+        position={m.position}
+        className="mt-0.5"
+      />
+    </div>
+  </Link>
+) : (
+  <div className="flex items-center gap-3 flex-1 min-w-0">
+    <PlayerAvatar user={m.user} size="md" />
+    <div className="min-w-0 flex-1">
+      <p className="font-medium text-text-primary truncate">
+        {m.user.name} {m.user.lastName}
+      </p>
+      <JerseyLabel
+        jerseyNumber={m.jerseyNumber}
+        position={m.position}
+        className="mt-0.5"
+      />
+    </div>
+  </div>
+)}
 
                   <Can
                     resource="stats"
@@ -638,23 +640,26 @@ export default function TeamDetail() {
             <div className="space-y-2">
               {staffMembers.map((m) => (
                 <div
-                  key={m.id}
-                  className="flex items-center justify-between bg-surface-elevated rounded-lg p-3 border border-border-subtle flex-wrap gap-2"
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium text-text-primary">
-                      {m.user.name} {m.user.lastName}
-                    </p>
-                    <p className="text-sm text-text-muted truncate">
-                      {m.user.username || m.user.email || '—'}
-                    </p>
-                  </div>
-                  <div className="flex gap-1 flex-wrap">
-                    {Array.from(new Set(m.roles ?? [m.role])).map((r) => (
-                      <Badge key={r} variant="info">{r}</Badge>
-                    ))}
-                  </div>
-                </div>
+  key={m.id}
+  className="flex items-center justify-between bg-surface-elevated rounded-lg p-3 border border-border-subtle flex-wrap gap-2"
+>
+  <div className="flex items-center gap-3 min-w-0 flex-1">
+    <PlayerAvatar user={m.user} size="md" />
+    <div className="min-w-0">
+      <p className="font-medium text-text-primary truncate">
+        {m.user.name} {m.user.lastName}
+      </p>
+      <p className="text-sm text-text-muted truncate">
+        {m.user.username || m.user.email || '—'}
+      </p>
+    </div>
+  </div>
+  <div className="flex gap-1 flex-wrap">
+    {Array.from(new Set(m.roles ?? [m.role])).map((r) => (
+      <Badge key={r} variant="info">{r}</Badge>
+    ))}
+  </div>
+</div>
               ))}
             </div>
           )}

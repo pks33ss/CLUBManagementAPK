@@ -18,6 +18,7 @@ export interface ClubPlayer {
   name: string
   lastName: string
   avatar: string | null
+  profilePhoto?: string | null
   bio: string | null
   isGhost: boolean
   memberships: ClubPlayerMembership[]

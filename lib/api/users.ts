@@ -100,6 +100,25 @@ export const usersApi = {
     return data
   },
 
+  // Foto de jugadora (independiente del avatar).
+  // Acepta data URL en base64, o null para borrarla.
+  async updatePhoto(
+    userId: string,
+    profilePhoto: string | null,
+  ): Promise<{
+    id: string
+    username: string | null
+    name: string
+    lastName: string
+    avatar: string | null
+    profilePhoto: string | null
+  }> {
+    const { data } = await api.put(`/users/${userId}/photo`, { profilePhoto })
+    return data
+  },
+
+
+
   async updateGhostProfile(
     userId: string,
     payload: {
@@ -137,7 +156,9 @@ export const usersApi = {
 
   async updatePlayerProfile(
     userId: string,
-    payload: Partial<Omit<PlayerProfile, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>,
+    payload: Partial<
+      Omit<PlayerProfile, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+    > & { photo?: string | null },
   ): Promise<PlayerProfile> {
     const { data } = await api.put(`/users/${userId}/player-profile`, payload)
     return data
