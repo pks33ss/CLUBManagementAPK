@@ -24,6 +24,7 @@ import {
 } from '@/lib/stats/valuation'
 import { statDerived } from '@/lib/stats/statsDraft'
 import { useStatsDraft } from '@/lib/stats/useStatsDraft'
+import CustomLiveSessionView from './CustomLiveSessionView'
 
 interface SessionPlayerStats {
   id: string
@@ -97,6 +98,7 @@ interface StatSessionDetail {
   opponentScore: number | null
   closedAt: string | null
   includeInTeamStats: boolean
+  isCustom: boolean 
   match: {
     id: string
     opponent: string
@@ -349,6 +351,7 @@ export default function StatSessionView({
   const canManage = canEdit || canCreate
 
   const [session, setSession] = useState<StatSessionDetail | null>(null)
+  const isCustomSession = session?.isCustom === true
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [savingPlayer, setSavingPlayer] = useState<string | null>(null)
@@ -1086,7 +1089,16 @@ export default function StatSessionView({
         )
     }
   }
-
+  // ── SESIÓN PERSONALIZADA → vista en vivo de 3 columnas ──
+  if (isCustomSession) {
+    return (
+      <CustomLiveSessionView
+        sessionId={sessionId}
+        teamId={session.teamId}
+        onClose={onDeleted}
+      />
+    )
+  }
   // ── RENDER ──
   if (loading) {
     return (
@@ -1206,7 +1218,7 @@ export default function StatSessionView({
             </div>
           )}
 
-          {canManage && !session.closedAt && (
+          {canManage && !session.closedAt && !isCustomSession && (
             <div className="mt-4 flex flex-col sm:flex-row gap-2">
               <Button
                 onClick={() => {
