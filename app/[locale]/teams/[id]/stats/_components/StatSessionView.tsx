@@ -1095,7 +1095,7 @@ export default function StatSessionView({
       <CustomLiveSessionView
         sessionId={sessionId}
         teamId={session.teamId}
-        onClose={onDeleted}
+        onDeleted={onDeleted}
       />
     )
   }

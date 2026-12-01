@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
 import api from '@/lib/api'
 import { Button, Card, CardBody, Modal } from '@/components/ui'
@@ -18,7 +18,7 @@ import {
 interface Props {
   sessionId: string
   teamId: string
-  onClose?: () => void
+  onDeleted?: () => void
 }
 
 type TargetType = 'PLAYER' | 'TEAM' | 'OPPONENT'
@@ -54,24 +54,26 @@ const RIVAL_TEAM_ID = 'opponent-team'
 const EMPTY: CustomCell = { value: 0, made: 0, attempted: 0 }
 const MAX_RIVALS = 15
 
+const keyOf = (t: { type: TargetType; id: string }) => `${t.type}:${t.id}`
+
 const COPY = {
   es: {
     live: 'Anotación en vivo',
     open: 'Sesión abierta',
     closed: 'Sesión cerrada',
     closedOn: 'Cerrada el {date}',
-    metrics: 'métricas',
-    players: 'jugadoras',
-    rivals: 'rivales',
     localSquad: 'Nuestro equipo',
     rivalSquad: 'Equipo rival',
     team: 'EQUIPO',
     rivalTeam: 'EQUIPO RIVAL',
     teamHint: 'Métrica global del equipo',
     pad: 'Panel de métricas',
-        editMetrics: 'Editar métricas',
-    pick: 'Selecciona una jugadora o la fila EQUIPO para empezar a anotar',
+    pick: 'Selecciona una o varias jugadoras (o la fila EQUIPO) para empezar a anotar',
+    multiHint: 'Toca varias filas para anotar la misma acción en grupo',
     recordingFor: 'Anotando a',
+    selectedN: '{n} seleccionadas',
+    clearSel: 'Limpiar',
+    selectAll: 'Todas',
     undoLast: 'Deshacer último',
     close: 'Cerrar sesión',
     closeTitle: 'Cerrar sesión de estadísticas',
@@ -100,12 +102,12 @@ const COPY = {
     loading: 'Cargando sesión...',
     retry: 'Reintentar',
     errorLoad: 'No se pudo cargar la sesión',
-    recorded: '{metric} · {target}',
-    undone: 'Evento anulado',
+    recordedN: '{metric} · {n} registro(s)',
+    undoneN: '{n} evento(s) anulado(s)',
     closedOk: 'Sesión cerrada correctamente',
     errGeneric: 'Algo ha fallado. Inténtalo de nuevo.',
     nothingToUndo: 'No hay eventos que deshacer',
-    cannotSubtract: 'El contador ya está a cero',
+    cannotSubtract: 'Los contadores seleccionados ya están a cero',
     selectFirst: 'Selecciona antes una jugadora o equipo',
     closedErr: 'La sesión está cerrada',
     recent: 'Últimos registros',
@@ -115,12 +117,10 @@ const COPY = {
     successFail: 'Acierto / Fallo',
     made: 'Acierto',
     miss: 'Fallo',
-    pct: '%',
     noEvents: 'Todavía no hay registros en esta sesión',
     tapToUndo: 'Pulsa un registro para anularlo',
     rivalName: 'Rival',
     noPosition: 'Sin posición',
-    sessionData: 'Datos de la sesión',
     opponent: 'Rival',
     date: 'Fecha',
     type: 'Tipo',
@@ -134,24 +134,35 @@ const COPY = {
     totalEvents: '{n} eventos válidos',
     csvPlayer: 'JUGADORA',
     csvSide: 'BANDO',
+    editMetrics: 'Editar métricas',
+    totals: 'TOTAL',
+    fullscreen: 'Pantalla completa',
+    exitFullscreen: 'Salir',
+    scrollForTable: 'Desliza hacia abajo para ver la tabla resumen',
+    delete: 'Eliminar',
+    deleteTitle: 'Eliminar sesión',
+    deleteBody:
+      'Se eliminarán la sesión y todos sus registros de forma permanente. Esta acción no se puede deshacer.',
+    deleteConfirm: 'Sí, eliminar sesión',
+    deletedOk: 'Sesión eliminada',
   },
   en: {
     live: 'Live scoring',
     open: 'Session open',
     closed: 'Session closed',
     closedOn: 'Closed on {date}',
-    metrics: 'metrics',
-    players: 'players',
-    rivals: 'rivals',
     localSquad: 'Our team',
     rivalSquad: 'Opponent team',
     team: 'TEAM',
     rivalTeam: 'OPPONENT TEAM',
     teamHint: 'Team-wide metric',
     pad: 'Metric pad',
-        editMetrics: 'Edit metrics',
-    pick: 'Pick a player or the TEAM row to start scoring',
+    pick: 'Pick one or more players (or the TEAM row) to start scoring',
+    multiHint: 'Tap several rows to record the same action as a group',
     recordingFor: 'Scoring for',
+    selectedN: '{n} selected',
+    clearSel: 'Clear',
+    selectAll: 'All',
     undoLast: 'Undo last',
     close: 'Close session',
     closeTitle: 'Close stat session',
@@ -180,12 +191,12 @@ const COPY = {
     loading: 'Loading session...',
     retry: 'Retry',
     errorLoad: 'Could not load the session',
-    recorded: '{metric} · {target}',
-    undone: 'Event voided',
+    recordedN: '{metric} · {n} record(s)',
+    undoneN: '{n} event(s) voided',
     closedOk: 'Session closed successfully',
     errGeneric: 'Something went wrong. Try again.',
     nothingToUndo: 'There are no events to undo',
-    cannotSubtract: 'Counter is already at zero',
+    cannotSubtract: 'Selected counters are already at zero',
     selectFirst: 'Select a player or team first',
     closedErr: 'The session is closed',
     recent: 'Latest records',
@@ -195,12 +206,10 @@ const COPY = {
     successFail: 'Made / Missed',
     made: 'Made',
     miss: 'Missed',
-    pct: '%',
     noEvents: 'No records in this session yet',
     tapToUndo: 'Tap a record to void it',
     rivalName: 'Opponent',
     noPosition: 'No position',
-    sessionData: 'Session data',
     opponent: 'Opponent',
     date: 'Date',
     type: 'Type',
@@ -214,6 +223,17 @@ const COPY = {
     totalEvents: '{n} valid events',
     csvPlayer: 'PLAYER',
     csvSide: 'SIDE',
+    editMetrics: 'Edit metrics',
+    totals: 'TOTAL',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit',
+    scrollForTable: 'Scroll down to see the summary table',
+    delete: 'Delete',
+    deleteTitle: 'Delete session',
+    deleteBody:
+      'The session and all of its records will be permanently deleted. This cannot be undone.',
+    deleteConfirm: 'Yes, delete session',
+    deletedOk: 'Session deleted',
   },
 } as const
 
@@ -231,7 +251,11 @@ function pctTone(made: number, att: number): string {
   return 'text-danger'
 }
 
-export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
+export default function CustomLiveSessionView({
+  sessionId,
+  teamId,
+  onDeleted,
+}: Props) {
   const locale = useLocale()
   const lang: Lang = locale?.toLowerCase().startsWith('es') ? 'es' : 'en'
   const dict = COPY[lang] as Record<string, any>
@@ -248,6 +272,8 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     [dict],
   )
 
+  const rootRef = useRef<HTMLDivElement>(null)
+
   const [data, setData] = useState<CustomSnapshotResponse | null>(null)
   const [roster, setRoster] = useState<RosterPlayer[]>([])
   const [snapshot, setSnapshot] = useState<CustomSnapshot>({})
@@ -255,7 +281,8 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [sel, setSel] = useState<{ id: string; type: TargetType } | null>(null)
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
+  const [lastBatch, setLastBatch] = useState<CustomEventRow[]>([])
   const [pulse, setPulse] = useState<{ key: string; n: number } | null>(null)
   const [toast, setToast] = useState<{
     id: number
@@ -263,7 +290,8 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     tone: 'ok' | 'err'
   } | null>(null)
   const [showClose, setShowClose] = useState(false)
-    const [showMetrics, setShowMetrics] = useState(false)
+  const [showDelete, setShowDelete] = useState(false)
+  const [showMetrics, setShowMetrics] = useState(false)
   const [showRivals, setShowRivals] = useState(false)
   const [rivalCount, setRivalCount] = useState(8)
   const [rivalRows, setRivalRows] = useState<
@@ -271,6 +299,7 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
   >([])
   const [savingRivals, setSavingRivals] = useState(false)
   const [resultsSide, setResultsSide] = useState<Side>('LOCAL')
+  const [fs, setFs] = useState(false)
 
   const closed = !!data?.session?.closedAt
   const metrics: CustomSnapshotMetric[] = data?.metrics ?? []
@@ -320,11 +349,13 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
       setRoster(players)
       setSnapshot(snap.snapshot ?? {})
       setEvents(snap.events ?? [])
-      setSel((prev) => {
-        if (prev) return prev
-        const first = players[0]
-        return first ? { id: first.userId, type: 'PLAYER' } : null
-      })
+      setSelectedKeys((prev) =>
+        prev.length
+          ? prev
+          : players[0]
+            ? [`PLAYER:${players[0].userId}`]
+            : [],
+      )
     } catch (err: any) {
       setLoadError(err?.response?.data?.message || t('errorLoad'))
     } finally {
@@ -336,7 +367,7 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     void load()
   }, [load])
 
-    const refreshSnapshot = useCallback(async () => {
+  const refreshSnapshot = useCallback(async () => {
     try {
       const snap = await customStatSessionsApi.getSnapshot(sessionId)
       setData(snap)
@@ -345,6 +376,7 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     } catch {}
   }, [sessionId])
 
+  // ── Targets ──
   const localTargets: Target[] = useMemo(() => {
     const rows: Target[] = roster.map((p) => ({
       id: p.userId,
@@ -396,13 +428,37 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     [localTargets, rivalTargets],
   )
 
-  const selected = useMemo(
-    () =>
-      sel
-        ? allTargets.find((x) => x.id === sel.id && x.type === sel.type) ?? null
-        : null,
-    [allTargets, sel],
+  useEffect(() => {
+    setSelectedKeys((prev) =>
+      prev.filter((k) => allTargets.some((tg) => keyOf(tg) === k)),
+    )
+  }, [allTargets])
+
+  const selectedTargets = useMemo(
+    () => allTargets.filter((tg) => selectedKeys.includes(keyOf(tg))),
+    [allTargets, selectedKeys],
   )
+
+  const toggleTarget = (tg: Target) => {
+    const k = keyOf(tg)
+    setSelectedKeys((prev) =>
+      prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k],
+    )
+  }
+
+  const toggleAllSide = (side: Side) => {
+    const keys = (
+      side === 'LOCAL'
+        ? localTargets.filter((x) => x.type === 'PLAYER')
+        : rivalTargets.filter((x) => x.id !== RIVAL_TEAM_ID)
+    ).map(keyOf)
+    if (keys.length === 0) return
+    setSelectedKeys((prev) => {
+      const allIn = keys.every((k) => prev.includes(k))
+      if (allIn) return prev.filter((k) => !keys.includes(k))
+      return Array.from(new Set([...prev, ...keys]))
+    })
+  }
 
   const cellOf = useCallback(
     (targetId: string, metricId: string): CustomCell =>
@@ -411,12 +467,7 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
   )
 
   const shift = useCallback(
-    (
-      targetId: string,
-      metricId: string,
-      delta: CustomCell,
-      sign: 1 | -1,
-    ) => {
+    (targetId: string, metricId: string, delta: CustomCell, sign: 1 | -1) => {
       setSnapshot((prev) => {
         const row = prev[targetId] ?? {}
         const cur = row[metricId] ?? EMPTY
@@ -436,6 +487,7 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     [],
   )
 
+  // ── Registro (multi-selección) ──
   const record = useCallback(
     async (
       metric: CustomSnapshotMetric,
@@ -445,60 +497,93 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
         notify(t('closedErr'), 'err')
         return
       }
-      if (!selected) {
+      if (selectedTargets.length === 0) {
         notify(t('selectFirst'), 'err')
         return
       }
 
-      let delta: CustomCell = { value: 0, made: 0, attempted: 0 }
-      if (metric.type === 'COUNTER') {
-        if (action === 'dec') {
-          if (cellOf(selected.id, metric.id).value <= 0) {
-            notify(t('cannotSubtract'), 'err')
-            return
+      const applied: { target: Target; delta: CustomCell }[] = []
+      for (const tg of selectedTargets) {
+        let delta: CustomCell = { value: 0, made: 0, attempted: 0 }
+        if (metric.type === 'COUNTER') {
+          if (action === 'dec') {
+            if (cellOf(tg.id, metric.id).value <= 0) continue
+            delta = { value: -1, made: 0, attempted: 0 }
+          } else {
+            delta = { value: 1, made: 0, attempted: 0 }
           }
-          delta = { value: -1, made: 0, attempted: 0 }
+        } else if (action === 'made') {
+          delta = { value: 0, made: 1, attempted: 1 }
         } else {
-          delta = { value: 1, made: 0, attempted: 0 }
+          delta = { value: 0, made: 0, attempted: 1 }
         }
-      } else if (action === 'made') {
-        delta = { value: 0, made: 1, attempted: 1 }
-      } else {
-        delta = { value: 0, made: 0, attempted: 1 }
+        applied.push({ target: tg, delta })
       }
 
-      shift(selected.id, metric.id, delta, 1)
-      setPulse({ key: `${selected.id}:${metric.id}`, n: Date.now() })
+      if (applied.length === 0) {
+        notify(t('cannotSubtract'), 'err')
+        return
+      }
 
-      try {
-        const ev = await customStatSessionsApi.createEvent(sessionId, {
-          metricId: metric.id,
-          targetId: selected.id,
-          targetType: selected.type,
-          ...(metric.type === 'COUNTER'
-            ? { value: delta.value }
-            : { made: delta.made, attempted: delta.attempted }),
-        })
-        setEvents((prev) => [ev, ...prev])
-        notify(t('recorded', { metric: metric.name, target: selected.label }))
-      } catch (err: any) {
-        shift(selected.id, metric.id, delta, -1)
-        notify(err?.response?.data?.message || t('errGeneric'), 'err')
+      applied.forEach((a) => shift(a.target.id, metric.id, a.delta, 1))
+      setPulse({ key: metric.id, n: Date.now() })
+
+      const results = await Promise.allSettled(
+        applied.map((a) =>
+          customStatSessionsApi.createEvent(sessionId, {
+            metricId: metric.id,
+            targetId: a.target.id,
+            targetType: a.target.type,
+            ...(metric.type === 'COUNTER'
+              ? { value: a.delta.value }
+              : { made: a.delta.made, attempted: a.delta.attempted }),
+          }),
+        ),
+      )
+
+      const created: CustomEventRow[] = []
+      results.forEach((r, i) => {
+        if (r.status === 'fulfilled') {
+          created.push(r.value)
+        } else {
+          shift(applied[i].target.id, metric.id, applied[i].delta, -1)
+        }
+      })
+
+      if (created.length > 0) {
+        setEvents((prev) => [...created, ...prev])
+        setLastBatch(created)
+        notify(t('recordedN', { metric: metric.name, n: created.length }))
+      }
+      if (created.length < applied.length) {
+        notify(t('errGeneric'), 'err')
       }
     },
-    [closed, selected, sessionId, shift, cellOf, notify, t],
+    [closed, selectedTargets, sessionId, shift, cellOf, notify, t],
   )
 
-  const undo = useCallback(
-    async (ev: CustomEventRow) => {
+  // ── Deshacer ──
+  const undoEvents = useCallback(
+    async (list: CustomEventRow[]) => {
       if (closed) {
         notify(t('closedErr'), 'err')
         return
       }
+      if (list.length === 0) {
+        notify(t('nothingToUndo'), 'err')
+        return
+      }
       setBusy(true)
-      try {
-        await customStatSessionsApi.voidEvent(sessionId, ev.id)
+      const res = await Promise.allSettled(
+        list.map((ev) => customStatSessionsApi.voidEvent(sessionId, ev.id)),
+      )
+      let ok = 0
+      res.forEach((r, i) => {
+        if (r.status !== 'fulfilled') return
+        ok++
+        const ev = list[i]
         setEvents((prev) => prev.filter((e) => e.id !== ev.id))
+        setLastBatch((prev) => prev.filter((e) => e.id !== ev.id))
         shift(
           ev.targetId,
           ev.metricId,
@@ -509,16 +594,19 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
           },
           -1,
         )
-        notify(t('undone'))
-      } catch (err: any) {
-        notify(err?.response?.data?.message || t('errGeneric'), 'err')
-      } finally {
-        setBusy(false)
-      }
+      })
+      notify(ok > 0 ? t('undoneN', { n: ok }) : t('errGeneric'), ok > 0 ? 'ok' : 'err')
+      setBusy(false)
     },
     [closed, sessionId, shift, notify, t],
   )
 
+  const undoLast = useCallback(() => {
+    const list = lastBatch.length > 0 ? lastBatch : events.slice(0, 1)
+    void undoEvents(list)
+  }, [lastBatch, events, undoEvents])
+
+  // ── Cerrar / borrar ──
   const doClose = useCallback(async () => {
     setBusy(true)
     try {
@@ -533,6 +621,55 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     }
   }, [sessionId, load, notify, t])
 
+  const exitFs = useCallback(() => {
+    setFs(false)
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {})
+    }
+  }, [])
+
+  const doDelete = useCallback(async () => {
+    setBusy(true)
+    try {
+      await customStatSessionsApi.deleteSession(sessionId)
+      setShowDelete(false)
+      exitFs()
+      notify(t('deletedOk'))
+      onDeleted?.()
+    } catch (err: any) {
+      notify(err?.response?.data?.message || t('errGeneric'), 'err')
+    } finally {
+      setBusy(false)
+    }
+  }, [sessionId, exitFs, notify, t, onDeleted])
+
+  // ── Pantalla completa ──
+  const enterFs = useCallback(() => {
+    setFs(true)
+    const el = rootRef.current
+    if (el?.requestFullscreen) {
+      el.requestFullscreen().catch(() => {})
+    }
+  }, [])
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) setFs(false)
+    }
+    document.addEventListener('fullscreenchange', onFsChange)
+    return () => document.removeEventListener('fullscreenchange', onFsChange)
+  }, [])
+
+  useEffect(() => {
+    if (!fs) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [fs])
+
+  // ── Rivales ──
   const saveRivals = useCallback(async () => {
     const valid = rivalRows.filter((r) => Number(r.number) > 0)
     if (valid.length === 0) return
@@ -573,27 +710,55 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     [sessionId, load, notify, t],
   )
 
+  // ── Resultados + totales ──
+  const resultsRows = resultsSide === 'LOCAL' ? localTargets : rivalTargets
+
+  const totals = useMemo(() => {
+    const acc: Record<string, CustomCell> = {}
+    for (const m of metrics) acc[m.id] = { value: 0, made: 0, attempted: 0 }
+    for (const row of resultsRows) {
+      for (const m of metrics) {
+        const c = cellOf(row.id, m.id)
+        acc[m.id].value += c.value
+        acc[m.id].made += c.made
+        acc[m.id].attempted += c.attempted
+      }
+    }
+    return acc
+  }, [resultsRows, metrics, cellOf])
+
   const exportCsv = useCallback(() => {
     if (!data) return
-    const head = [
-      t('csvSide'),
-      t('csvPlayer'),
-      ...metrics.map((m) => m.name),
-    ]
+    const head = [t('csvSide'), t('csvPlayer'), ...metrics.map((m) => m.name)]
     const lines: string[][] = [head]
+    const cellText = (c: CustomCell, m: CustomSnapshotMetric) =>
+      m.type === 'COUNTER'
+        ? String(c.value)
+        : `${c.made}/${c.attempted} (${pctOf(c.made, c.attempted)}%)`
     const push = (side: Side, rows: Target[]) => {
+      const sideLabel = side === 'LOCAL' ? t('local') : t('rival')
       for (const r of rows) {
         lines.push([
-          side === 'LOCAL' ? t('local') : t('rival'),
+          sideLabel,
           r.number != null ? `#${r.number} ${r.label}` : r.label,
-          ...metrics.map((m) => {
-            const c = cellOf(r.id, m.id)
-            return m.type === 'COUNTER'
-              ? String(c.value)
-              : `${c.made}/${c.attempted} (${pctOf(c.made, c.attempted)}%)`
-          }),
+          ...metrics.map((m) => cellText(cellOf(r.id, m.id), m)),
         ])
       }
+      const sum: Record<string, CustomCell> = {}
+      for (const m of metrics) sum[m.id] = { value: 0, made: 0, attempted: 0 }
+      for (const r of rows) {
+        for (const m of metrics) {
+          const c = cellOf(r.id, m.id)
+          sum[m.id].value += c.value
+          sum[m.id].made += c.made
+          sum[m.id].attempted += c.attempted
+        }
+      }
+      lines.push([
+        sideLabel,
+        t('totals'),
+        ...metrics.map((m) => cellText(sum[m.id], m)),
+      ])
     }
     push('LOCAL', localTargets)
     push('RIVAL', rivalTargets)
@@ -628,14 +793,638 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
     (ev: CustomEventRow) => {
       const m = metrics.find((x) => x.id === ev.metricId)
       if (!m) return '—'
-      if (m.type === 'COUNTER') {
-        return `${ev.value > 0 ? '+' : ''}${ev.value}`
-      }
+      if (m.type === 'COUNTER') return `${ev.value > 0 ? '+' : ''}${ev.value}`
       return (ev.made ?? 0) > 0 ? '✓' : '✗'
     },
     [metrics],
   )
 
+  // ── Render helpers ──
+  const checkBadge = (on: boolean, tone: 'brand' | 'danger') => (
+    <span
+      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded text-[9px] font-black transition ${
+        on
+          ? tone === 'brand'
+            ? 'bg-brand-primary text-bg-base'
+            : 'bg-danger text-bg-base'
+          : 'border border-border-subtle text-transparent'
+      }`}
+    >
+      ✓
+    </span>
+  )
+
+  const renderLocalList = (compact: boolean) => (
+    <>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className={`font-bold text-brand-primary ${compact ? 'text-xs' : 'text-sm'}`}>
+          {t('localSquad')}
+        </h3>
+        <div className="flex items-center gap-1.5">
+          {roster.length > 0 && (
+            <button
+              type="button"
+              onClick={() => toggleAllSide('LOCAL')}
+              className="rounded border border-brand-primary/35 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand-primary transition hover:bg-brand-primary/10"
+            >
+              {t('selectAll')}
+            </button>
+          )}
+          <span className="rounded bg-brand-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary tabular-nums">
+            {roster.length}
+          </span>
+        </div>
+      </div>
+
+      {roster.length === 0 && (
+        <div className="py-6 text-center">
+          <div className="mb-2 text-3xl">🏃</div>
+          <p className="text-xs font-medium text-text-secondary">{t('noPlayers')}</p>
+          <p className="mt-1 text-[11px] text-text-muted">{t('noPlayersHint')}</p>
+        </div>
+      )}
+
+      <div
+        className={`csp-scroll space-y-1.5 overflow-y-auto pr-1 ${
+          compact ? 'min-h-0 flex-1' : 'max-h-[560px]'
+        }`}
+      >
+        {localTargets.map((tg) => {
+          const isTeam = tg.type === 'TEAM'
+          const on = selectedKeys.includes(keyOf(tg))
+          const total = metrics.reduce((acc, m) => {
+            const c = cellOf(tg.id, m.id)
+            return acc + (m.type === 'COUNTER' ? c.value : c.attempted)
+          }, 0)
+          return (
+            <button
+              key={keyOf(tg)}
+              type="button"
+              onClick={() => toggleTarget(tg)}
+              className={`relative flex w-full items-center gap-2 rounded-lg border p-2 text-left transition ${
+                isTeam
+                  ? on
+                    ? 'border-brand-primary bg-brand-primary/15 csp-glow'
+                    : 'border-dashed border-brand-primary/45 bg-brand-primary/5 hover:bg-brand-primary/10'
+                  : on
+                    ? 'border-brand-primary bg-brand-primary/10 csp-glow'
+                    : 'border-border-subtle hover:border-brand-primary/50 hover:bg-surface-elevated'
+              }`}
+            >
+              {checkBadge(on, 'brand')}
+              {isTeam ? (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary/20 text-sm">
+                  🛡️
+                </span>
+              ) : tg.avatarUser ? (
+                <PlayerAvatar user={tg.avatarUser} size="sm" />
+              ) : null}
+              <span className="min-w-0 flex-1">
+                <span
+                  className={`block truncate text-sm ${
+                    isTeam
+                      ? 'font-bold uppercase tracking-wide text-brand-primary'
+                      : 'font-medium text-text-primary'
+                  }`}
+                >
+                  {tg.number != null && (
+                    <span className="mr-1.5 tabular-nums text-text-muted">
+                      #{tg.number}
+                    </span>
+                  )}
+                  {tg.label}
+                </span>
+                {!compact && (
+                  <span className="block truncate text-[10px] text-text-muted">
+                    {tg.sub}
+                  </span>
+                )}
+              </span>
+              {total > 0 && (
+                <span className="shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-secondary">
+                  {total}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+
+  const renderRivalList = (compact: boolean) => (
+    <>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className={`font-bold text-danger ${compact ? 'text-xs' : 'text-sm'}`}>
+          {t('rivalSquad')}
+        </h3>
+        <div className="flex items-center gap-1.5">
+          {(data?.opponents ?? []).length > 0 && (
+            <button
+              type="button"
+              onClick={() => toggleAllSide('RIVAL')}
+              className="rounded border border-danger/35 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-danger transition hover:bg-danger/10"
+            >
+              {t('selectAll')}
+            </button>
+          )}
+          <span className="rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger tabular-nums">
+            {(data?.opponents ?? []).length}
+          </span>
+        </div>
+      </div>
+
+      {!closed && (data?.opponents ?? []).length < MAX_RIVALS && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mb-2 w-full"
+          onClick={() => {
+            setRivalRows([])
+            setShowRivals(true)
+          }}
+        >
+          + {t('addRivals')}
+        </Button>
+      )}
+
+      {(data?.opponents ?? []).length === 0 && (
+        <div className="mb-2 rounded-lg border border-dashed border-border-subtle p-3 text-center">
+          <p className="text-xs font-medium text-text-secondary">{t('noRivals')}</p>
+          <p className="mt-1 text-[10px] text-text-muted">{t('noRivalsHint')}</p>
+        </div>
+      )}
+
+      <div
+        className={`csp-scroll space-y-1.5 overflow-y-auto pr-1 ${
+          compact ? 'min-h-0 flex-1' : 'max-h-[520px]'
+        }`}
+      >
+        {rivalTargets.map((tg) => {
+          const isTeam = tg.id === RIVAL_TEAM_ID
+          const on = selectedKeys.includes(keyOf(tg))
+          const total = metrics.reduce((acc, m) => {
+            const c = cellOf(tg.id, m.id)
+            return acc + (m.type === 'COUNTER' ? c.value : c.attempted)
+          }, 0)
+          return (
+            <div
+              key={keyOf(tg)}
+              className={`group relative flex items-center gap-1.5 rounded-lg border transition ${
+                isTeam
+                  ? on
+                    ? 'border-danger bg-danger/15'
+                    : 'border-dashed border-danger/45 bg-danger/5 hover:bg-danger/10'
+                  : on
+                    ? 'border-danger bg-danger/10'
+                    : 'border-border-subtle hover:border-danger/50 hover:bg-surface-elevated'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => toggleTarget(tg)}
+                className="flex min-w-0 flex-1 items-center gap-2 p-2 text-left"
+              >
+                {checkBadge(on, 'danger')}
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                    isTeam ? 'bg-danger/20 text-sm' : 'bg-danger/15 text-danger'
+                  }`}
+                >
+                  {isTeam ? '🎯' : tg.number}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block truncate text-sm ${
+                      isTeam
+                        ? 'font-bold uppercase tracking-wide text-danger'
+                        : 'font-medium text-text-primary'
+                    }`}
+                  >
+                    {tg.label}
+                  </span>
+                  {!compact && (
+                    <span className="block truncate text-[10px] text-text-muted">
+                      {tg.sub}
+                    </span>
+                  )}
+                </span>
+                {total > 0 && (
+                  <span className="shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-secondary">
+                    {total}
+                  </span>
+                )}
+              </button>
+              {!isTeam && !closed && (
+                <button
+                  type="button"
+                  onClick={() => void removeRival(tg.id, tg.label)}
+                  disabled={busy}
+                  title={t('removeRival')}
+                  className={`mr-1.5 shrink-0 rounded p-1 text-danger/60 transition hover:text-danger disabled:opacity-30 ${
+                    compact ? '' : 'opacity-0 group-hover:opacity-100'
+                  }`}
+                >
+                  🗑
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+
+  const renderPad = (compact: boolean) => (
+    <>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className={`font-bold text-text-primary ${compact ? 'text-xs' : 'text-sm'}`}>
+          {t('pad')}
+        </h3>
+        {selectedTargets.length > 0 && (
+          <span className="flex items-center gap-1.5 rounded-full border border-brand-primary/35 bg-brand-primary/10 px-2.5 py-1 text-[11px]">
+            <span className="text-text-muted">{t('recordingFor')}</span>
+            <span className="font-bold text-brand-primary">
+              {selectedTargets.length === 1
+                ? `${selectedTargets[0].number != null ? `#${selectedTargets[0].number} ` : ''}${selectedTargets[0].label}`
+                : t('selectedN', { n: selectedTargets.length })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedKeys([])}
+              className="ml-1 rounded px-1 text-text-muted transition hover:text-danger"
+              title={t('clearSel')}
+            >
+              ✕
+            </button>
+          </span>
+        )}
+      </div>
+
+      {selectedTargets.length > 1 && (
+        <div className="csp-scroll mb-2 flex gap-1.5 overflow-x-auto pb-1">
+          {selectedTargets.map((tg) => (
+            <button
+              key={keyOf(tg)}
+              type="button"
+              onClick={() => toggleTarget(tg)}
+              className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${
+                tg.side === 'LOCAL'
+                  ? 'border-brand-primary/40 bg-brand-primary/10 text-brand-primary hover:border-danger hover:text-danger'
+                  : 'border-danger/40 bg-danger/10 text-danger hover:border-danger'
+              }`}
+            >
+              {tg.number != null ? `#${tg.number} ` : ''}
+              {tg.label}
+              <span className="opacity-60">✕</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {selectedTargets.length === 0 ? (
+        <div className="py-12 text-center">
+          <div className="mb-3 text-4xl">👈</div>
+          <p className="mx-auto max-w-xs text-xs text-text-muted">{t('pick')}</p>
+          <p className="mx-auto mt-2 max-w-xs text-[10px] text-text-muted">
+            {t('multiHint')}
+          </p>
+        </div>
+      ) : (
+        <div
+          className={`csp-scroll overflow-y-auto pr-1 ${
+            compact ? 'min-h-0 flex-1' : 'max-h-[560px]'
+          }`}
+        >
+          <div className={`grid gap-2.5 ${compact ? 'grid-cols-2' : 'grid-cols-2 xl:grid-cols-3'}`}>
+            {metrics.map((m) => {
+              const solo =
+                selectedTargets.length === 1
+                  ? cellOf(selectedTargets[0].id, m.id)
+                  : null
+              const group = selectedTargets.reduce(
+                (acc, tg) => {
+                  const c = cellOf(tg.id, m.id)
+                  return {
+                    value: acc.value + c.value,
+                    made: acc.made + c.made,
+                    attempted: acc.attempted + c.attempted,
+                  }
+                },
+                { value: 0, made: 0, attempted: 0 },
+              )
+              const c = solo ?? group
+              const hit = pulse?.key === m.id
+              const p = pctOf(c.made, c.attempted)
+              return (
+                <div
+                  key={m.id}
+                  className="relative overflow-hidden rounded-xl border border-border-subtle bg-surface-elevated p-2.5"
+                >
+                  {hit && (
+                    <span
+                      key={pulse?.n}
+                      className="csp-pop pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-primary/40"
+                    />
+                  )}
+                  <p
+                    className="mb-2 truncate text-[11px] font-bold uppercase tracking-wide text-text-secondary"
+                    title={m.name}
+                  >
+                    {m.name}
+                  </p>
+
+                  {m.type === 'COUNTER' ? (
+                    <>
+                      <div className="mb-2 text-center text-3xl font-black tabular-nums text-brand-primary">
+                        {c.value}
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void record(m, 'inc')}
+                          disabled={closed}
+                          className="flex-1 rounded-lg bg-brand-primary py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
+                        >
+                          +1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void record(m, 'dec')}
+                          disabled={closed}
+                          className="w-10 rounded-lg border border-border-subtle bg-surface py-2.5 text-base font-bold text-text-muted transition hover:border-danger hover:text-danger active:scale-95 disabled:opacity-30"
+                        >
+                          −
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mb-2 text-center">
+                        <span className="text-2xl font-black tabular-nums text-text-primary">
+                          {c.made}
+                          <span className="text-text-muted">/</span>
+                          {c.attempted}
+                        </span>
+                        <span
+                          className={`ml-1.5 text-xs font-bold tabular-nums ${pctTone(c.made, c.attempted)}`}
+                        >
+                          {p}%
+                        </span>
+                      </div>
+                      <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-surface">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-brand-primary to-[#00B0FF] transition-all duration-300"
+                          style={{ width: `${Math.min(100, p)}%` }}
+                        />
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void record(m, 'made')}
+                          disabled={closed}
+                          title={t('made')}
+                          className="flex-1 rounded-lg bg-success py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
+                        >
+                          ✓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void record(m, 'miss')}
+                          disabled={closed}
+                          title={t('miss')}
+                          className="flex-1 rounded-lg bg-danger py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
+                        >
+                          ✗
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  )
+
+  const renderTicker = (compact: boolean) => (
+    <>
+      {!compact && (
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h3 className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
+            {t('recent')}
+          </h3>
+          {events.length > 0 && !closed && (
+            <span className="text-[10px] text-text-muted">{t('tapToUndo')}</span>
+          )}
+        </div>
+      )}
+      {events.length === 0 ? (
+        <p className={`text-center text-xs text-text-muted ${compact ? 'py-1' : 'py-3'}`}>
+          {t('noEvents')}
+        </p>
+      ) : (
+        <div className="csp-scroll flex gap-2 overflow-x-auto pb-1">
+          {events.slice(0, 14).map((ev) => {
+            const isMiss = (ev.attempted ?? 0) > 0 && (ev.made ?? 0) === 0
+            return (
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => void undoEvents([ev])}
+                disabled={closed || busy}
+                title={t('tapToUndo')}
+                className={`csp-rise group flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  isMiss
+                    ? 'border-danger/35 bg-danger/10 hover:border-danger'
+                    : 'border-brand-primary/30 bg-brand-primary/10 hover:border-brand-primary'
+                }`}
+              >
+                <span
+                  className={`text-sm font-bold tabular-nums ${isMiss ? 'text-danger' : 'text-brand-primary'}`}
+                >
+                  {eventText(ev)}
+                </span>
+                <span className="max-w-[150px]">
+                  <span className="block truncate text-[11px] font-medium text-text-primary">
+                    {metricName(ev.metricId)}
+                  </span>
+                  <span className="block truncate text-[10px] text-text-muted">
+                    {targetLabel(ev.targetId)}
+                  </span>
+                </span>
+                {!closed && (
+                  <span className="text-[10px] text-text-muted opacity-0 transition group-hover:opacity-100">
+                    ✕
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </>
+  )
+
+  const renderResults = () => (
+    <Card>
+      <CardBody>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold text-text-primary">{t('results')}</h3>
+          <div className="flex gap-1 rounded-lg border border-border-subtle bg-surface-elevated p-1">
+            {(['LOCAL', 'RIVAL'] as Side[]).map((side) => (
+              <button
+                key={side}
+                type="button"
+                onClick={() => setResultsSide(side)}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                  resultsSide === side
+                    ? side === 'LOCAL'
+                      ? 'bg-brand-primary text-bg-base'
+                      : 'bg-danger text-bg-base'
+                    : 'text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                {side === 'LOCAL' ? t('local') : t('rival')}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="csp-scroll overflow-x-auto">
+          <table className="w-full min-w-max text-xs">
+            <thead className="bg-surface-elevated">
+              <tr>
+                <th className="sticky left-0 z-10 bg-surface-elevated px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-wider text-text-muted">
+                  {t('csvPlayer')}
+                </th>
+                {metrics.map((m) => (
+                  <th
+                    key={m.id}
+                    className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-text-muted"
+                  >
+                    <span className="block max-w-[110px] truncate" title={m.name}>
+                      {m.name}
+                    </span>
+                    <span
+                      className={`mt-0.5 block text-[9px] font-medium normal-case ${
+                        m.type === 'COUNTER'
+                          ? 'text-brand-primary/70'
+                          : 'text-[#4FC3F7]/70'
+                      }`}
+                    >
+                      {m.type === 'COUNTER' ? t('counter') : t('successFail')}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {resultsRows.map((tg) => {
+                const isTeam = tg.id === LOCAL_TEAM_ID || tg.id === RIVAL_TEAM_ID
+                return (
+                  <tr
+                    key={keyOf(tg)}
+                    className={`transition ${
+                      isTeam
+                        ? resultsSide === 'LOCAL'
+                          ? 'bg-brand-primary/[0.07] font-semibold'
+                          : 'bg-danger/[0.07] font-semibold'
+                        : 'hover:bg-surface-elevated'
+                    }`}
+                  >
+                    <td
+                      className={`sticky left-0 z-10 whitespace-nowrap px-3 py-2.5 text-sm ${
+                        isTeam
+                          ? resultsSide === 'LOCAL'
+                            ? 'bg-[#0d1a12] font-bold uppercase tracking-wide text-brand-primary'
+                            : 'bg-[#1a0f0f] font-bold uppercase tracking-wide text-danger'
+                          : 'bg-bg-base font-medium text-text-primary'
+                      }`}
+                    >
+                      {tg.number != null && (
+                        <span className="mr-1.5 tabular-nums text-text-muted">
+                          #{tg.number}
+                        </span>
+                      )}
+                      {tg.label}
+                    </td>
+                    {metrics.map((m) => {
+                      const c = cellOf(tg.id, m.id)
+                      if (m.type === 'COUNTER') {
+                        return (
+                          <td
+                            key={m.id}
+                            className={`px-3 py-2.5 text-center text-sm tabular-nums ${
+                              c.value > 0
+                                ? 'font-bold text-text-primary'
+                                : 'text-text-muted'
+                            }`}
+                          >
+                            {c.value}
+                          </td>
+                        )
+                      }
+                      const p = pctOf(c.made, c.attempted)
+                      return (
+                        <td key={m.id} className="whitespace-nowrap px-3 py-2.5 text-center">
+                          <span className="tabular-nums text-text-primary">
+                            {c.made}/{c.attempted}
+                          </span>
+                          <span
+                            className={`ml-1.5 text-[10px] font-bold tabular-nums ${pctTone(c.made, c.attempted)}`}
+                          >
+                            {p}%
+                          </span>
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )
+              })}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-brand-primary/40 bg-gradient-to-r from-brand-primary/15 to-[#00B0FF]/10 font-bold">
+                <td className="sticky left-0 z-10 bg-[#0d1a16] px-3 py-3 text-[11px] font-black uppercase tracking-[0.15em] text-brand-primary">
+                  {t('totals')}
+                </td>
+                {metrics.map((m) => {
+                  const c = totals[m.id] ?? EMPTY
+                  if (m.type === 'COUNTER') {
+                    return (
+                      <td
+                        key={m.id}
+                        className="px-3 py-3 text-center text-base font-black tabular-nums text-brand-primary"
+                      >
+                        {c.value}
+                      </td>
+                    )
+                  }
+                  const p = pctOf(c.made, c.attempted)
+                  return (
+                    <td key={m.id} className="whitespace-nowrap px-3 py-3 text-center">
+                      <span className="text-sm font-black tabular-nums text-text-primary">
+                        {c.made}/{c.attempted}
+                      </span>
+                      <span
+                        className={`ml-1.5 text-[11px] font-black tabular-nums ${pctTone(c.made, c.attempted)}`}
+                      >
+                        {p}%
+                      </span>
+                    </td>
+                  )
+                })}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </CardBody>
+    </Card>
+  )
+
+  // ── Estados de carga / error ──
   if (loading) {
     return (
       <Card>
@@ -667,12 +1456,81 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
 
   const s = data.session
   const typeLabel =
-    (dict.types as Record<string, string>)[String(s.type).toLowerCase()] ??
-    s.type
-  const resultsRows = resultsSide === 'LOCAL' ? localTargets : rivalTargets
+    (dict.types as Record<string, string>)[String(s.type).toLowerCase()] ?? s.type
+
+  const actionButtons = (compact: boolean) => (
+    <>
+      {!closed && (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setShowMetrics(true)}
+          title={t('editMetrics')}
+        >
+          {compact ? '⚙' : `⚙ ${t('editMetrics')}`}
+        </Button>
+      )}
+      {!compact && (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={exportCsv}
+          disabled={metrics.length === 0}
+        >
+          ⬇ {t('exportCsv')}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="secondary"
+        onClick={undoLast}
+        disabled={closed || busy || events.length === 0}
+        title={t('undoLast')}
+      >
+        {compact ? '↩' : `↩ ${t('undoLast')}`}
+      </Button>
+      {!closed && (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => setShowClose(true)}
+          disabled={busy}
+          title={t('close')}
+          className="!text-warning !border-warning/30 hover:!bg-warning/10"
+        >
+          {compact ? '⏹' : t('close')}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant="danger"
+        onClick={() => setShowDelete(true)}
+        disabled={busy}
+        title={t('delete')}
+      >
+        {compact ? '🗑' : `🗑 ${t('delete')}`}
+      </Button>
+      {compact ? (
+        <Button size="sm" onClick={exitFs}>
+          ✕ {t('exitFullscreen')}
+        </Button>
+      ) : (
+        <Button size="sm" variant="secondary" onClick={enterFs}>
+          ⛶ {t('fullscreen')}
+        </Button>
+      )}
+    </>
+  )
 
   return (
-    <div className="space-y-4">
+    <div
+      ref={rootRef}
+      className={
+        fs
+          ? 'csp-scroll fixed inset-0 z-[80] overflow-y-auto bg-bg-base'
+          : 'space-y-4'
+      }
+    >
       <style>{`
         .csp-scroll::-webkit-scrollbar{width:9px;height:9px}
         .csp-scroll::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:99px}
@@ -687,639 +1545,142 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
         .csp-glow{animation:cspGlow .6s ease-out}
       `}</style>
 
-      {/* ── Cabecera de sesión ── */}
-      <Card>
-        <CardBody>
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <div className="mb-1 flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-primary">
-                  {t('live')}
-                </span>
-                {closed ? (
-                  <span className="rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
-                    {t('closed')}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
-                    </span>
-                    {t('open')}
-                  </span>
-                )}
-              </div>
-              <h2 className="truncate text-2xl font-bold text-text-primary">
-                {s.label}
-              </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
-                <span>
-                  <span className="text-text-secondary">{t('date')}:</span>{' '}
-                  {new Date(s.statDate).toLocaleDateString()}
-                </span>
-                <span>
-                  <span className="text-text-secondary">{t('type')}:</span>{' '}
-                  {typeLabel}
-                </span>
-                {s.opponent && (
-                  <span>
-                    <span className="text-text-secondary">{t('opponent')}:</span>{' '}
-                    {s.opponent}
-                  </span>
-                )}
-                <span className="text-brand-primary">
-                  {t('totalEvents', { n: events.length })}
-                </span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {metrics.map((m) => (
-                  <span
-                    key={m.id}
-                    className={`rounded-md border px-2 py-0.5 text-[10px] font-medium ${
-                      m.type === 'COUNTER'
-                        ? 'border-brand-primary/30 bg-brand-primary/10 text-brand-primary'
-                        : 'border-[#00B0FF]/30 bg-[#00B0FF]/10 text-[#4FC3F7]'
-                    }`}
-                  >
-                    {m.name}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {!closed && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setShowMetrics(true)}
-                >
-                  ⚙ {t('editMetrics')}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={exportCsv}
-                disabled={metrics.length === 0}
-              >
-                ⬇ {t('exportCsv')}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => events[0] && void undo(events[0])}
-                disabled={closed || busy || events.length === 0}
-              >
-                ↩ {t('undoLast')}
-              </Button>
-              {!closed && (
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => setShowClose(true)}
-                  disabled={busy}
-                >
-                  {t('close')}
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {closed && (
-            <div className="mt-4 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
-              {t('closedOn', {
-                date: new Date(s.closedAt as string).toLocaleString(),
-              })}
-            </div>
-          )}
-        </CardBody>
-      </Card>
-
-      {/* ── Ticker de registros ── */}
-      <Card>
-        <CardBody>
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
-              {t('recent')}
-            </h3>
-            {events.length > 0 && !closed && (
-              <span className="text-[10px] text-text-muted">{t('tapToUndo')}</span>
-            )}
-          </div>
-          {events.length === 0 ? (
-            <p className="py-3 text-center text-xs text-text-muted">
-              {t('noEvents')}
-            </p>
-          ) : (
-            <div className="csp-scroll flex gap-2 overflow-x-auto pb-2">
-              {events.slice(0, 14).map((ev) => {
-                const good =
-                  ev.value > 0 || (ev.made ?? 0) > 0 || ev.value === 0
-                const isMiss = (ev.attempted ?? 0) > 0 && (ev.made ?? 0) === 0
-                return (
-                  <button
-                    key={ev.id}
-                    type="button"
-                    onClick={() => void undo(ev)}
-                    disabled={closed || busy}
-                    title={t('tapToUndo')}
-                    className={`csp-rise group flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                      isMiss
-                        ? 'border-danger/35 bg-danger/10 hover:border-danger'
-                        : 'border-brand-primary/30 bg-brand-primary/10 hover:border-brand-primary'
-                    }`}
-                  >
-                    <span
-                      className={`text-sm font-bold tabular-nums ${
-                        isMiss ? 'text-danger' : 'text-brand-primary'
-                      }`}
-                    >
-                      {eventText(ev)}
-                    </span>
-                    <span className="max-w-[150px]">
-                      <span className="block truncate text-[11px] font-medium text-text-primary">
-                        {metricName(ev.metricId)}
-                      </span>
-                      <span className="block truncate text-[10px] text-text-muted">
-                        {targetLabel(ev.targetId)}
-                      </span>
-                    </span>
-                    {!closed && (
-                      <span className="text-[10px] text-text-muted opacity-0 transition group-hover:opacity-100">
-                        ✕
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </CardBody>
-      </Card>
-
-      {/* ── Layout 3 columnas ── */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1fr)]">
-        {/* Nuestro equipo */}
-        <Card>
-          <CardBody>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-brand-primary">
-                {t('localSquad')}
-              </h3>
-              <span className="rounded bg-brand-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand-primary tabular-nums">
-                {roster.length}
-              </span>
-            </div>
-
-            {roster.length === 0 ? (
-              <div className="py-8 text-center">
-                <div className="mb-2 text-3xl">🏃</div>
-                <p className="text-xs font-medium text-text-secondary">
-                  {t('noPlayers')}
-                </p>
-                <p className="mt-1 text-[11px] text-text-muted">
-                  {t('noPlayersHint')}
-                </p>
-              </div>
-            ) : null}
-
-            <div className="csp-scroll max-h-[560px] space-y-1.5 overflow-y-auto pr-1">
-              {localTargets.map((tg) => {
-                const isTeam = tg.type === 'TEAM'
-                const active =
-                  selected?.id === tg.id && selected?.type === tg.type
-                const total = metrics.reduce((acc, m) => {
-                  const c = cellOf(tg.id, m.id)
-                  return acc + (m.type === 'COUNTER' ? c.value : c.attempted)
-                }, 0)
-                return (
-                  <button
-                    key={`${tg.type}:${tg.id}`}
-                    type="button"
-                    onClick={() => setSel({ id: tg.id, type: tg.type })}
-                    className={`relative flex w-full items-center gap-2.5 rounded-lg border p-2 text-left transition ${
-                      isTeam
-                        ? active
-                          ? 'border-brand-primary bg-brand-primary/15 csp-glow'
-                          : 'border-dashed border-brand-primary/45 bg-brand-primary/5 hover:bg-brand-primary/10'
-                        : active
-                          ? 'border-brand-primary bg-brand-primary/10 csp-glow'
-                          : 'border-border-subtle hover:border-brand-primary/50 hover:bg-surface-elevated'
-                    }`}
-                  >
-                    {isTeam ? (
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary/20 text-sm">
-                        🛡️
-                      </span>
-                    ) : tg.avatarUser ? (
-                      <PlayerAvatar user={tg.avatarUser} size="sm" />
-                    ) : null}
-
-                    <span className="min-w-0 flex-1">
-                      <span
-                        className={`block truncate text-sm ${
-                          isTeam
-                            ? 'font-bold uppercase tracking-wide text-brand-primary'
-                            : 'font-medium text-text-primary'
-                        }`}
-                      >
-                        {tg.number != null && (
-                          <span className="mr-1.5 tabular-nums text-text-muted">
-                            #{tg.number}
-                          </span>
-                        )}
-                        {tg.label}
-                      </span>
-                      <span className="block truncate text-[10px] text-text-muted">
-                        {tg.sub}
-                      </span>
-                    </span>
-
-                    {total > 0 && (
-                      <span className="shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-secondary">
-                        {total}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </CardBody>
-        </Card>
-
-        {/* Panel de métricas */}
-        <Card>
-          <CardBody>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-text-primary">
-                {t('pad')}
-              </h3>
-              {selected && (
-                <span className="flex items-center gap-1.5 rounded-full border border-brand-primary/35 bg-brand-primary/10 px-2.5 py-1 text-[11px]">
-                  <span className="text-text-muted">{t('recordingFor')}</span>
-                  <span className="font-bold text-brand-primary">
-                    {selected.number != null ? `#${selected.number} ` : ''}
-                    {selected.label}
-                  </span>
-                </span>
-              )}
-            </div>
-
-            {!selected ? (
-              <div className="py-14 text-center">
-                <div className="mb-3 text-4xl">👈</div>
-                <p className="mx-auto max-w-xs text-xs text-text-muted">
-                  {t('pick')}
-                </p>
-              </div>
+      {fs ? (
+        /* ── PANTALLA COMPLETA: todo en una vista, tabla al hacer scroll ── */
+        <div className="flex h-screen flex-col" style={{ height: '100dvh' }}>
+          <div className="flex items-center gap-2 border-b border-border-subtle bg-surface px-3 py-2">
+            {closed ? (
+              <span className="h-2 w-2 shrink-0 rounded-full bg-warning" />
             ) : (
-              <div className="csp-scroll max-h-[560px] overflow-y-auto pr-1">
-                <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-3">
-                  {metrics.map((m) => {
-                    const c = cellOf(selected.id, m.id)
-                    const key = `${selected.id}:${m.id}`
-                    const hit = pulse?.key === key
-                    const p = pctOf(c.made, c.attempted)
-                    return (
-                      <div
-                        key={m.id}
-                        className="relative overflow-hidden rounded-xl border border-border-subtle bg-surface-elevated p-2.5"
-                      >
-                        {hit && (
-                          <span
-                            key={pulse?.n}
-                            className="csp-pop pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-primary/40"
-                          />
-                        )}
-                        <p
-                          className="mb-2 truncate text-[11px] font-bold uppercase tracking-wide text-text-secondary"
-                          title={m.name}
-                        >
-                          {m.name}
-                        </p>
-
-                        {m.type === 'COUNTER' ? (
-                          <>
-                            <div className="mb-2 text-center text-3xl font-black tabular-nums text-brand-primary">
-                              {c.value}
-                            </div>
-                            <div className="flex gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => void record(m, 'inc')}
-                                disabled={closed}
-                                className="flex-1 rounded-lg bg-brand-primary py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
-                              >
-                                +1
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void record(m, 'dec')}
-                                disabled={closed || c.value === 0}
-                                className="w-10 rounded-lg border border-border-subtle bg-surface py-2.5 text-base font-bold text-text-muted transition hover:border-danger hover:text-danger active:scale-95 disabled:opacity-30"
-                              >
-                                −
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <div className="mb-2 text-center">
-                              <span className="text-2xl font-black tabular-nums text-text-primary">
-                                {c.made}
-                                <span className="text-text-muted">/</span>
-                                {c.attempted}
-                              </span>
-                              <span
-                                className={`ml-1.5 text-xs font-bold tabular-nums ${pctTone(
-                                  c.made,
-                                  c.attempted,
-                                )}`}
-                              >
-                                {p}%
-                              </span>
-                            </div>
-                            <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-surface">
-                              <div
-                                className="h-full rounded-full bg-gradient-to-r from-brand-primary to-[#00B0FF] transition-all duration-300"
-                                style={{ width: `${Math.min(100, p)}%` }}
-                              />
-                            </div>
-                            <div className="flex gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => void record(m, 'made')}
-                                disabled={closed}
-                                title={t('made')}
-                                className="flex-1 rounded-lg bg-success py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
-                              >
-                                ✓
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void record(m, 'miss')}
-                                disabled={closed}
-                                title={t('miss')}
-                                className="flex-1 rounded-lg bg-danger py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
-                              >
-                                ✗
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </CardBody>
-        </Card>
-
-        {/* Rival */}
-        <Card>
-          <CardBody>
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-danger">
-                {t('rivalSquad')}
-              </h3>
-              <span className="rounded bg-danger/10 px-1.5 py-0.5 text-[10px] font-semibold text-danger tabular-nums">
-                {(data.opponents ?? []).length}
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
               </span>
+            )}
+            <h2 className="min-w-0 flex-1 truncate text-sm font-bold text-text-primary">
+              {s.label}
+            </h2>
+            <span className="hidden shrink-0 text-[10px] text-brand-primary sm:block">
+              {t('totalEvents', { n: events.length })}
+            </span>
+            <div className="flex shrink-0 flex-wrap gap-1.5">{actionButtons(true)}</div>
+          </div>
+
+          <div className="border-b border-border-subtle bg-surface/60 px-3 py-1.5">
+            {renderTicker(true)}
+          </div>
+
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.95fr)] gap-2 p-2">
+            <div className="flex min-h-0 flex-col rounded-xl border border-border-subtle bg-surface p-2">
+              {renderLocalList(true)}
             </div>
+            <div className="flex min-h-0 flex-col rounded-xl border border-brand-primary/25 bg-surface p-2">
+              {renderPad(true)}
+            </div>
+            <div className="flex min-h-0 flex-col rounded-xl border border-border-subtle bg-surface p-2">
+              {renderRivalList(true)}
+            </div>
+          </div>
 
-            {!closed && (data.opponents ?? []).length < MAX_RIVALS && (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="mb-3 w-full"
-                onClick={() => {
-                  setRivalRows([])
-                  setShowRivals(true)
-                }}
-              >
-                + {t('addRivals')}
-              </Button>
-            )}
-
-            {(data.opponents ?? []).length === 0 && (
-              <div className="mb-3 rounded-lg border border-dashed border-border-subtle p-3 text-center">
-                <p className="text-xs font-medium text-text-secondary">
-                  {t('noRivals')}
-                </p>
-                <p className="mt-1 text-[10px] text-text-muted">
-                  {t('noRivalsHint')}
-                </p>
-              </div>
-            )}
-
-            <div className="csp-scroll max-h-[520px] space-y-1.5 overflow-y-auto pr-1">
-              {rivalTargets.map((tg) => {
-                const isTeam = tg.id === RIVAL_TEAM_ID
-                const active =
-                  selected?.id === tg.id && selected?.type === tg.type
-                const total = metrics.reduce((acc, m) => {
-                  const c = cellOf(tg.id, m.id)
-                  return acc + (m.type === 'COUNTER' ? c.value : c.attempted)
-                }, 0)
-                return (
-                  <div
-                    key={`${tg.type}:${tg.id}`}
-                    className={`group relative flex items-center gap-2 rounded-lg border transition ${
-                      isTeam
-                        ? active
-                          ? 'border-danger bg-danger/15'
-                          : 'border-dashed border-danger/45 bg-danger/5 hover:bg-danger/10'
-                        : active
-                          ? 'border-danger bg-danger/10'
-                          : 'border-border-subtle hover:border-danger/50 hover:bg-surface-elevated'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSel({ id: tg.id, type: tg.type })}
-                      className="flex min-w-0 flex-1 items-center gap-2.5 p-2 text-left"
-                    >
-                      <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
-                          isTeam
-                            ? 'bg-danger/20 text-sm'
-                            : 'bg-danger/15 text-danger'
-                        }`}
-                      >
-                        {isTeam ? '🎯' : tg.number}
+          <div className="pb-1.5 text-center text-[10px] font-medium text-text-muted">
+            ▼ {t('scrollForTable')}
+          </div>
+        </div>
+      ) : (
+        /* ── MODO NORMAL ── */
+        <>
+          <Card>
+            <CardBody>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-primary">
+                      {t('live')}
+                    </span>
+                    {closed ? (
+                      <span className="rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
+                        {t('closed')}
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={`block truncate text-sm ${
-                            isTeam
-                              ? 'font-bold uppercase tracking-wide text-danger'
-                              : 'font-medium text-text-primary'
-                          }`}
-                        >
-                          {tg.label}
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                        <span className="relative flex h-1.5 w-1.5">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
                         </span>
-                        <span className="block truncate text-[10px] text-text-muted">
-                          {tg.sub}
-                        </span>
+                        {t('open')}
                       </span>
-                      {total > 0 && (
-                        <span className="shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-secondary">
-                          {total}
-                        </span>
-                      )}
-                    </button>
-                    {!isTeam && !closed && (
-                      <button
-                        type="button"
-                        onClick={() => void removeRival(tg.id, tg.label)}
-                        disabled={busy}
-                        title={t('removeRival')}
-                        className="mr-1.5 shrink-0 rounded p-1 text-danger/60 opacity-0 transition hover:text-danger group-hover:opacity-100 disabled:opacity-30"
-                      >
-                        🗑
-                      </button>
                     )}
                   </div>
-                )
-              })}
-            </div>
-          </CardBody>
-        </Card>
-      </div>
-
-      {/* ── Tabla de resultados ── */}
-      <Card>
-        <CardBody>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold text-text-primary">
-              {t('results')}
-            </h3>
-            <div className="flex gap-1 rounded-lg border border-border-subtle bg-surface-elevated p-1">
-              {(['LOCAL', 'RIVAL'] as Side[]).map((side) => (
-                <button
-                  key={side}
-                  type="button"
-                  onClick={() => setResultsSide(side)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                    resultsSide === side
-                      ? side === 'LOCAL'
-                        ? 'bg-brand-primary text-bg-base'
-                        : 'bg-danger text-bg-base'
-                      : 'text-text-secondary hover:text-text-primary'
-                  }`}
-                >
-                  {side === 'LOCAL' ? t('local') : t('rival')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="csp-scroll overflow-x-auto">
-            <table className="w-full min-w-max text-xs">
-              <thead className="bg-surface-elevated">
-                <tr>
-                  <th className="sticky left-0 z-10 bg-surface-elevated px-3 py-2.5 text-left text-[10px] font-bold uppercase tracking-wider text-text-muted">
-                    {t('csvPlayer')}
-                  </th>
-                  {metrics.map((m) => (
-                    <th
-                      key={m.id}
-                      className="px-3 py-2.5 text-center text-[10px] font-bold uppercase tracking-wider text-text-muted"
-                    >
-                      <span className="block max-w-[110px] truncate" title={m.name}>
+                  <h2 className="truncate text-2xl font-bold text-text-primary">
+                    {s.label}
+                  </h2>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                    <span>
+                      <span className="text-text-secondary">{t('date')}:</span>{' '}
+                      {new Date(s.statDate).toLocaleDateString()}
+                    </span>
+                    <span>
+                      <span className="text-text-secondary">{t('type')}:</span>{' '}
+                      {typeLabel}
+                    </span>
+                    {s.opponent && (
+                      <span>
+                        <span className="text-text-secondary">{t('opponent')}:</span>{' '}
+                        {s.opponent}
+                      </span>
+                    )}
+                    <span className="text-brand-primary">
+                      {t('totalEvents', { n: events.length })}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {metrics.map((m) => (
+                      <span
+                        key={m.id}
+                        className={`rounded-md border px-2 py-0.5 text-[10px] font-medium ${
+                          m.type === 'COUNTER'
+                            ? 'border-brand-primary/30 bg-brand-primary/10 text-brand-primary'
+                            : 'border-[#00B0FF]/30 bg-[#00B0FF]/10 text-[#4FC3F7]'
+                        }`}
+                      >
                         {m.name}
                       </span>
-                      <span
-                        className={`mt-0.5 block text-[9px] font-medium normal-case ${
-                          m.type === 'COUNTER'
-                            ? 'text-brand-primary/70'
-                            : 'text-[#4FC3F7]/70'
-                        }`}
-                      >
-                        {m.type === 'COUNTER' ? t('counter') : t('successFail')}
-                      </span>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle">
-                {resultsRows.map((tg) => {
-                  const isTeam =
-                    tg.id === LOCAL_TEAM_ID || tg.id === RIVAL_TEAM_ID
-                  return (
-                    <tr
-                      key={`${tg.type}:${tg.id}`}
-                      className={`transition ${
-                        isTeam
-                          ? resultsSide === 'LOCAL'
-                            ? 'bg-brand-primary/[0.07] font-semibold'
-                            : 'bg-danger/[0.07] font-semibold'
-                          : 'hover:bg-surface-elevated'
-                      }`}
-                    >
-                      <td
-                        className={`sticky left-0 z-10 whitespace-nowrap px-3 py-2.5 text-sm ${
-                          isTeam
-                            ? resultsSide === 'LOCAL'
-                              ? 'bg-[#0d1a12] font-bold uppercase tracking-wide text-brand-primary'
-                              : 'bg-[#1a0f0f] font-bold uppercase tracking-wide text-danger'
-                            : 'bg-bg-base font-medium text-text-primary'
-                        }`}
-                      >
-                        {tg.number != null && (
-                          <span className="mr-1.5 tabular-nums text-text-muted">
-                            #{tg.number}
-                          </span>
-                        )}
-                        {tg.label}
-                      </td>
-                      {metrics.map((m) => {
-                        const c = cellOf(tg.id, m.id)
-                        if (m.type === 'COUNTER') {
-                          return (
-                            <td
-                              key={m.id}
-                              className={`px-3 py-2.5 text-center text-sm tabular-nums ${
-                                c.value > 0
-                                  ? 'font-bold text-text-primary'
-                                  : 'text-text-muted'
-                              }`}
-                            >
-                              {c.value}
-                            </td>
-                          )
-                        }
-                        const p = pctOf(c.made, c.attempted)
-                        return (
-                          <td
-                            key={m.id}
-                            className="whitespace-nowrap px-3 py-2.5 text-center"
-                          >
-                            <span className="tabular-nums text-text-primary">
-                              {c.made}/{c.attempted}
-                            </span>
-                            <span
-                              className={`ml-1.5 text-[10px] font-bold tabular-nums ${pctTone(
-                                c.made,
-                                c.attempted,
-                              )}`}
-                            >
-                              {p}%
-                            </span>
-                          </td>
-                        )
-                      })}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">{actionButtons(false)}</div>
+              </div>
+
+              {closed && (
+                <div className="mt-4 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+                  {t('closedOn', {
+                    date: new Date(s.closedAt as string).toLocaleString(),
+                  })}
+                </div>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardBody>{renderTicker(false)}</CardBody>
+          </Card>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,1fr)]">
+            <Card>
+              <CardBody>{renderLocalList(false)}</CardBody>
+            </Card>
+            <Card>
+              <CardBody>{renderPad(false)}</CardBody>
+            </Card>
+            <Card>
+              <CardBody>{renderRivalList(false)}</CardBody>
+            </Card>
           </div>
-        </CardBody>
-      </Card>
+        </>
+      )}
+
+      {/* ── Tabla resumen (visible siempre; en fs queda bajo el pliegue) ── */}
+      <div className={fs ? 'p-2' : ''}>{renderResults()}</div>
 
       {/* ── Modal métricas de la sesión ── */}
       {showMetrics && (
@@ -1337,8 +1698,6 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
           onChanged={() => void refreshSnapshot()}
         />
       )}
-
-
 
       {/* ── Modal cerrar sesión ── */}
       <Modal
@@ -1365,6 +1724,35 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
             disabled={busy}
           >
             {t('closeConfirm')}
+          </Button>
+        </div>
+      </Modal>
+
+      {/* ── Modal eliminar sesión ── */}
+      <Modal
+        isOpen={showDelete}
+        onClose={() => !busy && setShowDelete(false)}
+        title={t('deleteTitle')}
+        size="sm"
+      >
+        <p className="mb-6 text-sm text-text-secondary">{t('deleteBody')}</p>
+        <div className="flex gap-3">
+          <Button
+            variant="secondary"
+            className="flex-1"
+            onClick={() => setShowDelete(false)}
+            disabled={busy}
+          >
+            {t('cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            className="flex-1"
+            onClick={() => void doDelete()}
+            loading={busy}
+            disabled={busy}
+          >
+            {t('deleteConfirm')}
           </Button>
         </div>
       </Modal>
@@ -1458,7 +1846,7 @@ export default function CustomLiveSessionView({ sessionId, teamId }: Props) {
 
       {/* ── Toast ── */}
       {toast && (
-        <div className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
+        <div className="pointer-events-none fixed bottom-6 left-1/2 z-[90] -translate-x-1/2">
           <div
             key={toast.id}
             className={`csp-rise rounded-xl border px-4 py-2.5 text-sm font-medium shadow-2xl backdrop-blur ${

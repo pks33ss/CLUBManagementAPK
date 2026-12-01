@@ -674,6 +674,7 @@ const showCustomSessionDetail = mode === 'custom' && !!selectedSessionId
           <CustomLiveSessionView
             sessionId={selectedSessionId!}
             teamId={teamId}
+            onDeleted={backToCustomList}
           />
         </div>
       )}

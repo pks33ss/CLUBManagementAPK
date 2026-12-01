@@ -124,7 +124,18 @@ export const customStatSessionsApi = {
       `/stat-sessions/${sessionId}/custom-events/${eventId}/void`,
     )
   },
-  
+
+  async closeSession(
+    sessionId: string,
+  ): Promise<{ id: string; closedAt: string }> {
+    const { data } = await api.post(`/stat-sessions/${sessionId}/close-custom`)
+    return data
+  },
+
+  async deleteSession(sessionId: string): Promise<void> {
+    await api.delete(`/stat-sessions/${sessionId}/custom`)
+  },
+
   async updateMetrics(
     sessionId: string,
     payload: { customMetricIds: string[]; voidRemovedEvents?: boolean },
@@ -133,11 +144,6 @@ export const customStatSessionsApi = {
       `/stat-sessions/${sessionId}/custom-metrics`,
       payload,
     )
-    return data
-  },
-
-  async closeSession(sessionId: string): Promise<{ id: string; closedAt: string }> {
-    const { data } = await api.post(`/stat-sessions/${sessionId}/close-custom`)
     return data
   },
 
