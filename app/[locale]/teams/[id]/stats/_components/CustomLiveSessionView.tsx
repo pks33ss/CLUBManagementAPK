@@ -39,6 +39,7 @@ interface Target {
   type: TargetType
   side: Side
   label: string
+  plain: string
   sub: string
   number: number | null
   avatarUser?: {
@@ -55,6 +56,8 @@ const EMPTY: CustomCell = { value: 0, made: 0, attempted: 0 }
 const MAX_RIVALS = 15
 
 const keyOf = (t: { type: TargetType; id: string }) => `${t.type}:${t.id}`
+
+type LiveEvent = CustomEventRow & { pending?: boolean }
 
 const COPY = {
   es: {
@@ -144,6 +147,8 @@ const COPY = {
       'Se eliminarán la sesión y todos sus registros de forma permanente. Esta acción no se puede deshacer.',
     deleteConfirm: 'Sí, eliminar sesión',
     deletedOk: 'Sesión eliminada',
+        reopen: 'Reabrir sesión',
+    reopenOk: 'Sesión reabierta',
   },
   en: {
     live: 'Live scoring',
@@ -232,6 +237,8 @@ const COPY = {
       'The session and all of its records will be permanently deleted. This cannot be undone.',
     deleteConfirm: 'Yes, delete session',
     deletedOk: 'Session deleted',
+        reopen: 'Reopen session',
+    reopenOk: 'Session reopened',
   },
 } as const
 
@@ -271,11 +278,13 @@ export default function CustomLiveSessionView({
   )
 
   const rootRef = useRef<HTMLDivElement>(null)
+    const inflightRef = useRef<Promise<void>[]>([])
+  const voidQueueRef = useRef<Set<string>>(new Set())
 
   const [data, setData] = useState<CustomSnapshotResponse | null>(null)
   const [roster, setRoster] = useState<RosterPlayer[]>([])
   const [snapshot, setSnapshot] = useState<CustomSnapshot>({})
-  const [events, setEvents] = useState<CustomEventRow[]>([])
+   const [events, setEvents] = useState<LiveEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -368,23 +377,26 @@ export default function CustomLiveSessionView({
   }, [sessionId])
 
   // ── Targets (EQUIPO siempre primero) ──
-  const localTargets: Target[] = useMemo(() => {
+   const localTargets: Target[] = useMemo(() => {
     const rows: Target[] = [
       {
         id: LOCAL_TEAM_ID,
         type: 'TEAM',
         side: 'LOCAL',
         label: t('team'),
+        plain: t('team'),
         sub: t('teamHint'),
         number: null,
       },
     ]
     for (const p of roster) {
+      const fullName = `${p.lastName} ${p.name}`
       rows.push({
         id: p.userId,
         type: 'PLAYER',
         side: 'LOCAL',
-        label: `${p.lastName} ${p.name}`,
+        label: fullName,
+        plain: fullName,
         sub: p.jerseyNumber != null ? `#${p.jerseyNumber}` : t('noNumber'),
         number: p.jerseyNumber,
         avatarUser: {
@@ -405,17 +417,20 @@ export default function CustomLiveSessionView({
         type: 'OPPONENT',
         side: 'RIVAL',
         label: t('rivalTeam'),
+        plain: t('rivalTeam'),
         sub: t('teamHint'),
         number: null,
       },
     ]
     for (const o of data?.opponents ?? []) {
+      const name = o.name?.trim() || ''
       rows.push({
         id: o.id,
         type: 'OPPONENT',
         side: 'RIVAL',
-        label: o.name?.trim() || `${t('rivalName')} #${o.number}`,
-        sub: `#${o.number}`,
+        label: name || `#${o.number}`,
+        plain: name,
+        sub: name ? `#${o.number}` : '',
         number: o.number,
       })
     }
@@ -502,12 +517,87 @@ export default function CustomLiveSessionView({
     return acc
   }, [metrics, allTargets, cellOf])
 
-  // ── Registro (multi-selección + autodesmarcado) ──
-  const record = useCallback(
-    async (
-      metric: CustomSnapshotMetric,
-      action: 'inc' | 'dec' | 'made' | 'miss',
+   // ── Sincronización en segundo plano ──
+  const flush = useCallback(async () => {
+    await Promise.allSettled(inflightRef.current)
+    inflightRef.current = []
+  }, [])
+
+  const track = useCallback((p: Promise<void>) => {
+    inflightRef.current.push(p)
+    p.finally(() => {
+      inflightRef.current = inflightRef.current.filter((x) => x !== p)
+    })
+  }, [])
+
+  const sendInBackground = useCallback(
+    (
+      tempId: string,
+      payload: {
+        metricId: string
+        targetId: string
+        targetType: TargetType
+        value?: number
+        made?: number
+        attempted?: number
+      },
     ) => {
+      track(
+        (async () => {
+          try {
+            const created = await customStatSessionsApi.createEvent(
+              sessionId,
+              payload,
+            )
+            if (voidQueueRef.current.has(tempId)) {
+              voidQueueRef.current.delete(tempId)
+              try {
+                await customStatSessionsApi.voidEvent(sessionId, created.id)
+              } catch {
+                setEvents((prev) => [{ ...created }, ...prev])
+                shift(
+                  created.targetId,
+                  created.metricId,
+                  {
+                    value: created.value ?? 0,
+                    made: created.made ?? 0,
+                    attempted: created.attempted ?? 0,
+                  },
+                  1,
+                )
+                notify(t('errGeneric'), 'err')
+              }
+              return
+            }
+            setEvents((prev) =>
+              prev.map((e) =>
+                e.id === tempId ? { ...e, id: created.id, pending: false } : e,
+              ),
+            )
+          } catch {
+            voidQueueRef.current.delete(tempId)
+            setEvents((prev) => prev.filter((e) => e.id !== tempId))
+            shift(
+              payload.targetId,
+              payload.metricId,
+              {
+                value: payload.value ?? 0,
+                made: payload.made ?? 0,
+                attempted: payload.attempted ?? 0,
+              },
+              -1,
+            )
+            notify(t('errGeneric'), 'err')
+          }
+        })(),
+      )
+    },
+    [sessionId, shift, notify, t, track],
+  )
+
+  // ── Registro (multi-selección, optimista e inmediato) ──
+  const record = useCallback(
+    (metric: CustomSnapshotMetric, action: 'inc' | 'dec' | 'made' | 'miss') => {
       if (closed) {
         notify(t('closedErr'), 'err')
         return
@@ -540,47 +630,46 @@ export default function CustomLiveSessionView({
         return
       }
 
+      const now = Date.now()
+      const optimistic: LiveEvent[] = applied.map((a, i) => ({
+        id: `tmp-${now}-${i}`,
+        metricId: metric.id,
+        targetId: a.target.id,
+        targetType: a.target.type,
+        value: a.delta.value,
+        made: metric.type === 'COUNTER' ? null : a.delta.made,
+        attempted: metric.type === 'COUNTER' ? null : a.delta.attempted,
+        period: 1,
+        clockSeconds: null,
+        createdAt: new Date(now).toISOString(),
+        pending: true,
+      }))
+
       applied.forEach((a) => shift(a.target.id, metric.id, a.delta, 1))
-      setPulse({ key: metric.id, n: Date.now() })
+      setEvents((prev) => [...optimistic, ...prev])
+      setLastBatch(optimistic)
+      setSelectedKeys([])
+      setPulse({ key: metric.id, n: now })
+      notify(t('recordedN', { metric: metric.name, n: applied.length }))
 
-      const results = await Promise.allSettled(
-        applied.map((a) =>
-          customStatSessionsApi.createEvent(sessionId, {
-            metricId: metric.id,
-            targetId: a.target.id,
-            targetType: a.target.type,
-            ...(metric.type === 'COUNTER'
-              ? { value: a.delta.value }
-              : { made: a.delta.made, attempted: a.delta.attempted }),
-          }),
-        ),
-      )
-
-      const created: CustomEventRow[] = []
-      results.forEach((r, i) => {
-        if (r.status === 'fulfilled') {
-          created.push(r.value)
-        } else {
-          shift(applied[i].target.id, metric.id, applied[i].delta, -1)
-        }
+      applied.forEach((a, i) => {
+        sendInBackground(optimistic[i].id, {
+          metricId: metric.id,
+          targetId: a.target.id,
+          targetType: a.target.type,
+          ...(metric.type === 'COUNTER'
+            ? { value: a.delta.value }
+            : { made: a.delta.made, attempted: a.delta.attempted }),
+        })
       })
-
-      if (created.length > 0) {
-        setEvents((prev) => [...created, ...prev])
-        setLastBatch(created)
-        setSelectedKeys([])
-        notify(t('recordedN', { metric: metric.name, n: created.length }))
-      }
-      if (created.length < applied.length) {
-        notify(t('errGeneric'), 'err')
-      }
     },
-    [closed, selectedTargets, sessionId, shift, cellOf, notify, t],
+    [closed, selectedTargets, cellOf, shift, sendInBackground, notify, t],
   )
 
-  // ── Deshacer ──
+
+  // ── Deshacer (optimista, consciente de eventos pendientes) ──
   const undoEvents = useCallback(
-    async (list: CustomEventRow[]) => {
+    (list: LiveEvent[]) => {
       if (closed) {
         notify(t('closedErr'), 'err')
         return
@@ -589,17 +678,8 @@ export default function CustomLiveSessionView({
         notify(t('nothingToUndo'), 'err')
         return
       }
-      setBusy(true)
-      const res = await Promise.allSettled(
-        list.map((ev) => customStatSessionsApi.voidEvent(sessionId, ev.id)),
-      )
-      let ok = 0
-      res.forEach((r, i) => {
-        if (r.status !== 'fulfilled') return
-        ok++
-        const ev = list[i]
-        setEvents((prev) => prev.filter((e) => e.id !== ev.id))
-        setLastBatch((prev) => prev.filter((e) => e.id !== ev.id))
+
+      for (const ev of list) {
         shift(
           ev.targetId,
           ev.metricId,
@@ -610,28 +690,71 @@ export default function CustomLiveSessionView({
           },
           -1,
         )
-      })
-      notify(
-        ok > 0 ? t('undoneN', { n: ok }) : t('errGeneric'),
-        ok > 0 ? 'ok' : 'err',
+      }
+      setEvents((prev) => prev.filter((e) => !list.some((x) => x.id === e.id)))
+      setLastBatch((prev) =>
+        prev.filter((e) => !list.some((x) => x.id === e.id)),
       )
-      setBusy(false)
+      notify(t('undoneN', { n: list.length }))
+
+      for (const ev of list) {
+        if (ev.pending) {
+          voidQueueRef.current.add(ev.id)
+          continue
+        }
+        track(
+          (async () => {
+            try {
+              await customStatSessionsApi.voidEvent(sessionId, ev.id)
+            } catch {
+              setEvents((prev) => [ev, ...prev])
+              shift(
+                ev.targetId,
+                ev.metricId,
+                {
+                  value: ev.value ?? 0,
+                  made: ev.made ?? 0,
+                  attempted: ev.attempted ?? 0,
+                },
+                1,
+              )
+              notify(t('errGeneric'), 'err')
+            }
+          })(),
+        )
+      }
     },
-    [closed, sessionId, shift, notify, t],
+    [closed, sessionId, shift, notify, t, track],
   )
 
   const undoLast = useCallback(() => {
     const list = lastBatch.length > 0 ? lastBatch : events.slice(0, 1)
-    void undoEvents(list)
+    undoEvents(list)
   }, [lastBatch, events, undoEvents])
+
+
 
   // ── Cerrar / borrar ──
   const doClose = useCallback(async () => {
     setBusy(true)
     try {
+      await flush()
       await customStatSessionsApi.closeSession(sessionId)
       setShowClose(false)
       notify(t('closedOk'))
+      await load()
+    } catch (err: any) {
+      notify(err?.response?.data?.message || t('errGeneric'), 'err')
+    } finally {
+      setBusy(false)
+    }
+  }, [sessionId, load, notify, t, flush])
+
+    const doReopen = useCallback(async () => {
+    setBusy(true)
+    try {
+      await customStatSessionsApi.reopenSession(sessionId)
+      notify(t('reopenOk'))
       await load()
     } catch (err: any) {
       notify(err?.response?.data?.message || t('errGeneric'), 'err')
@@ -650,6 +773,7 @@ export default function CustomLiveSessionView({
   const doDelete = useCallback(async () => {
     setBusy(true)
     try {
+      await flush()
       await customStatSessionsApi.deleteSession(sessionId)
       setShowDelete(false)
       exitFs()
@@ -660,7 +784,7 @@ export default function CustomLiveSessionView({
     } finally {
       setBusy(false)
     }
-  }, [sessionId, exitFs, notify, t, onDeleted])
+  }, [sessionId, exitFs, notify, t, onDeleted, flush])
 
   // ── Pantalla completa ──
   const enterFs = useCallback(() => {
@@ -759,7 +883,7 @@ export default function CustomLiveSessionView({
       for (const r of rows) {
         lines.push([
           sideLabel,
-          r.number != null ? `#${r.number} ${r.label}` : r.label,
+         r.number != null ? `#${r.number} ${r.plain}`.trim() : r.plain || r.label,
           ...metrics.map((m) => cellText(cellOf(r.id, m.id), m)),
         ])
       }
@@ -822,7 +946,7 @@ export default function CustomLiveSessionView({
   const renderLocalList = (compact: boolean) => (
     <>
       <div
-        className={`flex items-center justify-between gap-2 ${compact ? 'mb-1.5' : 'mb-2'}`}
+        className={`flex items-center justify-between gap-2 ${compact ? 'mb-1' : 'mb-2'}`}
       >
         <h3
           className={`font-bold text-brand-primary ${compact ? 'text-[11px]' : 'text-sm'}`}
@@ -857,7 +981,7 @@ export default function CustomLiveSessionView({
 
       <div
         className={`csp-scroll overflow-y-auto pr-1 ${
-          compact ? 'min-h-0 flex-1 space-y-1' : 'max-h-[560px] space-y-1.5'
+          compact ? 'min-h-0 flex-1 space-y-0.5' : 'max-h-[560px] space-y-1.5'
         }`}
       >
         {localTargets.map((tg) => {
@@ -869,7 +993,7 @@ export default function CustomLiveSessionView({
               type="button"
               onClick={() => toggleTarget(tg)}
               className={`relative flex w-full items-center rounded-lg border text-left transition ${
-                compact ? 'gap-1.5 px-1.5 py-1' : 'gap-2 p-2'
+                compact ? 'gap-1 px-1.5 py-0.5' : 'gap-2 p-2'
               } ${
                 isTeam
                   ? on
@@ -883,13 +1007,13 @@ export default function CustomLiveSessionView({
               {isTeam ? (
                 <span
                   className={`flex shrink-0 items-center justify-center rounded-full bg-brand-primary/20 ${
-                    compact ? 'h-6 w-6 text-xs' : 'h-8 w-8 text-sm'
+                    compact ? 'h-5 w-5 text-[10px]' : 'h-8 w-8 text-sm'
                   }`}
                 >
                   🛡️
                 </span>
               ) : compact ? (
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 text-[10px] font-bold tabular-nums text-brand-primary">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 text-[9px] font-bold tabular-nums text-brand-primary">
                   {tg.number ?? tg.label.charAt(0)}
                 </span>
               ) : tg.avatarUser ? (
@@ -897,7 +1021,7 @@ export default function CustomLiveSessionView({
               ) : null}
               <span className="min-w-0 flex-1">
                 <span
-                  className={`block truncate ${compact ? 'text-xs' : 'text-sm'} ${
+                  className={`block truncate ${compact ? 'text-[11px] leading-tight' : 'text-sm'} ${
                     isTeam
                       ? 'font-bold uppercase tracking-wide text-brand-primary'
                       : 'font-medium text-text-primary'
@@ -905,7 +1029,7 @@ export default function CustomLiveSessionView({
                 >
                   {tg.label}
                 </span>
-                {!compact && (
+                {!compact && tg.sub && (
                   <span className="block truncate text-[10px] tabular-nums text-text-muted">
                     {tg.sub}
                   </span>
@@ -921,7 +1045,7 @@ export default function CustomLiveSessionView({
   const renderRivalList = (compact: boolean) => (
     <>
       <div
-        className={`flex items-center justify-between gap-2 ${compact ? 'mb-1.5' : 'mb-2'}`}
+        className={`flex items-center justify-between gap-2 ${compact ? 'mb-1' : 'mb-2'}`}
       >
         <h3
           className={`font-bold text-danger ${compact ? 'text-[11px]' : 'text-sm'}`}
@@ -948,7 +1072,7 @@ export default function CustomLiveSessionView({
         <Button
           size="sm"
           variant="secondary"
-          className={`w-full ${compact ? 'mb-1.5' : 'mb-2'}`}
+          className={`w-full ${compact ? 'mb-1 !py-1 !text-[10px]' : 'mb-2'}`}
           onClick={() => {
             setRivalRows([])
             setShowRivals(true)
@@ -961,7 +1085,7 @@ export default function CustomLiveSessionView({
       {(data?.opponents ?? []).length === 0 && (
         <div
           className={`rounded-lg border border-dashed border-border-subtle text-center ${
-            compact ? 'mb-1.5 p-2' : 'mb-2 p-3'
+            compact ? 'mb-1 p-2' : 'mb-2 p-3'
           }`}
         >
           <p className="text-xs font-medium text-text-secondary">
@@ -973,7 +1097,7 @@ export default function CustomLiveSessionView({
 
       <div
         className={`csp-scroll overflow-y-auto pr-1 ${
-          compact ? 'min-h-0 flex-1 space-y-1' : 'max-h-[520px] space-y-1.5'
+          compact ? 'min-h-0 flex-1 space-y-0.5' : 'max-h-[520px] space-y-1.5'
         }`}
       >
         {rivalTargets.map((tg) => {
@@ -995,20 +1119,20 @@ export default function CustomLiveSessionView({
               <button
                 type="button"
                 onClick={() => toggleTarget(tg)}
-                className={`flex min-w-0 flex-1 items-center gap-2 text-left ${
-                  compact ? 'px-1.5 py-1' : 'p-2'
+                className={`flex min-w-0 flex-1 items-center gap-1.5 text-left ${
+                  compact ? 'px-1.5 py-0.5' : 'gap-2 p-2'
                 }`}
               >
                 <span
                   className={`flex shrink-0 items-center justify-center rounded-full font-bold tabular-nums ${
-                    compact ? 'h-6 w-6 text-[10px]' : 'h-8 w-8 text-xs'
+                    compact ? 'h-5 w-5 text-[9px]' : 'h-8 w-8 text-xs'
                   } ${isTeam ? 'bg-danger/20 text-sm' : 'bg-danger/15 text-danger'}`}
                 >
                   {isTeam ? '🎯' : tg.number}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span
-                    className={`block truncate ${compact ? 'text-xs' : 'text-sm'} ${
+                    className={`block truncate ${compact ? 'text-[11px] leading-tight' : 'text-sm'} ${
                       isTeam
                         ? 'font-bold uppercase tracking-wide text-danger'
                         : 'font-medium text-text-primary'
@@ -1016,7 +1140,7 @@ export default function CustomLiveSessionView({
                   >
                     {tg.label}
                   </span>
-                  {!compact && (
+                  {!compact && tg.sub && (
                     <span className="block truncate text-[10px] tabular-nums text-text-muted">
                       {tg.sub}
                     </span>
@@ -1288,7 +1412,7 @@ export default function CustomLiveSessionView({
                 onClick={() => void undoEvents([ev])}
                 disabled={closed || busy}
                 title={t('tapToUndo')}
-                className={`csp-rise group flex shrink-0 items-center gap-2 rounded-lg border text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                className={`${ev.pending ? 'opacity-60 ' : ''}csp-rise group flex shrink-0 items-center gap-2 rounded-lg border text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                   compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
                 } ${
                   isMiss
@@ -1415,7 +1539,7 @@ export default function CustomLiveSessionView({
                           #{tg.number}
                         </span>
                       )}
-                      {tg.label}
+                    {tg.plain || tg.label}
                     </td>
                     {metrics.map((m) => {
                       const c = cellOf(tg.id, m.id)
@@ -1574,6 +1698,17 @@ export default function CustomLiveSessionView({
           {compact ? '⏹' : t('close')}
         </Button>
       )}
+            {closed && (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void doReopen()}
+          disabled={busy}
+          title={t('reopen')}
+        >
+          {compact ? '↺' : `↺ ${t('reopen')}`}
+        </Button>
+      )}
       <Button
         size="sm"
         variant="danger"
@@ -1728,10 +1863,20 @@ export default function CustomLiveSessionView({
               )}
 
               {closed && (
-                <div className="mt-4 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
-                  {t('closedOn', {
-                    date: new Date(s.closedAt as string).toLocaleString(),
-                  })}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+                  <span>
+                    {t('closedOn', {
+                      date: new Date(s.closedAt as string).toLocaleString(),
+                    })}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void doReopen()}
+                    disabled={busy}
+                  >
+                    ↺ {t('reopen')}
+                  </Button>
                 </div>
               )}
             </CardBody>

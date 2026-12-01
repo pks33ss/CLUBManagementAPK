@@ -132,6 +132,15 @@ export const customStatSessionsApi = {
     return data
   },
 
+    async reopenSession(
+    sessionId: string,
+  ): Promise<{ id: string; closedAt: null }> {
+    const { data } = await api.post(
+      `/stat-sessions/${sessionId}/reopen-custom`,
+    )
+    return data
+  },
+
   async deleteSession(sessionId: string): Promise<void> {
     await api.delete(`/stat-sessions/${sessionId}/custom`)
   },
