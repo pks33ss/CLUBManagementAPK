@@ -1093,7 +1093,7 @@ export default function CustomLiveSessionView({
               ) : compact ? (
                 <CompactAvatar
                   user={tg.avatarUser}
-                  fallback={String(tg.number ?? tg.label.charAt(0))}
+                  fallback={tg.label.charAt(0)}
                 />
               ) : tg.avatarUser ? (
                 <PlayerAvatar user={tg.avatarUser} size="sm" />
@@ -1106,6 +1106,11 @@ export default function CustomLiveSessionView({
                       : 'font-medium text-text-primary'
                   }`}
                 >
+                  {compact && !isTeam && tg.number != null && (
+                    <span className="mr-1 tabular-nums text-text-muted">
+                      #{tg.number}
+                    </span>
+                  )}
                   {tg.label}
                 </span>
                 {!compact && tg.sub && (
@@ -1224,7 +1229,11 @@ export default function CustomLiveSessionView({
                     compact ? 'h-5 w-5 text-[9px]' : 'h-8 w-8 text-xs'
                   } ${isTeam ? 'bg-danger/20 text-sm' : 'bg-danger/15 text-danger'}`}
                 >
-                  {isTeam ? '🎯' : tg.number}
+                  {isTeam
+                    ? '🎯'
+                    : compact && tg.plain
+                      ? tg.plain.charAt(0)
+                      : tg.number}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span
@@ -1234,6 +1243,14 @@ export default function CustomLiveSessionView({
                         : 'font-medium text-text-primary'
                     }`}
                   >
+                    {compact &&
+                      !isTeam &&
+                      tg.number != null &&
+                      !tg.label.startsWith('#') && (
+                        <span className="mr-1 tabular-nums text-text-muted">
+                          #{tg.number}
+                        </span>
+                      )}
                     {tg.label}
                   </span>
                   {!compact && tg.sub && (
