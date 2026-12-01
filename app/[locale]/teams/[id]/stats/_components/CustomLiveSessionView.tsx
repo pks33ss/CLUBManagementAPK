@@ -68,9 +68,8 @@ const COPY = {
     rivalTeam: 'EQUIPO RIVAL',
     teamHint: 'Métrica global del equipo',
     pad: 'Panel de métricas',
-    pick: 'Selecciona una o varias jugadoras (o la fila EQUIPO) para empezar a anotar',
-    multiHint: 'Toca varias filas para anotar la misma acción en grupo',
     recordingFor: 'Anotando a',
+    sessionTotal: 'Total sesión',
     selectedN: '{n} seleccionadas',
     clearSel: 'Limpiar',
     selectAll: 'Todas',
@@ -120,7 +119,7 @@ const COPY = {
     noEvents: 'Todavía no hay registros en esta sesión',
     tapToUndo: 'Pulsa un registro para anularlo',
     rivalName: 'Rival',
-    noPosition: 'Sin posición',
+    noNumber: '—',
     opponent: 'Rival',
     date: 'Fecha',
     type: 'Tipo',
@@ -157,9 +156,8 @@ const COPY = {
     rivalTeam: 'OPPONENT TEAM',
     teamHint: 'Team-wide metric',
     pad: 'Metric pad',
-    pick: 'Pick one or more players (or the TEAM row) to start scoring',
-    multiHint: 'Tap several rows to record the same action as a group',
     recordingFor: 'Scoring for',
+    sessionTotal: 'Session total',
     selectedN: '{n} selected',
     clearSel: 'Clear',
     selectAll: 'All',
@@ -209,7 +207,7 @@ const COPY = {
     noEvents: 'No records in this session yet',
     tapToUndo: 'Tap a record to void it',
     rivalName: 'Opponent',
-    noPosition: 'No position',
+    noNumber: '—',
     opponent: 'Opponent',
     date: 'Date',
     type: 'Type',
@@ -349,13 +347,6 @@ export default function CustomLiveSessionView({
       setRoster(players)
       setSnapshot(snap.snapshot ?? {})
       setEvents(snap.events ?? [])
-      setSelectedKeys((prev) =>
-        prev.length
-          ? prev
-          : players[0]
-            ? [`PLAYER:${players[0].userId}`]
-            : [],
-      )
     } catch (err: any) {
       setLoadError(err?.response?.data?.message || t('errorLoad'))
     } finally {
@@ -376,50 +367,58 @@ export default function CustomLiveSessionView({
     } catch {}
   }, [sessionId])
 
-  // ── Targets ──
+  // ── Targets (EQUIPO siempre primero) ──
   const localTargets: Target[] = useMemo(() => {
-    const rows: Target[] = roster.map((p) => ({
-      id: p.userId,
-      type: 'PLAYER' as TargetType,
-      side: 'LOCAL' as Side,
-      label: `${p.name} ${p.lastName}`,
-      sub: p.position || t('noPosition'),
-      number: p.jerseyNumber,
-      avatarUser: {
-        name: p.name,
-        lastName: p.lastName,
-        avatar: p.avatar,
-        profilePhoto: p.profilePhoto,
+    const rows: Target[] = [
+      {
+        id: LOCAL_TEAM_ID,
+        type: 'TEAM',
+        side: 'LOCAL',
+        label: t('team'),
+        sub: t('teamHint'),
+        number: null,
       },
-    }))
-    rows.push({
-      id: LOCAL_TEAM_ID,
-      type: 'TEAM',
-      side: 'LOCAL',
-      label: t('team'),
-      sub: t('teamHint'),
-      number: null,
-    })
+    ]
+    for (const p of roster) {
+      rows.push({
+        id: p.userId,
+        type: 'PLAYER',
+        side: 'LOCAL',
+        label: `${p.lastName} ${p.name}`,
+        sub: p.jerseyNumber != null ? `#${p.jerseyNumber}` : t('noNumber'),
+        number: p.jerseyNumber,
+        avatarUser: {
+          name: p.name,
+          lastName: p.lastName,
+          avatar: p.avatar,
+          profilePhoto: p.profilePhoto,
+        },
+      })
+    }
     return rows
   }, [roster, t])
 
   const rivalTargets: Target[] = useMemo(() => {
-    const rows: Target[] = (data?.opponents ?? []).map((o) => ({
-      id: o.id,
-      type: 'OPPONENT' as TargetType,
-      side: 'RIVAL' as Side,
-      label: o.name?.trim() || `${t('rivalName')} #${o.number}`,
-      sub: o.position || t('noPosition'),
-      number: o.number,
-    }))
-    rows.push({
-      id: RIVAL_TEAM_ID,
-      type: 'OPPONENT',
-      side: 'RIVAL',
-      label: t('rivalTeam'),
-      sub: t('teamHint'),
-      number: null,
-    })
+    const rows: Target[] = [
+      {
+        id: RIVAL_TEAM_ID,
+        type: 'OPPONENT',
+        side: 'RIVAL',
+        label: t('rivalTeam'),
+        sub: t('teamHint'),
+        number: null,
+      },
+    ]
+    for (const o of data?.opponents ?? []) {
+      rows.push({
+        id: o.id,
+        type: 'OPPONENT',
+        side: 'RIVAL',
+        label: o.name?.trim() || `${t('rivalName')} #${o.number}`,
+        sub: `#${o.number}`,
+        number: o.number,
+      })
+    }
     return rows
   }, [data?.opponents, t])
 
@@ -487,7 +486,23 @@ export default function CustomLiveSessionView({
     [],
   )
 
-  // ── Registro (multi-selección) ──
+  // Total de la sesión (lo que muestra el pad sin selección)
+  const sessionTotals = useMemo(() => {
+    const acc: Record<string, CustomCell> = {}
+    for (const m of metrics) {
+      const sum = { value: 0, made: 0, attempted: 0 }
+      for (const tg of allTargets) {
+        const c = cellOf(tg.id, m.id)
+        sum.value += c.value
+        sum.made += c.made
+        sum.attempted += c.attempted
+      }
+      acc[m.id] = sum
+    }
+    return acc
+  }, [metrics, allTargets, cellOf])
+
+  // ── Registro (multi-selección + autodesmarcado) ──
   const record = useCallback(
     async (
       metric: CustomSnapshotMetric,
@@ -553,6 +568,7 @@ export default function CustomLiveSessionView({
       if (created.length > 0) {
         setEvents((prev) => [...created, ...prev])
         setLastBatch(created)
+        setSelectedKeys([])
         notify(t('recordedN', { metric: metric.name, n: created.length }))
       }
       if (created.length < applied.length) {
@@ -595,7 +611,10 @@ export default function CustomLiveSessionView({
           -1,
         )
       })
-      notify(ok > 0 ? t('undoneN', { n: ok }) : t('errGeneric'), ok > 0 ? 'ok' : 'err')
+      notify(
+        ok > 0 ? t('undoneN', { n: ok }) : t('errGeneric'),
+        ok > 0 ? 'ok' : 'err',
+      )
       setBusy(false)
     },
     [closed, sessionId, shift, notify, t],
@@ -800,24 +819,14 @@ export default function CustomLiveSessionView({
   )
 
   // ── Render helpers ──
-  const checkBadge = (on: boolean, tone: 'brand' | 'danger') => (
-    <span
-      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded text-[9px] font-black transition ${
-        on
-          ? tone === 'brand'
-            ? 'bg-brand-primary text-bg-base'
-            : 'bg-danger text-bg-base'
-          : 'border border-border-subtle text-transparent'
-      }`}
-    >
-      ✓
-    </span>
-  )
-
   const renderLocalList = (compact: boolean) => (
     <>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className={`font-bold text-brand-primary ${compact ? 'text-xs' : 'text-sm'}`}>
+      <div
+        className={`flex items-center justify-between gap-2 ${compact ? 'mb-1.5' : 'mb-2'}`}
+      >
+        <h3
+          className={`font-bold text-brand-primary ${compact ? 'text-[11px]' : 'text-sm'}`}
+        >
           {t('localSquad')}
         </h3>
         <div className="flex items-center gap-1.5">
@@ -839,29 +848,29 @@ export default function CustomLiveSessionView({
       {roster.length === 0 && (
         <div className="py-6 text-center">
           <div className="mb-2 text-3xl">🏃</div>
-          <p className="text-xs font-medium text-text-secondary">{t('noPlayers')}</p>
+          <p className="text-xs font-medium text-text-secondary">
+            {t('noPlayers')}
+          </p>
           <p className="mt-1 text-[11px] text-text-muted">{t('noPlayersHint')}</p>
         </div>
       )}
 
       <div
-        className={`csp-scroll space-y-1.5 overflow-y-auto pr-1 ${
-          compact ? 'min-h-0 flex-1' : 'max-h-[560px]'
+        className={`csp-scroll overflow-y-auto pr-1 ${
+          compact ? 'min-h-0 flex-1 space-y-1' : 'max-h-[560px] space-y-1.5'
         }`}
       >
         {localTargets.map((tg) => {
           const isTeam = tg.type === 'TEAM'
           const on = selectedKeys.includes(keyOf(tg))
-          const total = metrics.reduce((acc, m) => {
-            const c = cellOf(tg.id, m.id)
-            return acc + (m.type === 'COUNTER' ? c.value : c.attempted)
-          }, 0)
           return (
             <button
               key={keyOf(tg)}
               type="button"
               onClick={() => toggleTarget(tg)}
-              className={`relative flex w-full items-center gap-2 rounded-lg border p-2 text-left transition ${
+              className={`relative flex w-full items-center rounded-lg border text-left transition ${
+                compact ? 'gap-1.5 px-1.5 py-1' : 'gap-2 p-2'
+              } ${
                 isTeam
                   ? on
                     ? 'border-brand-primary bg-brand-primary/15 csp-glow'
@@ -871,40 +880,37 @@ export default function CustomLiveSessionView({
                     : 'border-border-subtle hover:border-brand-primary/50 hover:bg-surface-elevated'
               }`}
             >
-              {checkBadge(on, 'brand')}
               {isTeam ? (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary/20 text-sm">
+                <span
+                  className={`flex shrink-0 items-center justify-center rounded-full bg-brand-primary/20 ${
+                    compact ? 'h-6 w-6 text-xs' : 'h-8 w-8 text-sm'
+                  }`}
+                >
                   🛡️
+                </span>
+              ) : compact ? (
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 text-[10px] font-bold tabular-nums text-brand-primary">
+                  {tg.number ?? tg.label.charAt(0)}
                 </span>
               ) : tg.avatarUser ? (
                 <PlayerAvatar user={tg.avatarUser} size="sm" />
               ) : null}
               <span className="min-w-0 flex-1">
                 <span
-                  className={`block truncate text-sm ${
+                  className={`block truncate ${compact ? 'text-xs' : 'text-sm'} ${
                     isTeam
                       ? 'font-bold uppercase tracking-wide text-brand-primary'
                       : 'font-medium text-text-primary'
                   }`}
                 >
-                  {tg.number != null && (
-                    <span className="mr-1.5 tabular-nums text-text-muted">
-                      #{tg.number}
-                    </span>
-                  )}
                   {tg.label}
                 </span>
                 {!compact && (
-                  <span className="block truncate text-[10px] text-text-muted">
+                  <span className="block truncate text-[10px] tabular-nums text-text-muted">
                     {tg.sub}
                   </span>
                 )}
               </span>
-              {total > 0 && (
-                <span className="shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-secondary">
-                  {total}
-                </span>
-              )}
             </button>
           )
         })}
@@ -914,8 +920,12 @@ export default function CustomLiveSessionView({
 
   const renderRivalList = (compact: boolean) => (
     <>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className={`font-bold text-danger ${compact ? 'text-xs' : 'text-sm'}`}>
+      <div
+        className={`flex items-center justify-between gap-2 ${compact ? 'mb-1.5' : 'mb-2'}`}
+      >
+        <h3
+          className={`font-bold text-danger ${compact ? 'text-[11px]' : 'text-sm'}`}
+        >
           {t('rivalSquad')}
         </h3>
         <div className="flex items-center gap-1.5">
@@ -938,7 +948,7 @@ export default function CustomLiveSessionView({
         <Button
           size="sm"
           variant="secondary"
-          className="mb-2 w-full"
+          className={`w-full ${compact ? 'mb-1.5' : 'mb-2'}`}
           onClick={() => {
             setRivalRows([])
             setShowRivals(true)
@@ -949,24 +959,26 @@ export default function CustomLiveSessionView({
       )}
 
       {(data?.opponents ?? []).length === 0 && (
-        <div className="mb-2 rounded-lg border border-dashed border-border-subtle p-3 text-center">
-          <p className="text-xs font-medium text-text-secondary">{t('noRivals')}</p>
+        <div
+          className={`rounded-lg border border-dashed border-border-subtle text-center ${
+            compact ? 'mb-1.5 p-2' : 'mb-2 p-3'
+          }`}
+        >
+          <p className="text-xs font-medium text-text-secondary">
+            {t('noRivals')}
+          </p>
           <p className="mt-1 text-[10px] text-text-muted">{t('noRivalsHint')}</p>
         </div>
       )}
 
       <div
-        className={`csp-scroll space-y-1.5 overflow-y-auto pr-1 ${
-          compact ? 'min-h-0 flex-1' : 'max-h-[520px]'
+        className={`csp-scroll overflow-y-auto pr-1 ${
+          compact ? 'min-h-0 flex-1 space-y-1' : 'max-h-[520px] space-y-1.5'
         }`}
       >
         {rivalTargets.map((tg) => {
           const isTeam = tg.id === RIVAL_TEAM_ID
           const on = selectedKeys.includes(keyOf(tg))
-          const total = metrics.reduce((acc, m) => {
-            const c = cellOf(tg.id, m.id)
-            return acc + (m.type === 'COUNTER' ? c.value : c.attempted)
-          }, 0)
           return (
             <div
               key={keyOf(tg)}
@@ -983,19 +995,20 @@ export default function CustomLiveSessionView({
               <button
                 type="button"
                 onClick={() => toggleTarget(tg)}
-                className="flex min-w-0 flex-1 items-center gap-2 p-2 text-left"
+                className={`flex min-w-0 flex-1 items-center gap-2 text-left ${
+                  compact ? 'px-1.5 py-1' : 'p-2'
+                }`}
               >
-                {checkBadge(on, 'danger')}
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
-                    isTeam ? 'bg-danger/20 text-sm' : 'bg-danger/15 text-danger'
-                  }`}
+                  className={`flex shrink-0 items-center justify-center rounded-full font-bold tabular-nums ${
+                    compact ? 'h-6 w-6 text-[10px]' : 'h-8 w-8 text-xs'
+                  } ${isTeam ? 'bg-danger/20 text-sm' : 'bg-danger/15 text-danger'}`}
                 >
                   {isTeam ? '🎯' : tg.number}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span
-                    className={`block truncate text-sm ${
+                    className={`block truncate ${compact ? 'text-xs' : 'text-sm'} ${
                       isTeam
                         ? 'font-bold uppercase tracking-wide text-danger'
                         : 'font-medium text-text-primary'
@@ -1004,16 +1017,11 @@ export default function CustomLiveSessionView({
                     {tg.label}
                   </span>
                   {!compact && (
-                    <span className="block truncate text-[10px] text-text-muted">
+                    <span className="block truncate text-[10px] tabular-nums text-text-muted">
                       {tg.sub}
                     </span>
                   )}
                 </span>
-                {total > 0 && (
-                  <span className="shrink-0 rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-text-secondary">
-                    {total}
-                  </span>
-                )}
               </button>
               {!isTeam && !closed && (
                 <button
@@ -1035,91 +1043,109 @@ export default function CustomLiveSessionView({
     </>
   )
 
-  const renderPad = (compact: boolean) => (
-    <>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className={`font-bold text-text-primary ${compact ? 'text-xs' : 'text-sm'}`}>
-          {t('pad')}
-        </h3>
-        {selectedTargets.length > 0 && (
-          <span className="flex items-center gap-1.5 rounded-full border border-brand-primary/35 bg-brand-primary/10 px-2.5 py-1 text-[11px]">
-            <span className="text-text-muted">{t('recordingFor')}</span>
-            <span className="font-bold text-brand-primary">
-              {selectedTargets.length === 1
-                ? `${selectedTargets[0].number != null ? `#${selectedTargets[0].number} ` : ''}${selectedTargets[0].label}`
-                : t('selectedN', { n: selectedTargets.length })}
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedKeys([])}
-              className="ml-1 rounded px-1 text-text-muted transition hover:text-danger"
-              title={t('clearSel')}
-            >
-              ✕
-            </button>
-          </span>
-        )}
-      </div>
+  // ── Pad SIEMPRE visible ──
+  const renderPad = (compact: boolean) => {
+    const hasSel = selectedTargets.length > 0
+    const displayOf = (m: CustomSnapshotMetric): CustomCell => {
+      if (!hasSel) return sessionTotals[m.id] ?? EMPTY
+      if (selectedTargets.length === 1)
+        return cellOf(selectedTargets[0].id, m.id)
+      return selectedTargets.reduce(
+        (acc, tg) => {
+          const c = cellOf(tg.id, m.id)
+          return {
+            value: acc.value + c.value,
+            made: acc.made + c.made,
+            attempted: acc.attempted + c.attempted,
+          }
+        },
+        { value: 0, made: 0, attempted: 0 },
+      )
+    }
 
-      {selectedTargets.length > 1 && (
-        <div className="csp-scroll mb-2 flex gap-1.5 overflow-x-auto pb-1">
-          {selectedTargets.map((tg) => (
-            <button
-              key={keyOf(tg)}
-              type="button"
-              onClick={() => toggleTarget(tg)}
-              className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${
-                tg.side === 'LOCAL'
-                  ? 'border-brand-primary/40 bg-brand-primary/10 text-brand-primary hover:border-danger hover:text-danger'
-                  : 'border-danger/40 bg-danger/10 text-danger hover:border-danger'
+    return (
+      <>
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 ${compact ? 'mb-1.5' : 'mb-2'}`}
+        >
+          <h3
+            className={`font-bold text-text-primary ${compact ? 'text-[11px]' : 'text-sm'}`}
+          >
+            {t('pad')}
+          </h3>
+          {hasSel ? (
+            <span
+              className={`flex items-center gap-1.5 rounded-full border border-brand-primary/35 bg-brand-primary/10 ${
+                compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'
               }`}
             >
-              {tg.number != null ? `#${tg.number} ` : ''}
-              {tg.label}
-              <span className="opacity-60">✕</span>
-            </button>
-          ))}
+              <span className="text-text-muted">{t('recordingFor')}</span>
+              <span className="font-bold text-brand-primary">
+                {selectedTargets.length === 1
+                  ? `${selectedTargets[0].number != null ? `#${selectedTargets[0].number} ` : ''}${selectedTargets[0].label}`
+                  : t('selectedN', { n: selectedTargets.length })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedKeys([])}
+                className="ml-1 rounded px-1 text-text-muted transition hover:text-danger"
+                title={t('clearSel')}
+              >
+                ✕
+              </button>
+            </span>
+          ) : (
+            <span
+              className={`rounded-full border border-border-subtle bg-surface-elevated text-text-muted ${
+                compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'
+              }`}
+            >
+              {t('sessionTotal')}
+            </span>
+          )}
         </div>
-      )}
 
-      {selectedTargets.length === 0 ? (
-        <div className="py-12 text-center">
-          <div className="mb-3 text-4xl">👈</div>
-          <p className="mx-auto max-w-xs text-xs text-text-muted">{t('pick')}</p>
-          <p className="mx-auto mt-2 max-w-xs text-[10px] text-text-muted">
-            {t('multiHint')}
-          </p>
-        </div>
-      ) : (
+        {selectedTargets.length > 1 && (
+          <div
+            className={`csp-scroll flex gap-1.5 overflow-x-auto pb-1 ${compact ? 'mb-1' : 'mb-2'}`}
+          >
+            {selectedTargets.map((tg) => (
+              <button
+                key={keyOf(tg)}
+                type="button"
+                onClick={() => toggleTarget(tg)}
+                className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${
+                  tg.side === 'LOCAL'
+                    ? 'border-brand-primary/40 bg-brand-primary/10 text-brand-primary hover:border-danger hover:text-danger'
+                    : 'border-danger/40 bg-danger/10 text-danger hover:border-danger'
+                }`}
+              >
+                {tg.number != null ? `#${tg.number} ` : ''}
+                {tg.label}
+                <span className="opacity-60">✕</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         <div
           className={`csp-scroll overflow-y-auto pr-1 ${
             compact ? 'min-h-0 flex-1' : 'max-h-[560px]'
           }`}
         >
-          <div className={`grid gap-2.5 ${compact ? 'grid-cols-2' : 'grid-cols-2 xl:grid-cols-3'}`}>
+          <div
+            className={`grid ${compact ? 'grid-cols-3 gap-1.5' : 'grid-cols-2 gap-2.5 xl:grid-cols-3'}`}
+          >
             {metrics.map((m) => {
-              const solo =
-                selectedTargets.length === 1
-                  ? cellOf(selectedTargets[0].id, m.id)
-                  : null
-              const group = selectedTargets.reduce(
-                (acc, tg) => {
-                  const c = cellOf(tg.id, m.id)
-                  return {
-                    value: acc.value + c.value,
-                    made: acc.made + c.made,
-                    attempted: acc.attempted + c.attempted,
-                  }
-                },
-                { value: 0, made: 0, attempted: 0 },
-              )
-              const c = solo ?? group
+              const c = displayOf(m)
               const hit = pulse?.key === m.id
               const p = pctOf(c.made, c.attempted)
               return (
                 <div
                   key={m.id}
-                  className="relative overflow-hidden rounded-xl border border-border-subtle bg-surface-elevated p-2.5"
+                  className={`relative overflow-hidden rounded-xl border border-border-subtle bg-surface-elevated ${
+                    compact ? 'p-1.5' : 'p-2.5'
+                  }`}
                 >
                   {hit && (
                     <span
@@ -1128,7 +1154,9 @@ export default function CustomLiveSessionView({
                     />
                   )}
                   <p
-                    className="mb-2 truncate text-[11px] font-bold uppercase tracking-wide text-text-secondary"
+                    className={`truncate font-bold uppercase tracking-wide text-text-secondary ${
+                      compact ? 'mb-1 text-[10px]' : 'mb-2 text-[11px]'
+                    }`}
                     title={m.name}
                   >
                     {m.name}
@@ -1136,7 +1164,11 @@ export default function CustomLiveSessionView({
 
                   {m.type === 'COUNTER' ? (
                     <>
-                      <div className="mb-2 text-center text-3xl font-black tabular-nums text-brand-primary">
+                      <div
+                        className={`text-center font-black tabular-nums text-brand-primary ${
+                          compact ? 'mb-1 text-xl' : 'mb-2 text-3xl'
+                        }`}
+                      >
                         {c.value}
                       </div>
                       <div className="flex gap-1.5">
@@ -1144,7 +1176,9 @@ export default function CustomLiveSessionView({
                           type="button"
                           onClick={() => void record(m, 'inc')}
                           disabled={closed}
-                          className="flex-1 rounded-lg bg-brand-primary py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
+                          className={`flex-1 rounded-lg bg-brand-primary font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40 ${
+                            compact ? 'py-1.5 text-sm' : 'py-2.5 text-base'
+                          }`}
                         >
                           +1
                         </button>
@@ -1152,7 +1186,9 @@ export default function CustomLiveSessionView({
                           type="button"
                           onClick={() => void record(m, 'dec')}
                           disabled={closed}
-                          className="w-10 rounded-lg border border-border-subtle bg-surface py-2.5 text-base font-bold text-text-muted transition hover:border-danger hover:text-danger active:scale-95 disabled:opacity-30"
+                          className={`rounded-lg border border-border-subtle bg-surface font-bold text-text-muted transition hover:border-danger hover:text-danger active:scale-95 disabled:opacity-30 ${
+                            compact ? 'w-8 py-1.5 text-sm' : 'w-10 py-2.5 text-base'
+                          }`}
                         >
                           −
                         </button>
@@ -1160,19 +1196,29 @@ export default function CustomLiveSessionView({
                     </>
                   ) : (
                     <>
-                      <div className="mb-2 text-center">
-                        <span className="text-2xl font-black tabular-nums text-text-primary">
+                      <div className={`text-center ${compact ? 'mb-1' : 'mb-2'}`}>
+                        <span
+                          className={`font-black tabular-nums text-text-primary ${
+                            compact ? 'text-lg' : 'text-2xl'
+                          }`}
+                        >
                           {c.made}
                           <span className="text-text-muted">/</span>
                           {c.attempted}
                         </span>
                         <span
-                          className={`ml-1.5 text-xs font-bold tabular-nums ${pctTone(c.made, c.attempted)}`}
+                          className={`ml-1.5 font-bold tabular-nums ${
+                            compact ? 'text-[10px]' : 'text-xs'
+                          } ${pctTone(c.made, c.attempted)}`}
                         >
                           {p}%
                         </span>
                       </div>
-                      <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-surface">
+                      <div
+                        className={`overflow-hidden rounded-full bg-surface ${
+                          compact ? 'mb-1 h-1' : 'mb-2 h-1.5'
+                        }`}
+                      >
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-brand-primary to-[#00B0FF] transition-all duration-300"
                           style={{ width: `${Math.min(100, p)}%` }}
@@ -1184,7 +1230,9 @@ export default function CustomLiveSessionView({
                           onClick={() => void record(m, 'made')}
                           disabled={closed}
                           title={t('made')}
-                          className="flex-1 rounded-lg bg-success py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
+                          className={`flex-1 rounded-lg bg-success font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40 ${
+                            compact ? 'py-1.5 text-sm' : 'py-2.5 text-base'
+                          }`}
                         >
                           ✓
                         </button>
@@ -1193,7 +1241,9 @@ export default function CustomLiveSessionView({
                           onClick={() => void record(m, 'miss')}
                           disabled={closed}
                           title={t('miss')}
-                          className="flex-1 rounded-lg bg-danger py-2.5 text-base font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40"
+                          className={`flex-1 rounded-lg bg-danger font-black text-bg-base transition hover:brightness-110 active:scale-95 disabled:opacity-40 ${
+                            compact ? 'py-1.5 text-sm' : 'py-2.5 text-base'
+                          }`}
                         >
                           ✗
                         </button>
@@ -1205,9 +1255,9 @@ export default function CustomLiveSessionView({
             })}
           </div>
         </div>
-      )}
-    </>
-  )
+      </>
+    )
+  }
 
   const renderTicker = (compact: boolean) => (
     <>
@@ -1222,7 +1272,9 @@ export default function CustomLiveSessionView({
         </div>
       )}
       {events.length === 0 ? (
-        <p className={`text-center text-xs text-text-muted ${compact ? 'py-1' : 'py-3'}`}>
+        <p
+          className={`text-center text-xs text-text-muted ${compact ? 'py-0.5' : 'py-3'}`}
+        >
           {t('noEvents')}
         </p>
       ) : (
@@ -1236,22 +1288,34 @@ export default function CustomLiveSessionView({
                 onClick={() => void undoEvents([ev])}
                 disabled={closed || busy}
                 title={t('tapToUndo')}
-                className={`csp-rise group flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                className={`csp-rise group flex shrink-0 items-center gap-2 rounded-lg border text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
+                } ${
                   isMiss
                     ? 'border-danger/35 bg-danger/10 hover:border-danger'
                     : 'border-brand-primary/30 bg-brand-primary/10 hover:border-brand-primary'
                 }`}
               >
                 <span
-                  className={`text-sm font-bold tabular-nums ${isMiss ? 'text-danger' : 'text-brand-primary'}`}
+                  className={`font-bold tabular-nums ${compact ? 'text-xs' : 'text-sm'} ${
+                    isMiss ? 'text-danger' : 'text-brand-primary'
+                  }`}
                 >
                   {eventText(ev)}
                 </span>
                 <span className="max-w-[150px]">
-                  <span className="block truncate text-[11px] font-medium text-text-primary">
+                  <span
+                    className={`block truncate font-medium text-text-primary ${
+                      compact ? 'text-[10px]' : 'text-[11px]'
+                    }`}
+                  >
                     {metricName(ev.metricId)}
                   </span>
-                  <span className="block truncate text-[10px] text-text-muted">
+                  <span
+                    className={`block truncate text-text-muted ${
+                      compact ? 'text-[9px]' : 'text-[10px]'
+                    }`}
+                  >
                     {targetLabel(ev.targetId)}
                   </span>
                 </span>
@@ -1272,7 +1336,9 @@ export default function CustomLiveSessionView({
     <Card>
       <CardBody>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold text-text-primary">{t('results')}</h3>
+          <h3 className="text-lg font-semibold text-text-primary">
+            {t('results')}
+          </h3>
           <div className="flex gap-1 rounded-lg border border-border-subtle bg-surface-elevated p-1">
             {(['LOCAL', 'RIVAL'] as Side[]).map((side) => (
               <button
@@ -1369,7 +1435,10 @@ export default function CustomLiveSessionView({
                       }
                       const p = pctOf(c.made, c.attempted)
                       return (
-                        <td key={m.id} className="whitespace-nowrap px-3 py-2.5 text-center">
+                        <td
+                          key={m.id}
+                          className="whitespace-nowrap px-3 py-2.5 text-center"
+                        >
                           <span className="tabular-nums text-text-primary">
                             {c.made}/{c.attempted}
                           </span>
@@ -1404,7 +1473,10 @@ export default function CustomLiveSessionView({
                   }
                   const p = pctOf(c.made, c.attempted)
                   return (
-                    <td key={m.id} className="whitespace-nowrap px-3 py-3 text-center">
+                    <td
+                      key={m.id}
+                      className="whitespace-nowrap px-3 py-3 text-center"
+                    >
                       <span className="text-sm font-black tabular-nums text-text-primary">
                         {c.made}/{c.attempted}
                       </span>
@@ -1456,7 +1528,8 @@ export default function CustomLiveSessionView({
 
   const s = data.session
   const typeLabel =
-    (dict.types as Record<string, string>)[String(s.type).toLowerCase()] ?? s.type
+    (dict.types as Record<string, string>)[String(s.type).toLowerCase()] ??
+    s.type
 
   const actionButtons = (compact: boolean) => (
     <>
@@ -1546,7 +1619,6 @@ export default function CustomLiveSessionView({
       `}</style>
 
       {fs ? (
-        /* ── PANTALLA COMPLETA: todo en una vista, tabla al hacer scroll ── */
         <div className="flex h-screen flex-col" style={{ height: '100dvh' }}>
           <div className="flex items-center gap-2 border-b border-border-subtle bg-surface px-3 py-2">
             {closed ? (
@@ -1563,21 +1635,23 @@ export default function CustomLiveSessionView({
             <span className="hidden shrink-0 text-[10px] text-brand-primary sm:block">
               {t('totalEvents', { n: events.length })}
             </span>
-            <div className="flex shrink-0 flex-wrap gap-1.5">{actionButtons(true)}</div>
+            <div className="flex shrink-0 flex-wrap gap-1.5">
+              {actionButtons(true)}
+            </div>
           </div>
 
-          <div className="border-b border-border-subtle bg-surface/60 px-3 py-1.5">
+          <div className="border-b border-border-subtle bg-surface/60 px-2 py-1">
             {renderTicker(true)}
           </div>
 
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.95fr)] gap-2 p-2">
-            <div className="flex min-h-0 flex-col rounded-xl border border-border-subtle bg-surface p-2">
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,0.95fr)_minmax(0,1.6fr)_minmax(0,0.95fr)] gap-1.5 p-1.5">
+            <div className="flex min-h-0 flex-col rounded-xl border border-border-subtle bg-surface p-1.5">
               {renderLocalList(true)}
             </div>
-            <div className="flex min-h-0 flex-col rounded-xl border border-brand-primary/25 bg-surface p-2">
+            <div className="flex min-h-0 flex-col rounded-xl border border-brand-primary/25 bg-surface p-1.5">
               {renderPad(true)}
             </div>
-            <div className="flex min-h-0 flex-col rounded-xl border border-border-subtle bg-surface p-2">
+            <div className="flex min-h-0 flex-col rounded-xl border border-border-subtle bg-surface p-1.5">
               {renderRivalList(true)}
             </div>
           </div>
@@ -1587,69 +1661,71 @@ export default function CustomLiveSessionView({
           </div>
         </div>
       ) : (
-        /* ── MODO NORMAL ── */
         <>
           <Card>
             <CardBody>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-primary">
-                      {t('live')}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-primary">
+                  {t('live')}
+                </span>
+                {closed ? (
+                  <span className="rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
+                    {t('closed')}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
                     </span>
-                    {closed ? (
-                      <span className="rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
-                        {t('closed')}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                        <span className="relative flex h-1.5 w-1.5">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-                          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
-                        </span>
-                        {t('open')}
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="truncate text-2xl font-bold text-text-primary">
-                    {s.label}
-                  </h2>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
-                    <span>
-                      <span className="text-text-secondary">{t('date')}:</span>{' '}
-                      {new Date(s.statDate).toLocaleDateString()}
-                    </span>
-                    <span>
-                      <span className="text-text-secondary">{t('type')}:</span>{' '}
-                      {typeLabel}
-                    </span>
-                    {s.opponent && (
-                      <span>
-                        <span className="text-text-secondary">{t('opponent')}:</span>{' '}
-                        {s.opponent}
-                      </span>
-                    )}
-                    <span className="text-brand-primary">
-                      {t('totalEvents', { n: events.length })}
-                    </span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {metrics.map((m) => (
-                      <span
-                        key={m.id}
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-medium ${
-                          m.type === 'COUNTER'
-                            ? 'border-brand-primary/30 bg-brand-primary/10 text-brand-primary'
-                            : 'border-[#00B0FF]/30 bg-[#00B0FF]/10 text-[#4FC3F7]'
-                        }`}
-                      >
-                        {m.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2">{actionButtons(false)}</div>
+                    {t('open')}
+                  </span>
+                )}
+                <h2 className="min-w-0 break-words text-2xl font-bold text-text-primary">
+                  {s.label}
+                </h2>
               </div>
+
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                <span>
+                  <span className="text-text-secondary">{t('date')}:</span>{' '}
+                  {new Date(s.statDate).toLocaleDateString()}
+                </span>
+                <span>
+                  <span className="text-text-secondary">{t('type')}:</span>{' '}
+                  {typeLabel}
+                </span>
+                {s.opponent && (
+                  <span>
+                    <span className="text-text-secondary">{t('opponent')}:</span>{' '}
+                    {s.opponent}
+                  </span>
+                )}
+                <span className="text-brand-primary">
+                  {t('totalEvents', { n: events.length })}
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {actionButtons(false)}
+              </div>
+
+              {metrics.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {metrics.map((m) => (
+                    <span
+                      key={m.id}
+                      className={`rounded-md border px-2 py-0.5 text-[10px] font-medium ${
+                        m.type === 'COUNTER'
+                          ? 'border-brand-primary/30 bg-brand-primary/10 text-brand-primary'
+                          : 'border-[#00B0FF]/30 bg-[#00B0FF]/10 text-[#4FC3F7]'
+                      }`}
+                    >
+                      {m.name}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {closed && (
                 <div className="mt-4 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
@@ -1679,10 +1755,8 @@ export default function CustomLiveSessionView({
         </>
       )}
 
-      {/* ── Tabla resumen (visible siempre; en fs queda bajo el pliegue) ── */}
       <div className={fs ? 'p-2' : ''}>{renderResults()}</div>
 
-      {/* ── Modal métricas de la sesión ── */}
       {showMetrics && (
         <CustomSessionMetricsModal
           sessionId={sessionId}
@@ -1699,7 +1773,6 @@ export default function CustomLiveSessionView({
         />
       )}
 
-      {/* ── Modal cerrar sesión ── */}
       <Modal
         isOpen={showClose}
         onClose={() => !busy && setShowClose(false)}
@@ -1728,7 +1801,6 @@ export default function CustomLiveSessionView({
         </div>
       </Modal>
 
-      {/* ── Modal eliminar sesión ── */}
       <Modal
         isOpen={showDelete}
         onClose={() => !busy && setShowDelete(false)}
@@ -1757,7 +1829,6 @@ export default function CustomLiveSessionView({
         </div>
       </Modal>
 
-      {/* ── Modal rivales ── */}
       <Modal
         isOpen={showRivals}
         onClose={() => !savingRivals && setShowRivals(false)}
@@ -1844,7 +1915,6 @@ export default function CustomLiveSessionView({
         </div>
       </Modal>
 
-      {/* ── Toast ── */}
       {toast && (
         <div className="pointer-events-none fixed bottom-6 left-1/2 z-[90] -translate-x-1/2">
           <div
