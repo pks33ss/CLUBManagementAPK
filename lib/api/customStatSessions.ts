@@ -63,6 +63,7 @@ export interface CustomSnapshotResponse {
     customMetricIds: string[]
   }
   metrics: CustomSnapshotMetric[]
+    roster?: { playerIds: string[]; opponentIds: string[] }
   opponents: CustomOpponent[]
   events: CustomEventRow[]
   snapshot: CustomSnapshot
@@ -137,6 +138,31 @@ export const customStatSessionsApi = {
   ): Promise<{ id: string; closedAt: null }> {
     const { data } = await api.post(
       `/stat-sessions/${sessionId}/reopen-custom`,
+    )
+    return data
+  },
+
+    async updateRoster(
+    sessionId: string,
+    payload: {
+      playerIds: string[]
+      opponents: {
+        id?: string
+        number: number
+        name?: string
+        position?: string
+      }[]
+      voidRemovedEvents?: boolean
+    },
+  ): Promise<{
+    id: string
+    playerIds: string[]
+    opponentIds: string[]
+    voidedEvents: number
+  }> {
+    const { data } = await api.patch(
+      `/stat-sessions/${sessionId}/custom-roster`,
+      payload,
     )
     return data
   },

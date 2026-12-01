@@ -6,6 +6,7 @@ import api from '@/lib/api'
 import { Button, Card, CardBody, Modal } from '@/components/ui'
 import PlayerAvatar from '@/components/PlayerAvatar'
 import CustomSessionMetricsModal from './CustomSessionMetricsModal'
+import CustomRosterModal from './CustomRosterModal'
 import {
   customStatSessionsApi,
   type CustomCell,
@@ -149,6 +150,10 @@ const COPY = {
     deletedOk: 'Sesión eliminada',
         reopen: 'Reabrir sesión',
     reopenOk: 'Sesión reabierta',
+        rivalsAdded: '{n} rival(es) añadidos',
+    rivalsAddedSkipped: '{n} añadidos · {s} omitidos (dorsal repetido o no válido)',
+    rivalsNoneValid: 'No hay dorsales válidos que añadir',
+        manageRoster: 'Gestionar plantilla',
   },
   en: {
     live: 'Live scoring',
@@ -239,6 +244,10 @@ const COPY = {
     deletedOk: 'Session deleted',
         reopen: 'Reopen session',
     reopenOk: 'Session reopened',
+        rivalsAdded: '{n} opponent(s) added',
+    rivalsAddedSkipped: '{n} added · {s} skipped (duplicate or invalid number)',
+    rivalsNoneValid: 'No valid numbers to add',
+        manageRoster: 'Manage roster',
   },
 } as const
 
@@ -247,7 +256,31 @@ type Lang = keyof typeof COPY
 function pctOf(made: number, att: number): number {
   return att > 0 ? Math.round((made / att) * 1000) / 10 : 0
 }
-
+function CompactAvatar({
+  user,
+  fallback,
+}: {
+  user?: Target['avatarUser']
+  fallback: string
+}) {
+  const [broken, setBroken] = useState(false)
+  const src = user?.profilePhoto || user?.avatar || null
+  if (!src || broken) {
+    return (
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 text-[9px] font-bold tabular-nums text-brand-primary">
+        {fallback}
+      </span>
+    )
+  }
+  return (
+    <img
+      src={src}
+      alt=""
+      onError={() => setBroken(true)}
+      className="h-5 w-5 shrink-0 rounded-full object-cover"
+    />
+  )
+}
 function pctTone(made: number, att: number): string {
   if (att === 0) return 'text-text-muted'
   const p = pctOf(made, att)
@@ -283,6 +316,7 @@ export default function CustomLiveSessionView({
 
   const [data, setData] = useState<CustomSnapshotResponse | null>(null)
   const [roster, setRoster] = useState<RosterPlayer[]>([])
+    const [allPlayers, setAllPlayers] = useState<RosterPlayer[]>([])
   const [snapshot, setSnapshot] = useState<CustomSnapshot>({})
    const [events, setEvents] = useState<LiveEvent[]>([])
   const [loading, setLoading] = useState(true)
@@ -299,6 +333,7 @@ export default function CustomLiveSessionView({
   const [showClose, setShowClose] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
   const [showMetrics, setShowMetrics] = useState(false)
+    const [showRoster, setShowRoster] = useState<'LOCAL' | 'RIVAL' | null>(null)
   const [showRivals, setShowRivals] = useState(false)
   const [rivalCount, setRivalCount] = useState(8)
   const [rivalRows, setRivalRows] = useState<
@@ -310,6 +345,9 @@ export default function CustomLiveSessionView({
 
   const closed = !!data?.session?.closedAt
   const metrics: CustomSnapshotMetric[] = data?.metrics ?? []
+
+  const localTitle = data?.session?.teamName?.trim() || t('localSquad')
+  const rivalTitle = data?.session?.opponent?.trim() || t('rivalSquad')
 
   const notify = useCallback((text: string, tone: 'ok' | 'err' = 'ok') => {
     setToast({ id: Date.now() + Math.random(), text, tone })
@@ -352,8 +390,15 @@ export default function CustomLiveSessionView({
             a.lastName.localeCompare(b.lastName),
         )
 
+      const rosterIds = snap.roster?.playerIds ?? []
+      const ordered = rosterIds.length
+        ? (rosterIds
+            .map((id) => players.find((p) => p.userId === id))
+            .filter(Boolean) as RosterPlayer[])
+        : players
       setData(snap)
-      setRoster(players)
+      setAllPlayers(players)
+      setRoster(ordered)
       setSnapshot(snap.snapshot ?? {})
       setEvents(snap.events ?? [])
     } catch (err: any) {
@@ -814,28 +859,52 @@ export default function CustomLiveSessionView({
 
   // ── Rivales ──
   const saveRivals = useCallback(async () => {
-    const valid = rivalRows.filter((r) => Number(r.number) > 0)
-    if (valid.length === 0) return
+    const rows = Array.from({ length: rivalCount }, (_, idx) => {
+      const row = rivalRows[idx]
+      return {
+        number: Number(row?.number ?? idx + 1),
+        name: (row?.name ?? '').trim(),
+        position: (row?.position ?? '').trim(),
+      }
+    })
+    const existing = new Set((data?.opponents ?? []).map((o) => o.number))
+    const seen = new Set<number>()
+    const valid = rows.filter((r) => {
+      if (!(r.number > 0)) return false
+      if (seen.has(r.number) || existing.has(r.number)) return false
+      seen.add(r.number)
+      return true
+    })
+    if (valid.length === 0) {
+      notify(t('rivalsNoneValid'), 'err')
+      return
+    }
     setSavingRivals(true)
     try {
       await customStatSessionsApi.addOpponents(
         sessionId,
         valid.map((r) => ({
-          number: Number(r.number),
-          name: r.name.trim() || undefined,
-          position: r.position.trim() || undefined,
+          number: r.number,
+          name: r.name || undefined,
+          position: r.position || undefined,
         })),
       )
       setShowRivals(false)
       setRivalRows([])
       setRivalCount(8)
       await load()
+      const skipped = rows.length - valid.length
+      notify(
+        skipped > 0
+          ? t('rivalsAddedSkipped', { n: valid.length, s: skipped })
+          : t('rivalsAdded', { n: valid.length }),
+      )
     } catch (err: any) {
       notify(err?.response?.data?.message || t('errGeneric'), 'err')
     } finally {
       setSavingRivals(false)
     }
-  }, [rivalRows, sessionId, load, notify, t])
+  }, [rivalRows, rivalCount, data?.opponents, sessionId, load, notify, t])
 
   const removeRival = useCallback(
     async (id: string, label: string) => {
@@ -949,11 +1018,20 @@ export default function CustomLiveSessionView({
         className={`flex items-center justify-between gap-2 ${compact ? 'mb-1' : 'mb-2'}`}
       >
         <h3
-          className={`font-bold text-brand-primary ${compact ? 'text-[11px]' : 'text-sm'}`}
+          title={localTitle}
+          className={`min-w-0 truncate font-bold text-brand-primary ${compact ? 'text-[11px]' : 'text-sm'}`}
         >
-          {t('localSquad')}
+          {localTitle}
         </h3>
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowRoster('LOCAL')}
+            title={t('manageRoster')}
+            className="rounded border border-border-subtle px-1.5 py-0.5 text-[9px] text-text-muted transition hover:border-brand-primary/50 hover:text-brand-primary"
+          >
+            ✎
+          </button>
           {roster.length > 0 && (
             <button
               type="button"
@@ -1013,9 +1091,10 @@ export default function CustomLiveSessionView({
                   🛡️
                 </span>
               ) : compact ? (
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 text-[9px] font-bold tabular-nums text-brand-primary">
-                  {tg.number ?? tg.label.charAt(0)}
-                </span>
+                <CompactAvatar
+                  user={tg.avatarUser}
+                  fallback={String(tg.number ?? tg.label.charAt(0))}
+                />
               ) : tg.avatarUser ? (
                 <PlayerAvatar user={tg.avatarUser} size="sm" />
               ) : null}
@@ -1048,11 +1127,20 @@ export default function CustomLiveSessionView({
         className={`flex items-center justify-between gap-2 ${compact ? 'mb-1' : 'mb-2'}`}
       >
         <h3
-          className={`font-bold text-danger ${compact ? 'text-[11px]' : 'text-sm'}`}
+          title={rivalTitle}
+          className={`min-w-0 truncate font-bold text-danger ${compact ? 'text-[11px]' : 'text-sm'}`}
         >
-          {t('rivalSquad')}
+          {rivalTitle}
         </h3>
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowRoster('RIVAL')}
+            title={t('manageRoster')}
+            className="rounded border border-border-subtle px-1.5 py-0.5 text-[9px] text-text-muted transition hover:border-danger/50 hover:text-danger"
+          >
+            ✎
+          </button>
           {(data?.opponents ?? []).length > 0 && (
             <button
               type="button"
@@ -1074,7 +1162,15 @@ export default function CustomLiveSessionView({
           variant="secondary"
           className={`w-full ${compact ? 'mb-1 !py-1 !text-[10px]' : 'mb-2'}`}
           onClick={() => {
-            setRivalRows([])
+            const existing = (data?.opponents ?? []).map((o) => o.number)
+            const start = existing.length ? Math.max(...existing) + 1 : 1
+            setRivalRows(
+              Array.from({ length: rivalCount }, (_, i) => ({
+                number: start + i,
+                name: '',
+                position: '',
+              })),
+            )
             setShowRivals(true)
           }}
         >
@@ -1469,7 +1565,7 @@ export default function CustomLiveSessionView({
                 key={side}
                 type="button"
                 onClick={() => setResultsSide(side)}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                className={`max-w-[180px] truncate rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                   resultsSide === side
                     ? side === 'LOCAL'
                       ? 'bg-brand-primary text-bg-base'
@@ -1477,7 +1573,7 @@ export default function CustomLiveSessionView({
                     : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
-                {side === 'LOCAL' ? t('local') : t('rival')}
+             {side === 'LOCAL' ? localTitle : rivalTitle}
               </button>
             ))}
           </div>
@@ -1902,6 +1998,24 @@ export default function CustomLiveSessionView({
 
       <div className={fs ? 'p-2' : ''}>{renderResults()}</div>
 
+      {showRoster && (
+        <CustomRosterModal
+          sessionId={sessionId}
+          allPlayers={allPlayers}
+          currentIds={roster.map((p) => p.userId)}
+          opponents={data.opponents ?? []}
+          events={events}
+          initialTab={showRoster}
+          onClose={() => setShowRoster(null)}
+          onSaved={() => {
+            setShowRoster(null)
+            void load()
+          }}
+        />
+      )}
+
+
+
       {showMetrics && (
         <CustomSessionMetricsModal
           sessionId={sessionId}
@@ -1995,7 +2109,21 @@ export default function CustomLiveSessionView({
                 const max = MAX_RIVALS - (data.opponents ?? []).length
                 const n = Number(e.target.value)
                 if (Number.isNaN(n)) return
-                setRivalCount(Math.max(1, Math.min(max, n)))
+                const next = Math.max(1, Math.min(max, n))
+                setRivalCount(next)
+                setRivalRows((prev) => {
+                  const rows = prev.slice(0, next)
+                  const existing = (data.opponents ?? []).map((o) => o.number)
+                  let last = rows.length
+                    ? Math.max(...rows.map((r) => Number(r.number) || 0))
+                    : 0
+                  if (existing.length) last = Math.max(last, Math.max(...existing))
+                  while (rows.length < next) {
+                    last += 1
+                    rows.push({ number: last, name: '', position: '' })
+                  }
+                  return rows
+                })
               }}
               className="w-20 rounded border border-border-subtle bg-surface px-2 py-1 text-center text-sm text-text-primary"
             />
