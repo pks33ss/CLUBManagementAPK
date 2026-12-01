@@ -111,24 +111,15 @@ export default function AddMemberModal({
         isEmail ? { email: registeredQuery } : { username: registeredQuery },
       )
       
-      setPendingUser({
-        id: found.id,
-        email: isEmail ? registeredQuery : undefined,
-        name: found.name || undefined,
-        lastName: found.lastName || undefined,
-      })
+  setPendingUser({
+    id: found.id,
+    email: isEmail ? registeredQuery : undefined,
+    name: found.name || undefined,
+    lastName: found.lastName || undefined,
+  })
+  setUserCurrentTeams([])
+  setShowRoleModal(true)
       
-      // Cargar los equipos actuales del usuario
-      try {
-        const memberships = await usersApi.getMemberships(found.id)
-        const teamIds = memberships.memberships?.map((m: any) => m.team.id) || []
-        setUserCurrentTeams(teamIds)
-      } catch (err) {
-        console.error('Error cargando membresías:', err)
-        setUserCurrentTeams([])
-      }
-      
-      setShowRoleModal(true)
     } catch (err: any) {
       const code = err.response?.data?.code
       if (code === 'USER_NOT_FOUND') setError(t('errorUserNotFound'))
@@ -138,24 +129,14 @@ export default function AddMemberModal({
 
   const handleAddExisting = async (user: UserPublic) => {
      console.log('🟢 handleAddExisting - Usuario seleccionado:', user) 
-    setPendingUser({
-      id: user.id,
-      email: user.email || undefined,
-      name: user.name || undefined,
-      lastName: user.lastName || undefined,
-    })
-    
-    // Cargar los equipos actuales del usuario
-    try {
-      const memberships = await usersApi.getMemberships(user.id)
-      const teamIds = memberships.memberships?.map((m: any) => m.team.id) || []
-      setUserCurrentTeams(teamIds)
-    } catch (err) {
-      console.error('Error cargando membresías:', err)
-      setUserCurrentTeams([])
-    }
-    
-    setShowRoleModal(true)
+setPendingUser({
+  id: user.id,
+  email: user.email || undefined,
+  name: user.name || undefined,
+  lastName: user.lastName || undefined,
+})
+setUserCurrentTeams([])
+setShowRoleModal(true)
   }
 
   const handleCreateNew = async (e: React.FormEvent) => {
