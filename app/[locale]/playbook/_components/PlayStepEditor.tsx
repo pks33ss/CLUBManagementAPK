@@ -7,6 +7,11 @@ import TacticalBoard from '@/components/tactical/TacticalBoard'
 import type { PlayStep } from '@/lib/playbook'
 import { useTacticalBackground } from '@/lib/useTacticalBackground'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
+import UploadFileButton, {
+  mediaKindFromUrl,
+  embedFileName,
+} from '@/components/media/media-upload'
+import MediaItemView from '@/components/media/MediaItemView'
 
 interface Props {
   step: PlayStep
@@ -24,6 +29,7 @@ export function PlayStepEditor({ step, onSave, onCancel, saving }: Props) {
 
   const [description, setDescription] = useState(step.description ?? '')
   const [imageUrl, setImageUrl] = useState<string | null>(step.imageUrl)
+  const [fileMeta, setFileMeta] = useState<{ name: string } | null>(null)
   const [showBoard, setShowBoard] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -50,6 +56,7 @@ export function PlayStepEditor({ step, onSave, onCancel, saving }: Props) {
     const reader = new FileReader()
     reader.onload = (ev) => {
       setImageUrl(ev.target?.result as string)
+      setFileMeta(null)
     }
     reader.readAsDataURL(file)
     if (fileInputRef.current) fileInputRef.current.value = ''
@@ -84,39 +91,73 @@ export function PlayStepEditor({ step, onSave, onCancel, saving }: Props) {
       />
 
       {/* Imagen actual o nueva */}
-      {imageUrl && (
-        <div>
-          <p className="text-sm font-medium text-text-secondary mb-2">
-            {t('imageLabel')}
-          </p>
-          <div className="relative inline-block">
-            <img
-              src={imageUrl}
-              alt={t('imageAlt')}
-              className="max-w-full max-h-64 rounded-lg border border-border-subtle"
-            />
-            <button
-              type="button"
-              onClick={() => setImageUrl(null)}
-              className="absolute top-2 right-2 bg-danger hover:bg-danger/80 text-white rounded-full w-8 h-8 flex items-center justify-center"
-              title={t('removeImageTitle')}
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
+   {imageUrl && (
+     <div>
+       <p className="text-sm font-medium text-text-secondary mb-2">
+         {mediaKindFromUrl(imageUrl) === 'IMAGE'
+           ? t('imageLabel')
+           : t('attachmentLabel')}
+       </p>
+       {mediaKindFromUrl(imageUrl) === 'IMAGE' ? (
+         <div className="relative inline-block">
+           <img
+             src={imageUrl}
+             alt={t('imageAlt')}
+             className="max-w-full max-h-64 rounded-lg border border-border-subtle"
+           />
+           <button
+             type="button"
+             onClick={() => setImageUrl(null)}
+             className="absolute top-2 right-2 bg-danger hover:bg-danger/80 text-white rounded-full w-8 h-8 flex items-center justify-center"
+             title={t('removeImageTitle')}
+           >
+             ✕
+           </button>
+         </div>
+       ) : (
+         <div className="relative rounded-lg border border-border-subtle p-2">
+           <MediaItemView
+             media={{
+               id: 'step-media',
+               url: imageUrl,
+               type: mediaKindFromUrl(imageUrl),
+               title: fileMeta?.name ?? t('attachmentLabel'),
+             }}
+           />
+           <button
+             type="button"
+             onClick={() => {
+               setImageUrl(null)
+               setFileMeta(null)
+             }}
+             className="absolute top-2 right-2 bg-danger hover:bg-danger/80 text-white rounded-full w-8 h-8 flex items-center justify-center"
+             title={t('removeImageTitle')}
+           >
+             ✕
+           </button>
+         </div>
+       )}
+     </div>
+   )}
 
       {/* Botones de imagen */}
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => setShowBoard(true)}
-        >
-          {imageUrl ? t('changeBoard') : t('drawBoard')}
-        </Button>
+     <Button
+       type="button"
+       variant="secondary"
+       size="sm"
+       onClick={() => fileInputRef.current?.click()}
+     >
+       {imageUrl && mediaKindFromUrl(imageUrl) === 'IMAGE'
+         ? t('changeImage')
+         : t('uploadImage')}
+     </Button>
+     <UploadFileButton
+       onFile={({ dataUrl, name }) => {
+         setImageUrl(embedFileName(dataUrl, name))
+         setFileMeta({ name })
+       }}
+     />
 
         <input
           ref={fileInputRef}
@@ -180,6 +221,7 @@ export function PlayStepEditor({ step, onSave, onCancel, saving }: Props) {
               initialItems={pendingBoardItems ?? undefined}
               onSave={(dataUrl, items) => {
                 setImageUrl(dataUrl)
+                setFileMeta(null)
                 setShowBoard(false)
                 setPendingBoardItems(items)
               }}

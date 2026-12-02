@@ -7,18 +7,23 @@ import { useTranslations } from 'next-intl'
 import { Button, Input, Textarea, Select } from '@/components/ui'
 import TacticalBoard from '@/components/tactical/TacticalBoard'
 import {
-  createLibraryExercise,
-  updateLibraryExercise,
-  uploadLibraryImage,
-  addLibraryLink,
-  deleteLibraryMedia,
-  type LibraryExercise,
-  type LibraryMedia,
+createLibraryExercise,
+updateLibraryExercise,
+uploadLibraryImage,
+uploadLibraryFile,
+addLibraryLink,
+deleteLibraryMedia,
+type LibraryExercise,
+type LibraryMedia,
 } from '@/lib/library'
 import { parseTags, formatTags } from '@/lib/libraryTags'
 import { useTacticalBackground } from '@/lib/useTacticalBackground'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
 import { useLibraryLabels } from '@/lib/libraryLabels'
+import UploadFileButton, {
+  type UploadMediaType,
+} from '@/components/media/media-upload'
+import MediaItemView from '@/components/media/MediaItemView'
 
 interface ExistingLink {
   id: string
@@ -65,6 +70,12 @@ export function LibraryExerciseForm({
   const [existingImages, setExistingImages] = useState<LibraryMedia[]>(
     (initial?.media ?? []).filter((m) => m.type === 'IMAGE'),
   )
+  const [existingFiles, setExistingFiles] = useState<LibraryMedia[]>(
+(initial?.media ?? []).filter((m) => m.type !== 'IMAGE' && m.type !== 'LINK'),
+)
+const [pendingFiles, setPendingFiles] = useState<
+{ dataUrl: string; type: UploadMediaType; name: string; size: number }[]
+>([])
 
   const initialBoard = (initial?.media ?? []).find(
     (m: any) =>
@@ -170,6 +181,17 @@ export function LibraryExerciseForm({
     }
   }
 
+  const handleRemoveExistingFile = async (media: LibraryMedia) => {
+if (!confirm(t('form.confirmDeleteImage'))) return
+try {
+await deleteLibraryMedia(media.id)
+setExistingFiles((prev) => prev.filter((m) => m.id !== media.id))
+} catch (e) {
+console.error('Error borrando archivo:', e)
+alert(t('form.errorDeleteImage'))
+}
+}
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -230,6 +252,18 @@ export function LibraryExerciseForm({
           }
         }
       }
+
+         for (const f of pendingFiles) {
+     try {
+       await uploadLibraryFile(id, {
+         file: f.dataUrl,
+         type: f.type,
+         title: f.name,
+       })
+     } catch (err) {
+       console.error('Error subiendo archivo:', err)
+     }
+   }
 
       if (mode === 'edit' && hasNewImage && existingImages.length > 0) {
         for (const img of existingImages) {
@@ -344,6 +378,25 @@ export function LibraryExerciseForm({
         </div>
       )}
 
+   {mode === 'edit' && existingFiles.length > 0 && (
+     <div className="border-t border-border-subtle pt-4">
+       <label className="block text-sm font-medium text-text-secondary mb-2">
+         {t('form.existingFiles', { count: existingFiles.length })}
+       </label>
+       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+         {existingFiles.map((f) => (
+           <MediaItemView
+             key={f.id}
+             media={f}
+             onDelete={() => handleRemoveExistingFile(f)}
+           />
+         ))}
+       </div>
+     </div>
+   )}
+
+
+
       <div className="border-t border-border-subtle pt-4 space-y-3">
         <Button
           type="button"
@@ -385,15 +438,51 @@ export function LibraryExerciseForm({
             onChange={handleFileUpload}
             className="hidden"
           />
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => fileInputRef.current?.click()}
-            className="w-full"
-          >
-            📸{' '}
-            {uploadedImage ? t('form.changeImage') : t('form.uploadImage')}
-          </Button>
+       <div className="flex flex-wrap gap-2">
+         <Button
+           type="button"
+           variant="secondary"
+           onClick={() => fileInputRef.current?.click()}
+           className="flex-1"
+         >
+           📸{' '}
+           {uploadedImage ? t('form.changeImage') : t('form.uploadImage')}
+         </Button>
+         <UploadFileButton
+           onFile={(p) => setPendingFiles((prev) => [...prev, p])}
+         />
+       </div>
+       {pendingFiles.length > 0 && (
+         <div className="mt-3 space-y-2">
+           <p className="text-xs text-text-muted">{t('form.pendingFiles')}</p>
+           {pendingFiles.map((f, i) => (
+             <div
+               key={`${f.name}-${i}`}
+               className="flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2"
+             >
+               <span className="text-lg">
+                 {f.type === 'PDF' ? '📄' : f.type === 'AUDIO' ? '🎧' : f.type === 'VIDEO' ? '🎬' : f.type === 'DOCUMENT' ? '📝' : '📁'}
+               </span>
+               <span className="flex-1 min-w-0 truncate text-sm text-text-primary">
+                 {f.name}
+               </span>
+               <span className="text-[11px] text-text-muted">
+                 {(f.size / 1024 / 1024).toFixed(1)} MB
+               </span>
+               <button
+                 type="button"
+                 onClick={() =>
+                   setPendingFiles((prev) => prev.filter((_, idx) => idx !== i))
+                 }
+                 className="text-danger hover:text-danger/80 p-1"
+                 title={t('form.remove')}
+               >
+                 ✕
+               </button>
+             </div>
+           ))}
+         </div>
+       )}
 
           {uploadedImage && (
             <div className="mt-3">

@@ -17,6 +17,12 @@ export interface LibraryMedia {
   tacticalData?: any 
 }
 
+export interface LibraryShareInfo {
+  shareId: string
+  sharedBy: { id: string; name: string; lastName: string }
+  sharedAt: string
+}
+
 export interface LibraryExercise {
   id: string
   ownerId: string
@@ -29,6 +35,9 @@ export interface LibraryExercise {
   media: LibraryMedia[]
   createdAt: string
   updatedAt: string
+    sharedCount?: number
+  sharedWith?: { id: string; name: string; lastName: string }[]
+  _share?: LibraryShareInfo
 }
 
 export interface CreateLibraryExerciseInput {
@@ -119,4 +128,35 @@ export async function addLibraryLink(
 
 export async function deleteLibraryMedia(mediaId: string): Promise<void> {
   await api.delete(`/library-exercises/media/${mediaId}`)
+}
+
+export async function shareExercise(exerciseId: string, userIds: string[]) {
+  const { data } = await api.post(`/library-exercises/${exerciseId}/share`, { userIds })
+  return data
+}
+
+export async function getExerciseShares(exerciseId: string) {
+  const { data } = await api.get(`/library-exercises/${exerciseId}/shares`)
+  return data
+}
+
+export async function listSharedWithMe(): Promise<LibraryExercise[]> {
+  const { data } = await api.get('/library-exercises/shared-with-me')
+  return data
+}
+
+export async function copyExerciseToMine(exerciseId: string): Promise<LibraryExercise> {
+  const { data } = await api.post(`/library-exercises/${exerciseId}/copy`)
+  return data
+}
+
+export async function uploadLibraryFile(
+  exerciseId: string,
+  payload: { file: string; type: string; title?: string },
+) {
+  const { data } = await api.post(
+    `/library-exercises/${exerciseId}/upload-file`,
+    payload,
+  )
+  return data
 }

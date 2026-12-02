@@ -1,5 +1,7 @@
 'use client'
 
+import MediaItemView from '@/components/media/MediaItemView'
+import { mediaKindFromUrl, fileNameFromUrl } from '@/components/media/media-upload'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@/navigation'
 import { useParams, useRouter } from 'next/navigation'
@@ -375,11 +377,18 @@ export default function PlayDetailPage() {
                           )}
                           {step.imageUrl && (
                             <div className="mt-2">
-                              <img
-                                src={step.imageUrl}
-                                alt={t('imageAlt', { number: index + 1 })}
-                                className="max-w-full max-h-64 rounded-lg border border-border-subtle"
-                              />
+                                {mediaKindFromUrl(step.imageUrl) === 'IMAGE' ? (
+                                <img src={step.imageUrl} alt={step.description ?? ''} className="max-w-full max-h-64 rounded-lg border border-border-subtle" />
+                                  ) : (
+                                  <MediaItemView
+    media={{
+      id: step.id,
+      url: step.imageUrl,
+      type: mediaKindFromUrl(step.imageUrl),
+      title: fileNameFromUrl(step.imageUrl) ?? (step.description ?? ''),
+    }}
+  />
+                                )}
                             </div>
                           )}
                           {!step.description && !step.imageUrl && (

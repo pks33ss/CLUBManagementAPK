@@ -1843,9 +1843,64 @@
   "errorCreate": "Error creating match"
 }
 }, 
-  
+ "Media": {
+  "uploadFile": "Upload file",
+  "uploading": "Uploading...",
+  "tooLarge": "File exceeds the 10 MB limit",
+  "readError": "Could not read the file",
+  "download": "Download",
+  "openLink": "Open link",
+  "remove": "Remove",
+  "untitled": "File"
+}, 
   
   "Library": {
+    "tabMine": "My library",
+    "tabShared": "Shared with me",
+    "sharedBadge": "Shared with {count}",
+    "sharedFrom": "Shared by {name}",
+    "sharedLiveHint": "⚡ Changes from the author update automatically",
+    "sharedEmptyTitle": "Nobody has shared exercises with you yet",
+    "sharedEmptyDescription": "When a teammate shares an exercise with you, it will appear here.",
+    "copyToMine": "Copy to my library",
+    "copyConfirm": "Copy \"{name}\" to your library? It becomes an independent copy and will no longer receive the author's changes.",
+    "errorCopy": "Could not copy the exercise",
+    "shareAction": "Share",
+	    "detail": {
+      "imagesTitle": "Images & board",
+      "filesTitle": "Attached files",
+      "linksTitle": "Links",
+      "noMedia": "This exercise has no resources",
+      "descriptionTitle": "Description",
+      "tagsTitle": "Tags",
+      "sharedBy": "Shared by {name}",
+      "close": "Close"
+    },
+    "edit": {
+      "loading": "Loading exercise...",
+      "title": "Edit exercise",
+      "errorLoad": "Could not load the exercise",
+      "retry": "Retry",
+      "backToLibrary": "← Back to library",
+      "denied": "No permission to edit",
+      "deniedHint": "You don't have permission to edit library exercises."
+    },
+    "share": {
+      "title": "Share \"{name}\"",
+      "hint": "Select the club members who will be able to see this exercise. Changes you make will be reflected for them.",
+      "loading": "Loading members...",
+	        "searchMember": "Search member",
+      "searchMemberPlaceholder": "Name or surname...",
+      "noMemberResults": "No members match your search",
+      "selectedCount": "{count} selected",
+      "selectAll": "All",
+      "clear": "None",
+      "noMembers": "No active members in the club",
+      "save": "Save",
+      "cancel": "Cancel",
+      "errorLoad": "Could not load members",
+      "errorSave": "Could not save the configuration"
+    },
     "title": "📚 Exercise library",
     "subtitle": "Your personal collection · {count} / {max}",
     "newExercise": "New exercise",
@@ -1948,13 +2003,11 @@
       "confirmDeleteImage": "Delete this image?",
       "errorDeleteImage": "Could not delete image",
       "nameRequired": "Name is required",
-      "errorSave": "Error saving exercise"
-    },
-	"edit": {
-    "loading": "Loading exercise...",
-    "title": "️✏️ Edit exercise",
-    "saveButton": "Save changes"
-			},
+      "errorSave": "Error saving exercise",
+	  "existingFiles": "Attached files ({count})",
+       "pendingFiles": "Files pending upload"
+        },
+
 	"edit": "Edit", 
     "editPage": {
       "loading": "Loading exercise...",
@@ -1974,6 +2027,7 @@
     "new": {
       "title": "📚 New library exercise"
     }
+
   },
   "Players": {
   "stats": {
@@ -2435,6 +2489,7 @@
   "saving": "Saving...",
   "saveStep": "Save step",
   "boardModalTitle": "🎨 Tactical Board",
+  "attachmentLabel": "Attached file",
   "errors": {
     "notImage": "Please select an image",
     "tooBig": "Image is too large. Max 5MB."

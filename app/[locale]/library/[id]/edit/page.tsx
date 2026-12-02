@@ -1,20 +1,31 @@
-// frontend-web/app/[locale]/library/[id]/edit/page.tsx
-
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Link } from '@/navigation'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
+import { Link, useRouter } from '@/navigation'
 import { useTranslations } from 'next-intl'
-import { Card, CardBody } from '@/components/ui'
+import api from '@/lib/api'
+import { Button, Card, CardBody } from '@/components/ui'
+import { useActiveTeam } from '@/lib/ActiveTeamContext'
+import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
 import { LibraryExerciseForm } from '../../_components/LibraryExerciseForm'
-import { getLibraryExercise, type LibraryExercise } from '@/lib/library'
+import type { LibraryExercise } from '@/lib/library'
 
 export default function EditLibraryExercisePage() {
   const t = useTranslations('Library')
   const router = useRouter()
   const params = useParams()
-  const exerciseId = params.id as string
+  const id = params.id as string
+  const { activeTeam } = useActiveTeam()
+  const {
+    can,
+    loading: permissionsLoading,
+    error: permissionsError,
+  } = usePermissionsContext()
+  const permissionsReady = !permissionsLoading && !permissionsError
+  const clubId = activeTeam?.club?.id ?? null
+  const teamId = activeTeam?.id ?? null
+  const canEdit = permissionsReady && can('library', 'edit', { clubId, teamId })
 
   const [exercise, setExercise] = useState<LibraryExercise | null>(null)
   const [loading, setLoading] = useState(true)
@@ -26,29 +37,33 @@ export default function EditLibraryExercisePage() {
       router.push('/login')
       return
     }
-
-    const load = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await getLibraryExercise(exerciseId)
-        setExercise(data)
-      } catch (e: any) {
-        console.error('Error cargando ejercicio:', e)
-        if (e?.response?.status === 404) {
-          setError(t('edit.notFound'))
-        } else {
-          setError(e?.response?.data?.message || t('edit.errorLoad'))
-        }
-      } finally {
-        setLoading(false)
-      }
+    if (!permissionsReady) return
+    if (!canEdit) {
+      setLoading(false)
+      return
     }
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+    api
+      .get(`/library-exercises/${id}`)
+      .then((res) => {
+        if (!cancelled) setExercise(res.data)
+      })
+      .catch((e) => {
+        if (!cancelled)
+          setError(e?.response?.data?.message || t('edit.errorLoad'))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, permissionsReady, canEdit])
 
-    if (exerciseId) load()
-  }, [exerciseId, router, t])
-
-  if (loading) {
+  if (permissionsLoading || loading) {
     return (
       <div className="text-center py-12 text-text-muted">
         {t('edit.loading')}
@@ -56,13 +71,43 @@ export default function EditLibraryExercisePage() {
     )
   }
 
+  if (permissionsError) {
+    return (
+      <div className="text-center py-12 text-danger">{permissionsError}</div>
+    )
+  }
+
+  if (!canEdit) {
+    return (
+      <div className="text-center py-12">
+        <div className="text-6xl mb-4">🔒</div>
+        <p className="text-text-secondary mb-2">{t('edit.denied')}</p>
+        <p className="text-text-muted text-sm mb-6">{t('edit.deniedHint')}</p>
+        <Link href="/library" className="text-brand-primary hover:underline">
+          {t('edit.backToLibrary')}
+        </Link>
+      </div>
+    )
+  }
+
   if (error || !exercise) {
     return (
-      <div className="max-w-2xl mx-auto text-center py-12">
-        <p className="text-danger mb-4">{error || t('edit.notFound')}</p>
-        <Link href="/library" className="text-brand-primary hover:underline">
-          {t('backToLibrary')}
-        </Link>
+      <div className="text-center py-12">
+        <p className="text-danger mb-4">{error || t('edit.errorLoad')}</p>
+        <Button
+          onClick={() => {
+            setLoading(true)
+            api
+              .get(`/library-exercises/${id}`)
+              .then((res) => setExercise(res.data))
+              .catch((e) =>
+                setError(e?.response?.data?.message || t('edit.errorLoad')),
+              )
+              .finally(() => setLoading(false))
+          }}
+        >
+          {t('edit.retry')}
+        </Button>
       </div>
     )
   }
@@ -73,18 +118,16 @@ export default function EditLibraryExercisePage() {
         href="/library"
         className="text-brand-primary hover:underline inline-block mb-6"
       >
-        {t('backToLibrary')}
+        {t('edit.backToLibrary')}
       </Link>
-
       <Card>
         <CardBody>
           <h1 className="text-2xl font-bold text-text-primary mb-6">
-            {t('edit.title')}
+            ✏️ {t('edit.title')}
           </h1>
-
           <LibraryExerciseForm
             mode="edit"
-            exerciseId={exerciseId}
+            exerciseId={exercise.id}
             initial={exercise}
             onDone={() => router.push('/library')}
             onCancelHref="/library"

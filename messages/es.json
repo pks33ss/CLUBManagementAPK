@@ -1812,7 +1812,65 @@
       "monthTooltip": "Mes: {month}"
     }
   },
+  "Media": {
+  "uploadFile": "Subir archivo",
+  "uploading": "Subiendo...",
+  "tooLarge": "El archivo supera el límite de 10 MB",
+  "readError": "No se pudo leer el archivo",
+  "download": "Descargar",
+  "openLink": "Abrir enlace",
+  "remove": "Eliminar",
+  "untitled": "Archivo"
+},
   "Library": {
+	  
+    "tabMine": "Mi biblioteca",
+
+    "tabShared": "Compartidos conmigo",
+    "sharedBadge": "Compartido con {count}",
+    "sharedFrom": "Compartido por {name}",
+    "sharedLiveHint": "⚡ Los cambios del autor se actualizan automáticamente",
+    "sharedEmptyTitle": "Nadie te ha compartido ejercicios todavía",
+    "sharedEmptyDescription": "Cuando un compañero comparta un ejercicio contigo, aparecerá aquí.",
+    "copyToMine": "Copiar a mi biblioteca",
+    "copyConfirm": "¿Copiar \"{name}\" a tu biblioteca? Pasará a ser una copia independiente y dejarás de recibir los cambios del autor.",
+    "errorCopy": "No se pudo copiar el ejercicio",
+    "shareAction": "Compartir",
+	    "detail": {
+      "imagesTitle": "Imágenes y pizarra",
+      "filesTitle": "Archivos adjuntos",
+      "linksTitle": "Enlaces",
+      "noMedia": "Este ejercicio no tiene recursos",
+      "descriptionTitle": "Descripción",
+      "tagsTitle": "Etiquetas",
+      "sharedBy": "Compartido por {name}",
+      "close": "Cerrar"
+    },
+    "edit": {
+      "loading": "Cargando ejercicio...",
+      "title": "Editar ejercicio",
+      "errorLoad": "No se pudo cargar el ejercicio",
+      "retry": "Reintentar",
+      "backToLibrary": "← Volver a la biblioteca",
+      "denied": "Sin permiso para editar",
+      "deniedHint": "No tienes permisos para editar ejercicios de la biblioteca."
+    },
+    "share": {
+      "title": "Compartir \"{name}\"",
+      "hint": "Selecciona los miembros del club que podrán ver este ejercicio. Los cambios que hagas se reflejarán en ellos.",
+      "loading": "Cargando miembros...",
+	        "searchMember": "Buscar miembro",
+      "searchMemberPlaceholder": "Nombre o apellido...",
+      "noMemberResults": "Ningún miembro coincide con la búsqueda",
+      "selectedCount": "{count} seleccionados",
+      "selectAll": "Todos",
+      "clear": "Ninguno",
+      "noMembers": "No hay miembros activos en el club",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "errorLoad": "No se pudieron cargar los miembros",
+      "errorSave": "No se pudo guardar la configuración"
+    },
   "title": "📚 Biblioteca de ejercicios",
   
   "subtitle": "Tu colección personal · {count} / {max}",
@@ -1916,13 +1974,11 @@
     "confirmDeleteImage": "¿Eliminar esta imagen?",
     "errorDeleteImage": "No se pudo borrar la imagen",
     "nameRequired": "El nombre es obligatorio",
-    "errorSave": "Error al guardar el ejercicio"
+    "errorSave": "Error al guardar el ejercicio",
+	"existingFiles": "Archivos adjuntos ({count})",
+"pendingFiles": "Archivos pendientes de subir"
   },
-    "edit": {
-    "loading": "Cargando ejercicio...",
-    "title": "Editar ejercicio",
-    "saveButton": "Guardar cambios"
-  },
+
   "edit": "Editar", 
   "editPage": {
     "loading": "Cargando ejercicio...",
@@ -1941,7 +1997,54 @@
   },
    "new": {
     "title": "📚 Nuevo ejercicio de biblioteca"
-   }
+   },
+   "tabMine": "Mi biblioteca",
+"tabShared": "Compartidos conmigo",
+"sharedBadge": "Compartido con {count}",
+"sharedFrom": "Compartido por {name}",
+"sharedLiveHint": "⚡ Los cambios del autor se actualizan automáticamente",
+"sharedEmptyTitle": "Nadie te ha compartido ejercicios",
+"sharedEmptyDescription": "Cuando un compañero comparta un ejercicio contigo, aparecerá aquí.",
+"copyToMine": "Copiar a mi biblioteca",
+"copyConfirm": "¿Copiar \"{name}\" a tu biblioteca? A partir de ahora será una copia independiente y no recibirás cambios del autor.",
+"errorCopy": "No se pudo copiar el ejercicio",
+"share": "Compartir",
+"share": {
+  "title": "Compartir \"{name}\"",
+  "hint": "Selecciona los miembros del club que podrán ver este ejercicio. Los cambios que hagas se reflejarán en ellos.",
+  "loading": "Cargando miembros...",
+  "selectAll": "Todos",
+  "clear": "Ninguno",
+  "noMembers": "No hay miembros activos en el club",
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "errorLoad": "No se pudieron cargar los miembros",
+  "errorSave": "No se pudo guardar la configuración"
+},
+"tabMine": "My library",
+"tabShared": "Shared with me",
+"sharedBadge": "Shared with {count}",
+"sharedFrom": "Shared by {name}",
+"sharedLiveHint": "⚡ Changes from the author update automatically",
+"sharedEmptyTitle": "Nobody has shared exercises with you yet",
+"sharedEmptyDescription": "When a teammate shares an exercise with you, it will appear here.",
+"copyToMine": "Copy to my library",
+"copyConfirm": "Copy \"{name}\" to your library? From now on it will be an independent copy and you won't receive changes from the author.",
+"errorCopy": "Could not copy the exercise",
+"share": "Share",
+"share": {
+  "title": "Share \"{name}\"",
+  "hint": "Select the club members who will be able to see this exercise. Changes you make will be reflected for them.",
+  "loading": "Loading members...",
+  "selectAll": "All",
+  "clear": "None",
+  "noMembers": "No active members in the club",
+  "save": "Save",
+  "cancel": "Cancel",
+  "errorLoad": "Could not load members",
+  "errorSave": "Could not save the configuration"
+},
+"shareAction": "Compartir"
 },
 
 "MenuTabs": {
@@ -2441,6 +2544,7 @@
   "saving": "Guardando...",
   "saveStep": "Guardar paso",
   "boardModalTitle": "🎨 Pizarra Táctica",
+  "attachmentLabel": "Archivo adjunto",
   "errors": {
     "notImage": "Por favor, selecciona una imagen",
     "tooBig": "La imagen es demasiado grande. Máximo 5MB."

@@ -1,45 +1,39 @@
-// frontend-web/app/[locale]/library/_components/LibraryExerciseDetailModal.tsx
-
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Modal, Badge, Button } from '@/components/ui'
-import type { LibraryExercise } from '@/lib/library'
+import { Badge, Modal } from '@/components/ui'
+import MediaItemView from '@/components/media/MediaItemView'
 import {
   useLibraryLabels,
   categoryVariant,
   difficultyVariant,
 } from '@/lib/libraryLabels'
-import { useActiveTeam } from '@/lib/ActiveTeamContext'
-import { Can } from '@/lib/permissions/can'
+import type { LibraryExercise } from '@/lib/library'
 
-interface Props {
+export function LibraryExerciseDetailModal({
+  exercise,
+  onClose,
+}: {
   exercise: LibraryExercise | null
   onClose: () => void
-}
-
-export function LibraryExerciseDetailModal({ exercise, onClose }: Props) {
+}) {
   const t = useTranslations('Library')
   const { categoryLabel, difficultyLabel } = useLibraryLabels()
-  const { activeTeam } = useActiveTeam()
-
-  const clubId = activeTeam?.club?.id ?? null
-  const teamId = activeTeam?.id ?? null
 
   if (!exercise) return null
 
   const images = exercise.media.filter((m) => m.type === 'IMAGE')
+  const files = exercise.media.filter(
+    (m) => m.type !== 'IMAGE' && m.type !== 'LINK',
+  )
   const links = exercise.media.filter((m) => m.type === 'LINK')
+  const sharedBy = exercise._share?.sharedBy
 
   return (
-    <Modal
-      isOpen={!!exercise}
-      onClose={onClose}
-      title={`📚 ${exercise.name}`}
-      size="lg"
-    >
-      <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
+    <Modal isOpen onClose={onClose} title={exercise.name} size="lg">
+      <div className="space-y-5">
+        {/* Meta */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {exercise.category && (
             <Badge variant={categoryVariant(exercise.category)}>
               {categoryLabel(exercise.category)}
@@ -50,38 +44,41 @@ export function LibraryExerciseDetailModal({ exercise, onClose }: Props) {
               {difficultyLabel(exercise.difficulty)}
             </Badge>
           )}
-          {exercise.duration && (
+          {exercise.duration != null && (
             <Badge variant="neutral">
               ⏱️ {exercise.duration} {t('minutesShort')}
             </Badge>
           )}
+          {sharedBy && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-brand-primary/40 bg-brand-primary/10 px-2 py-0.5 text-[10px] font-semibold text-brand-primary">
+              👤 {t('detail.sharedBy', {
+                name: `${sharedBy.name} ${sharedBy.lastName}`,
+              })}
+            </span>
+          )}
         </div>
 
-        {exercise.description ? (
+        {exercise.description && (
           <div>
-            <h3 className="text-sm font-semibold text-text-primary mb-1">
-              {t('description')}
-            </h3>
-            <p className="text-sm text-text-secondary whitespace-pre-line">
+            <p className="text-[10px] uppercase tracking-wide text-text-muted font-semibold mb-1">
+              {t('detail.descriptionTitle')}
+            </p>
+            <p className="text-sm text-text-secondary whitespace-pre-wrap">
               {exercise.description}
             </p>
           </div>
-        ) : (
-          <p className="text-sm text-text-muted italic">
-            {t('noDescription')}
-          </p>
         )}
 
         {exercise.tags.length > 0 && (
           <div>
-            <h3 className="text-sm font-semibold text-text-primary mb-1">
-              {t('tags')}
-            </h3>
+            <p className="text-[10px] uppercase tracking-wide text-text-muted font-semibold mb-1">
+              {t('detail.tagsTitle')}
+            </p>
             <div className="flex flex-wrap gap-1">
               {exercise.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="text-xs bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded-full"
+                  className="text-[11px] bg-brand-primary/10 text-brand-primary px-2 py-0.5 rounded-full"
                 >
                   #{tag}
                 </span>
@@ -92,21 +89,21 @@ export function LibraryExerciseDetailModal({ exercise, onClose }: Props) {
 
         {images.length > 0 && (
           <div>
-            <h3 className="text-sm font-semibold text-text-primary mb-2">
-              {t('images', { count: images.length })}
-            </h3>
-            <div className="space-y-3">
+            <p className="text-[10px] uppercase tracking-wide text-text-muted font-semibold mb-2">
+              {t('detail.imagesTitle')}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {images.map((img) => (
-                <div key={img.id}>
+                <div key={img.id} className="relative">
                   <img
                     src={img.url}
                     alt={img.title || exercise.name}
                     className="w-full rounded-lg border border-border-subtle"
                   />
-                  {img.title && (
-                    <p className="text-xs text-text-muted mt-1">
-                      {img.title}
-                    </p>
+                  {img.tacticalData && (
+                    <span className="absolute left-2 top-2 rounded-full bg-bg-base/80 px-2 py-0.5 text-[10px] font-semibold text-brand-primary">
+                      🎨 {t('form.boardTitle')}
+                    </span>
                   )}
                 </div>
               ))}
@@ -114,29 +111,42 @@ export function LibraryExerciseDetailModal({ exercise, onClose }: Props) {
           </div>
         )}
 
+        {files.length > 0 && (
+          <div>
+            <p className="text-[10px] uppercase tracking-wide text-text-muted font-semibold mb-2">
+              {t('detail.filesTitle')}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {files.map((f) => (
+                <MediaItemView key={f.id} media={f} />
+              ))}
+            </div>
+          </div>
+        )}
+
         {links.length > 0 && (
           <div>
-            <h3 className="text-sm font-semibold text-text-primary mb-2">
-              {t('resources')}
-            </h3>
+            <p className="text-[10px] uppercase tracking-wide text-text-muted font-semibold mb-2">
+              {t('detail.linksTitle')}
+            </p>
             <div className="space-y-2">
-              {links.map((link) => (
+              {links.map((l) => (
                 <a
-                  key={link.id}
-                  href={link.url}
+                  key={l.id}
+                  href={l.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 bg-warning/10 hover:bg-warning/20 rounded-lg p-2 transition group"
+                  className="flex items-start gap-2 rounded-lg bg-warning/10 p-2 group"
                 >
-                  <span className="text-warning shrink-0">🔗</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-text-primary group-hover:text-brand-primary truncate">
-                      {link.title || link.url}
-                    </p>
-                    <p className="text-xs text-text-muted break-all group-hover:underline">
-                      {link.url}
-                    </p>
-                  </div>
+                  <span className="text-warning mt-0.5">🔗</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-text-primary group-hover:text-brand-primary">
+                      {l.title || l.url}
+                    </span>
+                    <span className="block break-all text-xs text-text-muted group-hover:underline">
+                      {l.url}
+                    </span>
+                  </span>
                 </a>
               ))}
             </div>
@@ -144,24 +154,13 @@ export function LibraryExerciseDetailModal({ exercise, onClose }: Props) {
         )}
 
         {exercise.media.length === 0 && (
-          <p className="text-sm text-text-muted italic">
-            {t('noMedia')}
+          <p className="text-center text-sm text-text-muted py-6">
+            {t('detail.noMedia')}
           </p>
         )}
-
-        <div className="flex gap-3 pt-4 border-t border-border-subtle">
-          <Button variant="secondary" onClick={onClose} className="flex-1">
-            {t('close')}
-          </Button>
-          
-          {/* ✅ El botón de editar solo se muestra si tiene library:edit */}
-          <Can resource="library" action="edit" clubId={clubId} teamId={teamId}>
-            <Button href={`/library/${exercise.id}/edit`} className="flex-1">
-              {t('editButton')}
-            </Button>
-          </Can>
-        </div>
       </div>
     </Modal>
   )
 }
+
+export default LibraryExerciseDetailModal
