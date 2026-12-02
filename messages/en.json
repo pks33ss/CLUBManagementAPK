@@ -1140,6 +1140,16 @@
     "config": "Configure",
 	"sessionSaveChanges": "Save changes",
 	"viewCustomSessions": "Custom session",
+	"opponentsTitle": "Performance by opponent",
+"opponentsHint": "Grouped by the matches included in the current filter.",
+"opponentColumn": "Opponent",
+"againstColumn": "Against",
+"diffColumn": "DIFF",
+"byOpponentTitle": "Stats by opponent ({count})",
+
+"performanceByOpponentTitle": "Performance by opponent ({count})",
+"opponentRow": "Opponent",
+"noOpponents": "No opponents in the current filter",
 "customSessionsTitle": "Custom sessions ({count})",
 "newCustomSession": "🎯 New custom session",
 "createFirstCustomSession": "Create first custom session",
@@ -1349,7 +1359,8 @@
     "twoP": "2P",
     "valuation": "VAL",
     "foulsDrawn": "Fls D.",
-	"diff": "Diff"
+	"diff": "Diff",
+	"opponent": "Opponent"
      },
     "trendTitle": "📈 Trend",
     "trendByMonthTitle": "📈 Monthly trend",

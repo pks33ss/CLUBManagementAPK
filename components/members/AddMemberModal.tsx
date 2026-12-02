@@ -218,7 +218,7 @@ setShowRoleModal(true)
               mode === 'search' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-text-muted hover:text-text-primary'
             }`}
           >
-            🔍 Buscar en la app
+            🔍 Buscar en el club
           </button>
           <button
             onClick={() => setMode('create')}

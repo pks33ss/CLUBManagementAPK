@@ -1507,6 +1507,16 @@
     "title": "Estadísticas de {team}",
     "subtitle": "Resumen y análisis del rendimiento del equipo",
     "newSession": "Nueva sesión",
+	"opponentsTitle": "Rendimiento por rival",
+"opponentsHint": "Agrupado según los partidos incluidos en el filtro actual.",
+"opponentColumn": "Rival",
+"againstColumn": "En contra",
+"diffColumn": "DIF",
+"noOpponents": "Sin rivales en el filtro actual",
+"byOpponentTitle": "Estadísticas por rival ({count})",
+"performanceByOpponentTitle": "Rendimiento por rival ({count})",
+"opponentRow": "Rival",
+
 	"sessionSaveChanges": "Guardar cambios",
 	    "closeSessionButton": "Cerrar sesión",
     "closeSessionConfirm": "¿Seguro que quieres cerrar esta sesión? Ya no podrás editarla hasta que la reabras.",
@@ -1685,7 +1695,8 @@
       "tl": "TL",
       "rebOff": "O",
       "rebDef": "D",
-      "diff": "Dif"
+      "diff": "Dif",
+	  "opponent": "Rival"
     },
     "trendTitle": "📈 Evolución",
     "trendByMonthTitle": "📈 Evolución por mes",

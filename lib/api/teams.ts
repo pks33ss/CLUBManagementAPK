@@ -253,42 +253,93 @@ export interface BasketballTeamStatsTrendLast10Match {
 
 export interface BasketballTeamStatsTrend {
   byMonth: BasketballTeamStatsTrendMonth[]
-  byMatch: Array<{
-    matchId: string
-    date: string
-    opponent: string
-    result: MatchResult
-    teamScore: number | null
-    opponentScore: number | null
-    matchesPlayed: number
-    wins: number
-    losses: number
-    points: number
-    pointsPerMatch: number
-    opponentPoints: number
-    opponentPointsPerMatch: number
-    playerPoints: number
-    playerPointsPerMatch: number
-    rebounds: number
-    assists: number
-    steals: number
-    blocks: number
-    turnovers: number
-    valuation: number
-    winRate: number
-    fieldGoalPct: number
-    threePointPct: number
-    freeThrowPct: number
-  }>
+byMatch: Array<{
+  matchId: string
+  date: string
+  opponent: string
+  result: MatchResult
+  teamScore: number | null
+  opponentScore: number | null
+  matchesPlayed: number
+  wins: number
+  losses: number
+  points: number
+  pointsPerMatch: number
+  opponentPoints: number
+  opponentPointsPerMatch: number
+  playerPoints: number
+  playerPointsPerMatch: number
+  rebounds: number
+  reboundsOff: number
+  reboundsDef: number
+  assists: number
+  steals: number
+  blocks: number
+  turnovers: number
+  fouls: number
+  blocksAgainst: number
+  foulsDrawn: number
+  plusMinus: number
+  valuation: number
+  winRate: number
+  twoPointersMade: number
+  twoPointersAttempted: number
+  twoPointersPct: number
+  threePointersMade: number
+  threePointersAttempted: number
+  threePointPct: number
+  fieldGoalsMade: number
+  fieldGoalsAttempted: number
+  fieldGoalPct: number
+  freeThrowsMade: number
+  freeThrowsAttempted: number
+  freeThrowPct: number
+}>
   last10ByMatch: BasketballTeamStatsTrendLast10Match[]
   series: TrendSeriesPoint[] | null
   requestedMetric: string | null
   appliedMetric: string | null
 }
 
+export interface BasketballTeamStatsByOpponent {
+  opponent: string
+  matches: number
+  wins: number
+  losses: number
+  draws: number
+  winRate: number
+  points: number
+  opponentPoints: number
+  pointsPerMatch: number
+  opponentPointsPerMatch: number
+  rebounds: number
+  assists: number
+  steals: number
+  blocks: number
+  turnovers: number
+  fouls: number
+  blocksAgainst: number
+  foulsDrawn: number
+  plusMinus: number
+  valuation: number
+  twoPointersMade: number
+  twoPointersAttempted: number
+  twoPointersPct: number
+  fieldGoalsMade: number
+  fieldGoalsAttempted: number
+  fieldGoalPct: number
+  threePointersMade: number
+  threePointersAttempted: number
+  threePointPct: number
+  freeThrowsMade: number
+  freeThrowsAttempted: number
+  freeThrowPct: number
+}
+
 export interface BasketballTeamStats {
   summary: BasketballTeamStatsSummary
   players: BasketballTeamStatsPlayer[]
+  byOpponent: BasketballTeamStatsByOpponent[]
   trend: BasketballTeamStatsTrend
 }
 
