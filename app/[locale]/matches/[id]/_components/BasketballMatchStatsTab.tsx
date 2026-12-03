@@ -653,7 +653,7 @@ function renderTeamCell(
       return (
         <td
           key={col.key}
-          className="px-2 py-2 font-medium text-text-primary whitespace-nowrap"
+          className="px-2 py-2 font-medium text-text-primary whitespace-nowrap sticky left-0 bg-bg-base group-hover:bg-surface-elevated z-10"
         >
           {p.jerseyNumber != null && (
             <span className="text-text-muted mr-1">#{p.jerseyNumber}</span>
@@ -1293,7 +1293,11 @@ function renderOpponentHeader(
   return (
     <th
       key={col.key}
-      className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase whitespace-nowrap"
+      className={`px-2 py-2 text-[10px] font-medium text-text-muted uppercase whitespace-nowrap ${
+        col.key === 'PLAYER'
+          ? 'text-left sticky left-0 bg-surface-elevated z-20'
+          : 'text-center'
+      }`}
     >
       {label}
     </th>
@@ -2682,7 +2686,7 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
               <table className="w-full min-w-max text-xs">
                 <thead className="bg-surface-elevated">
                   <tr>
-                    <th className="px-2 py-2 text-left text-[10px] font-medium text-text-muted uppercase">
+                    <th className="px-2 py-2 text-left text-[10px] font-medium text-text-muted uppercase sticky left-0 bg-surface-elevated z-20">
                       {t('metrics.player')}
                     </th>
                     {visibleTeamCols
@@ -2699,7 +2703,7 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
                   {roster.map((p) => (
                     <tr
                       key={p.userId}
-                      className="hover:bg-surface-elevated transition"
+                      className="hover:bg-surface-elevated transition group"
                     >
                       {renderTeamCell(
                         MATCH_COLUMNS.find((c) => c.key === 'PLAYER')!,
@@ -2739,7 +2743,7 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
                 </tbody>
                 <tfoot className="bg-brand-primary/5 border-t-2 border-brand-primary/30">
                   <tr className="font-semibold">
-                    <td className="px-2 py-2 text-left text-text-primary">
+                    <td className="px-2 py-2 text-left text-text-primary sticky left-0 bg-surface-elevated z-10">
                       <span className="text-[10px] uppercase tracking-wide text-brand-primary">
                         {t('totals')}
                       </span>
@@ -2861,7 +2865,7 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
                       key={op.id}
                       className="hover:bg-surface-elevated transition group"
                     >
-                      <td className="px-2 py-2 font-medium text-text-primary whitespace-nowrap">
+                      <td className="px-2 py-2 font-medium text-text-primary whitespace-nowrap sticky left-0 bg-bg-base group-hover:bg-surface-elevated z-10">
                         #{op.number} {op.name ?? ''}
                       </td>
                       {visibleOpponentCols
@@ -2889,7 +2893,7 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
                 </tbody>
                <tfoot className="bg-warning/5 border-t-2 border-warning/30">
   <tr className="font-semibold">
-    <td className="px-2 py-2 text-left text-text-primary">
+    <td className="px-2 py-2 text-left text-text-primary sticky left-0 bg-surface-elevated z-10">
       <span className="text-[10px] uppercase tracking-wide text-warning">
         {t('totals')}
       </span>
