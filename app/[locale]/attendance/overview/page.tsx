@@ -414,23 +414,13 @@ export default function AttendanceOverview() {
                           {canViewPlayerProfile && item.player.username ? (
                             <Link
                               href={`/users/${item.player.username.replace('@', '')}`}
-                              className="font-medium text-text-primary hover:text-brand-primary transition flex items-center gap-2"
+                              className="font-medium text-text-primary hover:text-brand-primary transition"
                             >
                               {item.player.name} {item.player.lastName}
-                              {item.player.isGhost && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warning/20 text-warning font-bold uppercase">
-                                  {t('ghostBadge')}
-                                </span>
-                              )}
                             </Link>
                           ) : (
-                            <span className="font-medium text-text-primary flex items-center gap-2">
+                            <span className="font-medium text-text-primary">
                               {item.player.name} {item.player.lastName}
-                              {item.player.isGhost && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warning/20 text-warning font-bold uppercase">
-                                  {t('ghostBadge')}
-                                </span>
-                              )}
                             </span>
                           )}
                         </td>
