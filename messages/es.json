@@ -3444,6 +3444,18 @@
         "records": "Registros",
         "avgAttendance": "Asistencia media"
       },
+	  "filters": {
+  "from": "Desde",
+  "to": "Hasta",
+  "clear": "Limpiar",
+  "last7": "7 días",
+  "last30": "30 días",
+  "last90": "90 días",
+  "invalidRange": "La fecha «Desde» no puede ser posterior a «Hasta»",
+  "activeRange": "Del {from} al {to}",
+  "allTime": "Mostrando todo el histórico",
+  "refreshing": "Actualizando…"
+},
       "distributionTitle": "Distribución de Asistencia",
       "distribution": {
         "present": "Presentes",
