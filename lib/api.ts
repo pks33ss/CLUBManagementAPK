@@ -1,8 +1,54 @@
+// frontend-web/lib/api.ts
+
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
 })
+
+// ============================================
+// CACHÉ EN MEMORIA PARA PETICIONES GET
+// ============================================
+
+interface CacheEntry {
+  data: any
+  timestamp: number
+}
+
+const cache = new Map<string, CacheEntry>()
+const DEFAULT_TTL = 5 * 60 * 1000 // 5 minutos
+
+// Rutas que NO se deben cachear (datos en tiempo real o autenticación)
+const NO_CACHE_PATTERNS = [
+  '/auth/',
+  '/stat-sessions/', // por si hay polling en vivo
+  '/match-events',   // eventos en vivo
+  '/users/search',   // búsquedas (mejor no cachear)
+  '/lookup',         // lookup de usuarios
+]
+
+function shouldCache(url: string): boolean {
+  if (!url) return false
+  return !NO_CACHE_PATTERNS.some((p) => url.includes(p))
+}
+
+function getCacheKey(config: InternalAxiosRequestConfig): string {
+  // La clave es la URL + params serializados
+  const params = config.params ? JSON.stringify(config.params) : ''
+  return `${config.method}:${config.url}?${params}`
+}
+
+function invalidateCache(url?: string) {
+  if (!url) {
+    cache.clear()
+    return
+  }
+  // Invalida cualquier caché que contenga esta URL base
+  const baseUrl = url.split('?')[0]
+  for (const key of cache.keys()) {
+    if (key.includes(baseUrl)) cache.delete(key)
+  }
+}
 
 // ============================================
 // REQUEST INTERCEPTOR
@@ -28,10 +74,9 @@ api.interceptors.request.use(
 )
 
 // ============================================
-// RESPONSE INTERCEPTOR — REFRESH CON COLA
+// RESPONSE INTERCEPTOR — REFRESH + CACHÉ
 // ============================================
 
-// Estado de la cola de refresh
 let isRefreshing = false
 let pendingQueue: Array<{
   resolve: (token: string) => void
@@ -47,7 +92,21 @@ function processQueue(error: any, token: string | null = null) {
 }
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // 1. Guardar en caché si es un GET cacheable y la respuesta es 200
+    if (
+      response.config.method?.toLowerCase() === 'get' &&
+      response.status === 200 &&
+      shouldCache(response.config.url ?? '')
+    ) {
+      const key = getCacheKey(response.config)
+      cache.set(key, {
+        data: response.data,
+        timestamp: Date.now(),
+      })
+    }
+    return response
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean
@@ -58,7 +117,6 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    // No refrescar para rutas de auth (login fallido, refresh fallido, etc.)
     const url = originalRequest.url ?? ''
     if (
       url.includes('/auth/login') ||
@@ -69,7 +127,6 @@ api.interceptors.response.use(
       return Promise.reject(error)
     }
 
-    // Si ya se está refrescando, encolar esta petición
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
         pendingQueue.push({
@@ -100,28 +157,22 @@ api.interceptors.response.use(
       const newAccessToken: string = response.data.accessToken
       const newRefreshToken: string | undefined = response.data.refreshToken
 
-      // ✅ Guardar el nuevo access token
       localStorage.setItem('token', newAccessToken)
-
-      // ✅ CRÍTICO: Guardar el nuevo refresh token si el backend lo rota
       if (newRefreshToken) {
         localStorage.setItem('refreshToken', newRefreshToken)
       }
 
-      // Actualizar el header y resolver las peticiones encoladas
       originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
       processQueue(null, newAccessToken)
 
       return api(originalRequest)
     } catch (refreshError) {
-      // Falló el refresh → limpiar y redirigir a login
       processQueue(refreshError, null)
 
       localStorage.removeItem('token')
       localStorage.removeItem('refreshToken')
       localStorage.removeItem('user')
 
-      // Solo redirigir si no estamos ya en login
       if (
         typeof window !== 'undefined' &&
         !window.location.pathname.startsWith('/login')
@@ -136,4 +187,52 @@ api.interceptors.response.use(
   },
 )
 
+// ============================================
+// CACHÉ MANUAL Y EXPORTS
+// ============================================
+
+/**
+ * Ejecuta una petición GET con caché.
+ * Si la respuesta está en caché y no ha expirado, la devuelve sin hacer la petición.
+ * Si no, hace la petición y la guarda en caché.
+ */
+export async function cachedGet<T = any>(
+  url: string,
+  config?: InternalAxiosRequestConfig,
+): Promise<T> {
+  const key = `get:${url}?${config?.params ? JSON.stringify(config.params) : ''}`
+  const hit = cache.get(key)
+
+  if (hit && Date.now() - hit.timestamp < DEFAULT_TTL) {
+    return hit.data as T
+  }
+
+  const response = await api.get<T>(url, config)
+  cache.set(key, { data: response.data, timestamp: Date.now() })
+  return response.data
+}
+
+/**
+ * Invalida la caché.
+ * - Sin argumento: limpia toda la caché.
+ * - Con URL: limpia las entradas que contengan esa URL.
+ */
+export { invalidateCache }
+
 export default api
+
+export async function cachedFetch<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  ttl = 5 * 60 * 1000,
+): Promise<T> {
+  const cached = cache.get(key)
+  if (cached && Date.now() - cached.timestamp < ttl) {
+    console.log(`🟢 [CACHE HIT] ${key}`)
+    return cached.data as T
+  }
+  console.log(`🔴 [CACHE MISS] ${key}`)
+  const data = await fetcher()
+  cache.set(key, { data, timestamp: Date.now() })
+  return data
+}

@@ -1,5 +1,3 @@
-// frontend-web/next.config.ts
-
 import type { NextConfig } from "next";
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -12,11 +10,10 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'res.cloudinary.com',
       },
-      // Si usas otros dominios para imágenes (ej. Google, avatares externos), añádelos aquí
-      // {
-      //   protocol: 'https',
-      //   hostname: 'lh3.googleusercontent.com',
-      // },
+      {
+        protocol: 'https',
+        hostname: 'lh3.googleusercontent.com',
+      },
     ],
   },
 };

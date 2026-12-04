@@ -1,11 +1,11 @@
-// frontend-web/app/[locale]/teams/[id]/stats/page.tsx
+// archivo: frontend-web/app/[locale]/teams/[id]/stats/page.tsx
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Link } from '@/navigation'
 import { useTranslations } from 'next-intl'
-import api from '@/lib/api'
+import api, { cachedGet, invalidateCache } from '@/lib/api'
 import { matchesApi } from '@/lib/api/matches'
 import { Card, CardBody, Button } from '@/components/ui'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
@@ -43,8 +43,8 @@ interface StatSessionSummary {
   teamScore: number | null
   opponentScore: number | null
   playerCount: number
-  includeInTeamStats: boolean // 👈 NUEVO
-  closedAt: string | null // 👈 NUEVO
+  includeInTeamStats: boolean
+  closedAt: string | null
   createdAt: string
   match: {
     id: string
@@ -76,7 +76,6 @@ export default function TeamStatsPage() {
   const permissionsReady = !permissionsLoading && !permissionsError
   const clubId = activeTeam?.club?.id ?? null
 
-  // Guía Lote 9.3
   const canViewStats =
     permissionsReady && can('stats', 'view', { clubId, teamId })
   const canCreateStats =
@@ -84,7 +83,6 @@ export default function TeamStatsPage() {
   const canEditStats =
     permissionsReady && can('stats', 'edit', { clubId, teamId })
 
-  // ✅ Permitir entrar si tiene view, create o edit.
   const canAccessPage = canViewStats || canCreateStats || canEditStats
 
   const [team, setTeam] = useState<TeamLite | null>(null)
@@ -100,7 +98,6 @@ export default function TeamStatsPage() {
   )
   const [showNewSessionModal, setShowNewSessionModal] = useState(false)
 
-  // 👇 NUEVO: modo del agregado (partidos / entrenamientos)
   const [aggregateMode, setAggregateMode] = useState<'matches' | 'trainings'>(
     'matches',
   )
@@ -136,12 +133,11 @@ const [showNewCustomSessionModal, setShowNewCustomSessionModal] = useState(false
     setLoading(true)
 
     Promise.all([
-      api.get(`/teams/${teamId}`),
+      cachedGet(`/teams/${teamId}`),
       matchesApi.getTeamSeasons(teamId).catch(() => [] as string[]),
     ])
-      .then(([teamRes, seasonsRes]) => {
+      .then(([teamData, seasonsRes]) => {
         if (cancelled) return
-        const teamData: TeamLite = teamRes.data
         setTeam(teamData)
 
         const seasonList: SeasonOption[] = Array.isArray(seasonsRes)
@@ -180,18 +176,17 @@ const [showNewCustomSessionModal, setShowNewCustomSessionModal] = useState(false
         return
       }
       try {
-        // Hacemos una petición por cada equipo y juntamos los partidos
         const promises = teamIdsToFetch.map((tid) => {
           const params = new URLSearchParams()
           if (s) params.set('season', s)
           const qs = params.toString()
-          return api.get(`/matches/team/${tid}${qs ? `?${qs}` : ''}`)
+          return cachedGet(`/matches/team/${tid}${qs ? `?${qs}` : ''}`)
         })
         
         const responses = await Promise.all(promises)
         
         const allFinished: MatchOption[] = responses
-          .flatMap((res) => res.data)
+          .flatMap((res: any) => res)
           .filter((m: any) => m.status === 'FINISHED')
           .map((m: any) => ({
             id: m.id,
@@ -210,19 +205,17 @@ const [showNewCustomSessionModal, setShowNewCustomSessionModal] = useState(false
   useEffect(() => {
     if (!canViewStats) return
     if (mode === 'aggregate') {
-      // Asumimos que statsFilters.teamIds tiene los equipos seleccionados
-      // o si no, usamos [teamId] por defecto
       const activeIds = statsFilters.teamIds.length > 0 ? statsFilters.teamIds : [teamId]
       fetchMatches(season, activeIds)
     }
   }, [season, fetchMatches, mode, canViewStats, statsFilters.teamIds, teamId])
 
   const loadSessions = useCallback(async () => {
-    if (!canViewStats) return // Solo cargamos sesiones si tiene view
+    if (!canViewStats) return
     setLoadingSessions(true)
     setSessionsError(null)
     try {
-      const { data } = await api.get(`/teams/${teamId}/stat-sessions`)
+      const data = await cachedGet(`/teams/${teamId}/stat-sessions`)
       setSessions(data.sessions ?? [])
     } catch (err: any) {
       setSessionsError(
@@ -233,8 +226,6 @@ const [showNewCustomSessionModal, setShowNewCustomSessionModal] = useState(false
       setLoadingSessions(false)
     }
   }, [teamId, t, canViewStats])
-
-
 
 const loadCustomSessions = useCallback(async () => {
   if (!canViewStats) return
@@ -302,13 +293,10 @@ useEffect(() => {
   loadSessions()
 }
 
-
  const backToCustomList = () => {
   setSelectedSessionId(null)
   loadCustomSessions()
 }
-
-  // ===== Estados de la página =====
 
   if (permissionsLoading) {
     return (
@@ -394,7 +382,6 @@ const showCustomSessionDetail = mode === 'custom' && !!selectedSessionId
             </div>
            </div>
 
-          {/* Solo mostramos las pestañas si tiene permiso de ver */}
           {canViewStats && (
             <div className="flex gap-2 mt-4 border-b border-border-subtle">
               <button
@@ -440,7 +427,6 @@ const showCustomSessionDetail = mode === 'custom' && !!selectedSessionId
         </CardBody>
       </Card>
 
-      {/* Si solo tiene create/edit (sin view), mostramos un aviso y el botón para crear */}
       {!canViewStats && (canCreateStats || canEditStats) && (
         <Card>
           <CardBody className="text-center py-12">
@@ -470,7 +456,7 @@ const showCustomSessionDetail = mode === 'custom' && !!selectedSessionId
             teams={teamOptions}
             onSeasonChange={setSeason}
             onFiltersChange={setStatsFilters}
-            onAggregateModeChange={setAggregateMode} // 👈 NUEVO
+            onAggregateModeChange={setAggregateMode}
           />
           {aggregateMode === 'matches' && team.sport !== 'PADEL' && (
             <TeamOpponentPlayersCard
@@ -582,7 +568,6 @@ const showCustomSessionDetail = mode === 'custom' && !!selectedSessionId
 {canViewStats && mode === 'custom' && !selectedSessionId && (
   <Card>
     <CardBody>
-      {/* 👇 NUEVO: Cabecera con título y botones de acción */}
       <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
         <h2 className="text-lg font-semibold text-text-primary">
           {t('customSessionsTitle', { count: customSessions?.length ?? 0 })}
@@ -679,7 +664,6 @@ const showCustomSessionDetail = mode === 'custom' && !!selectedSessionId
         </div>
       )}
 
-      {/* Modal crear sesión — solo con stats:create (defensa) */}
       <Can resource="stats" action="create" clubId={clubId} teamId={teamId}>
         {showNewSessionModal && (
           <NewStatSessionModal

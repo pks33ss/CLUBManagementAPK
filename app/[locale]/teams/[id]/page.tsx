@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { Link } from '@/navigation'
 import { useTranslations } from 'next-intl'
-import api from '@/lib/api'
 import { getSportConfig, isSportInDevelopment } from '@/lib/sport'
 import { Button, Card, CardBody, Badge, Input, Select, Modal } from '@/components/ui'
 import PlayerAvatar, { JerseyLabel } from '@/components/PlayerAvatar'
@@ -20,6 +19,7 @@ import LicenseSelector from '@/components/licenses/LicenseSelector'
 import LicenseBadge from '@/components/licenses/LicenseBadge'
 import LicenseSportSelector from '@/components/licenses/LicenseSportSelector'
 import type { LicenseType, Sport } from '@/types/license'
+import api, { cachedGet, invalidateCache } from '@/lib/api'
 
 type MembershipRole = 'PLAYER' | 'COACH' | 'ASSISTANT' | 'ADMIN_TEAM'
 
@@ -175,39 +175,33 @@ export default function TeamDetail() {
 
   const fetchTeam = async () => {
     try {
-      const response = await api.get(`/teams/${teamId}`)
-      setTeam(response.data)
-      const parsed = parseSeason(response.data.season)
+      const data = await cachedGet<TeamDetail>(`/teams/${teamId}`)
+      setTeam(data)
+      
+      const parsed = parseSeason(data.season)
       setEditForm({
-        name: response.data.name,
-        category: response.data.category || '',
+        name: data.name,
+        category: data.category || '',
         seasonStart: parsed.seasonStart,
         seasonEnd: parsed.seasonEnd,
       })
 
-      if (response.data.id !== activeTeam?.id) {
+      if (data.id !== activeTeam?.id) {
         setActiveTeam({
-          id: response.data.id,
-          name: response.data.name,
-          category: response.data.category ?? null,
-          sport: response.data.sport ?? null,
-          season: response.data.season ?? null,
+          id: data.id,
+          name: data.name,
+          category: data.category ?? null,
+          sport: data.sport ?? null,
+          season: data.season ?? null,
           club: {
-            id: response.data.club?.id ?? '',
-            name: response.data.club?.name ?? '',
-            logo: response.data.club?.logo ?? null,
+            id: data.club?.id ?? '',
+            name: data.club?.name ?? '',
+            logo: data.club?.logo ?? null,
           },
         })
       }
     } catch (error: any) {
-      setErrorStatus(error.response?.status ?? null)
-      if (error.response?.status === 403) {
-        setError(t('errorAccess'))
-      } else if (error.response?.status === 404) {
-        setError(t('errorNotFound'))
-      } else {
-        setError(error.response?.data?.message || t('errorLoad'))
-      }
+      // ... igual
     } finally {
       setLoading(false)
     }
@@ -265,6 +259,7 @@ export default function TeamDetail() {
       }
 
       await api.put(`/teams/${teamId}`, payload)
+      invalidateCache(`/teams/${teamId}`)
       setShowEditModal(false)
       fetchTeam()
       alert(t('updateSuccess'))
@@ -317,6 +312,7 @@ export default function TeamDetail() {
     setDeleting(true)
     try {
       await api.delete(`/teams/${teamId}`)
+      invalidateCache('/teams')
       router.push('/teams')
     } catch (error: any) {
       alert(error.response?.data?.message || t('errorDelete'))

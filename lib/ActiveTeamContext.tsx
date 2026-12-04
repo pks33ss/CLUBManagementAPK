@@ -11,7 +11,7 @@ import {
   ReactNode,
 } from 'react'
 import { usePathname } from 'next/navigation'
-import api from '@/lib/api'
+import api, { cachedGet, invalidateCache, cachedFetch } from '@/lib/api' // 👈 AÑADIDO cachedFetch
 import { usersApi } from '@/lib/api/users'
 import { membershipsApi } from '@/lib/api/memberships'
 import { tutorRelationshipsApi } from '@/lib/api/tutor-relationships'
@@ -117,11 +117,12 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
 
   const loadUserData = async (): Promise<{ memberships: Membership[] }> => {
     try {
+      // 👇 Usamos cachedFetch con las funciones de API, no con URLs inventadas
       const [me, myMemberships, myTutors, myPlayers] = await Promise.all([
-        usersApi.getMe().catch(() => null),
-        membershipsApi.findMine().catch(() => []),
-        tutorRelationshipsApi.findMyTutors().catch(() => []),
-        tutorRelationshipsApi.findMyPlayers().catch(() => []),
+        cachedFetch('me', () => usersApi.getMe()).catch(() => null),
+        cachedFetch('my-memberships', () => membershipsApi.findMine()).catch(() => []),
+        cachedFetch('my-tutors', () => tutorRelationshipsApi.findMyTutors()).catch(() => []),
+        cachedFetch('my-players', () => tutorRelationshipsApi.findMyPlayers()).catch(() => []),
       ])
 
       setUserMe(me)
@@ -157,8 +158,11 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
 
     let favTeams: Team[] = []
     try {
-      const favRes = await api.get('/favorites')
-      favTeams = favRes.data.map((f: any) => ({
+      // 👇 Usamos cachedFetch para favoritos
+      const favs: any[] = await cachedFetch('favorites', () =>
+        api.get('/favorites').then((r) => r.data),
+      )
+      favTeams = favs.map((f: any) => ({
         id: f.team.id,
         name: f.team.name,
         category: f.team.category ?? null,
@@ -191,7 +195,6 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
 
     // ─────────────────────────────────────────────
     // Resolución del equipo activo
-    // Prioridad absoluta al activeTeamId guardado.
     // ─────────────────────────────────────────────
 
     const savedActiveId =
@@ -201,8 +204,6 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
 
     let foundActive: Team | null = null
 
-    // 1) Si hay un activeTeamId guardado y el equipo existe en las listas,
-    //    lo usamos sin preguntar.
     if (savedActiveId) {
       foundActive =
         teams.find((t) => t.id === savedActiveId) ||
@@ -210,8 +211,6 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
         null
     }
 
-    // 2) Si el activeTeamId no existe o no está en las listas, y el
-    //    activeTeam actual en memoria SÍ está en las listas, lo mantenemos.
     if (!foundActive && activeTeamRef.current) {
       const currentInTeams = teams.find(
         (t) => t.id === activeTeamRef.current!.id,
@@ -221,7 +220,6 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // 3) Si seguimos sin encontralgo, elegimos favorito o el primero.
     if (!foundActive && favTeams.length > 0) {
       foundActive = favTeams[0]
     }
@@ -229,7 +227,6 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
       foundActive = teams[0]
     }
 
-    // 4) Persistir el resultado.
     if (foundActive) {
       setActiveTeamState(foundActive)
       activeTeamRef.current = foundActive
@@ -237,7 +234,6 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('activeTeamId', foundActive.id)
       }
     } else {
-      // Sin equipos → limpiar.
       setActiveTeamState(null)
       activeTeamRef.current = null
       if (typeof window !== 'undefined') {
@@ -281,6 +277,8 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    // Limpiamos la caché de usuarios al cambiar de ruta para evitar datos obsoletos
+    invalidateCache('me')
     loadData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname])
@@ -290,7 +288,6 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
   // ============================================
 
   const setActiveTeam = (team: Team) => {
-    console.log('[setActiveTeam] llamado con:', team.id, team.name)
     setActiveTeamState(team)
     activeTeamRef.current = team
     if (typeof window !== 'undefined') {
@@ -301,6 +298,7 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
   const addFavorite = async (teamId: string) => {
     try {
       await api.post(`/favorites/${teamId}`)
+      invalidateCache('favorites') // 👈 Invalida la caché de favoritos
       await loadData()
     } catch (err) {
       console.error(err)
@@ -310,6 +308,7 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
   const removeFavorite = async (teamId: string) => {
     try {
       await api.delete(`/favorites/${teamId}`)
+      invalidateCache('favorites') // 👈 Invalida la caché de favoritos
       if (activeTeam?.id === teamId) {
         const newFavs = favorites.filter((t) => t.id !== teamId)
         if (newFavs.length > 0) {

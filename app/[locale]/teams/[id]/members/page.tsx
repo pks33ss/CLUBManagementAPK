@@ -15,6 +15,7 @@ import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
 import { Can } from '@/lib/permissions/can'
 import NoAccess from '@/components/permissions/NoAccess'
+import { cachedGet } from '@/lib/api'
 
 export default function TeamMembersPage() {
   const router = useRouter()
@@ -44,7 +45,7 @@ export default function TeamMembersPage() {
     try {
       setError('')
       setErrorStatus(null)
-      const data = await membershipsApi.findByTeam(teamId)
+      const data = await cachedGet<MembershipWithUser[]>(`/teams/${teamId}/members`)
       setMembers(data)
     } catch (err: any) {
       setErrorStatus(err.response?.status ?? null)

@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useTranslations, useFormatter, useLocale } from 'next-intl'
 import { Link } from '@/navigation'
-import api from '@/lib/api'
+import api, { cachedGet, invalidateCache } from '@/lib/api'
 import { Button, Card, CardBody, Badge } from '@/components/ui'
 import { formatMatchScore } from '@/lib/formatMatchScore'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
@@ -32,9 +32,9 @@ interface Match {
   notes: string
   teamScore: number | null
   opponentScore: number | null
-  callups?: any[] // 👈 AÑADIR
+  callups?: any[]
   _count?: {
-    callups: number // 👈 AÑADIR
+    callups: number
     playerStats: number
   }
 }
@@ -57,7 +57,6 @@ export default function TeamMatches() {
   
   const { activeTeam, loading: loadingTeams } = useActiveTeam()
   
-  // ✅ Clave: si no hay params.id (porque estamos en /matches), usamos el equipo activo.
   const teamId = (params?.id as string) || activeTeam?.id
 
   const t = useTranslations('Matches')
@@ -103,7 +102,6 @@ export default function TeamMatches() {
 
     if (!permissionsReady) return
 
-    // Si no hay teamId (ni por URL ni por activeTeam), no cargamos nada
     if (!teamId) {
       setLoading(false)
       return
@@ -121,25 +119,23 @@ export default function TeamMatches() {
   const fetchData = async () => {
     try {
       const requests: Promise<any>[] = [
-        api.get(`/teams/${teamId}`),
-        api.get(`/matches/team/${teamId}`),
+        cachedGet(`/teams/${teamId}`),
+        cachedGet(`/matches/team/${teamId}`),
       ]
       if (canViewStats) {
-        requests.push(api.get(`/matches/team/${teamId}/stats`))
+        requests.push(cachedGet(`/matches/team/${teamId}/stats`))
       }
 
       const [teamRes, matchesRes, statsRes] = await Promise.all(requests)
-      setTeam(teamRes.data)
-      setMatches(matchesRes.data)
-      setTeamStats(statsRes?.data ?? null)
+      setTeam(teamRes)
+      setMatches(matchesRes)
+      setTeamStats(statsRes ?? null)
     } catch (error: any) {
       setError(error.response?.data?.message || t('errorLoad'))
     } finally {
       setLoading(false)
     }
   }
-
-  // ... (resto de helpers getTypeText, getLocationText, etc. se mantienen igual) ...
 
   const getTypeText = (type: string): string => {
     switch (type) {
@@ -248,7 +244,6 @@ export default function TeamMatches() {
     return <div className="text-center py-12 text-danger">{permissionsError}</div>
   }
 
-  // ✅ Estado vacío si no hay equipo seleccionado
   if (!teamId) {
     return (
       <div className="text-center py-16 bg-surface rounded-xl shadow border border-border-subtle">
@@ -301,7 +296,6 @@ export default function TeamMatches() {
 
   return (
     <div>
-      {/* Solo mostramos el enlace de volver si estamos en la ruta /teams/[id]/matches */}
       {params?.id && (
         <Link
           href={`/teams/${teamId}`}
@@ -329,7 +323,6 @@ export default function TeamMatches() {
         </Can>
       </div>
 
-      {/* Estadísticas del equipo — stats:view */}
       {canViewStats && teamStats && teamStats.totalMatches > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
           <Card>
@@ -381,7 +374,6 @@ export default function TeamMatches() {
         </div>
       )}
 
-      {/* Filtros + Ordenación */}
       <Card className="mb-4">
         <CardBody className="flex flex-wrap items-center gap-3 p-4">
           <span className="text-sm font-medium text-text-secondary">
@@ -439,7 +431,6 @@ export default function TeamMatches() {
         </CardBody>
       </Card>
 
-      {/* Lista de partidos */}
       {sortedAndFiltered.length === 0 ? (
         <Card>
           <CardBody className="text-center py-12">
@@ -521,7 +512,7 @@ export default function TeamMatches() {
                     </span>
                   </div>
                 )}
- </div>
+               </div>
             )
             return canViewMatch ? (
               <Card key={match.id} hover>
@@ -538,14 +529,16 @@ export default function TeamMatches() {
         </div>
         )}
       <Can resource="match" action="create" clubId={clubId} teamId={teamId}>
-
-
         {showCreateModal && (
           <CreateMatchModal
             teamId={teamId}
             teamSport={team?.sport}
             onClose={() => setShowCreateModal(false)}
-            onSuccess={fetchData}
+            onSuccess={() => {
+              invalidateCache(`/matches/team/${teamId}`) // 👈 Invalida la lista de partidos
+              invalidateCache(`/matches/team/${teamId}/stats`) // 👈 Invalida las stats
+              fetchData()
+            }}
           />
         )}
       </Can>

@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Link } from '@/navigation'
 import { useTranslations } from 'next-intl'
-import api from '@/lib/api'
+import api, { cachedGet, invalidateCache } from '@/lib/api'
 import { getSportConfig } from '@/lib/sport'
 
 import MatchHeader from './_components/MatchHeader'
@@ -149,8 +149,8 @@ export default function MatchDetailPage() {
 
   const fetchMatch = async () => {
     try {
-      const res = await api.get(`/matches/${matchId}`)
-      setMatch(res.data)
+      const data = await cachedGet<MatchDetail>(`/matches/${matchId}`)
+      setMatch(data)
       setError(null)
     } catch (err: any) {
       if (err.response?.status === 404) setError(t('errorNotFound'))

@@ -12,6 +12,7 @@ import PlayerAvatar from '@/components/PlayerAvatar'
 import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
 import { Can } from '@/lib/permissions/can'
 import NoAccess from '@/components/permissions/NoAccess'
+import { cachedGet } from '@/lib/api'
 
 type SortField = 'name' | 'team' | 'number'
 type SortOrder = 'asc' | 'desc'
@@ -33,17 +34,19 @@ export default function PlayersPage() {
   const teamId = activeTeam?.id ?? null
 
   // ===== Permisos derivados =====
-  // Guía Lote 9.3: click en jugador SOLO con player_profile:view
   const canViewPlayers =
     permissionsReady && can('player_profile', 'view', { clubId, teamId })
-  // Datos privados (username) siguen con user_data:view
   const canViewUserData =
     permissionsReady && can('user_data', 'view', { clubId, teamId })
 
+  // ===== Estado de jugadores =====
   const [players, setPlayers] = useState<ClubPlayer[]>([])
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
   const [loadingPlayers, setLoadingPlayers] = useState(false)
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
 
+  // ===== Filtros =====
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
   const [showTeamSelector, setShowTeamSelector] = useState(false)
@@ -78,7 +81,33 @@ export default function PlayersPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // Cargar jugadores del club activo (gateado por player_profile:view)
+  // ===== Cargar jugadores (con paginación) =====
+  const fetchPlayers = async (pageNum: number) => {
+    if (!activeTeam?.club?.id || !canViewPlayers) return
+
+    setLoadingPlayers(true)
+    try {
+      const data = await cachedGet<{
+        players: ClubPlayer[]
+        total: number
+        page: number
+        limit: number
+      }>(`/clubs/${activeTeam.club.id}/players?page=${pageNum}&limit=50`)
+
+      if (pageNum === 1) {
+        setPlayers(data.players)
+      } else {
+        setPlayers((prev) => [...prev, ...data.players])
+      }
+      setHasMore(data.players.length === data.limit)
+    } catch (err: any) {
+      setErrorStatus(err?.response?.status ?? null)
+    } finally {
+      setLoadingPlayers(false)
+    }
+  }
+
+  // Cargar la primera página al entrar
   useEffect(() => {
     if (!permissionsReady) return
     if (!activeTeam?.club?.id) {
@@ -89,27 +118,12 @@ export default function PlayersPage() {
       setErrorStatus(403)
       return
     }
-
-    const cId = activeTeam.club.id
-
-    const fetchPlayers = async () => {
-      setLoadingPlayers(true)
-      try {
-        const data = await clubsApi.getPlayers(cId)
-        setPlayers(data)
-      } catch (err: any) {
-        setErrorStatus(err?.response?.status ?? null)
-        setPlayers([])
-      } finally {
-        setLoadingPlayers(false)
-      }
-    }
-
-    fetchPlayers()
+    setPage(1)
+    fetchPlayers(1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTeam?.club?.id, permissionsReady, canViewPlayers])
 
-  // Filtros
+  // ===== Filtros =====
   const filtered = players.filter((p) => {
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim().replace(/^@/, '')
@@ -125,7 +139,7 @@ export default function PlayersPage() {
     return true
   })
 
-  // Ordenación
+  // ===== Ordenación =====
   const sorted = [...filtered].sort((a, b) => {
     let cmp = 0
     switch (sortField) {
@@ -142,7 +156,7 @@ export default function PlayersPage() {
     return sortOrder === 'asc' ? cmp : -cmp
   })
 
-  // Agrupación
+  // ===== Agrupación =====
   const grouped: Record<string, ClubPlayer[]> = (() => {
     if (groupBy === 'none') return { '': sorted }
     const acc: Record<string, ClubPlayer[]> = {}
@@ -162,6 +176,7 @@ export default function PlayersPage() {
 
   const groupKeys = Object.keys(grouped).sort()
 
+  // ===== Helpers de filtros =====
   const toggleTeam = (teamId: string) => {
     setSelectedTeamIds((prev) =>
       prev.includes(teamId) ? prev.filter((id) => id !== teamId) : [...prev, teamId],
@@ -201,12 +216,10 @@ export default function PlayersPage() {
   // RENDER
   // ============================================
 
-  // 1) Permisos cargando
   if (permissionsLoading) {
     return <div className="text-center py-12 text-text-muted">Cargando permisos...</div>
   }
 
-  // 2) Error de permisos
   if (permissionsError) {
     return (
       <div className="text-center py-12">
@@ -215,7 +228,6 @@ export default function PlayersPage() {
     )
   }
 
-  // 3) Sin club activo
   if (!activeTeam?.club) {
     if (loadingTeams) {
       return <div className="text-center py-12 text-text-muted">Cargando...</div>
@@ -231,7 +243,6 @@ export default function PlayersPage() {
     )
   }
 
-  // 4) Sin permiso → NoAccess
   if (errorStatus === 403 || !canViewPlayers) {
     return <NoAccess backHref="/home" backLabel="Volver al inicio" />
   }
@@ -243,7 +254,7 @@ export default function PlayersPage() {
         <div>
           <h1 className="text-2xl font-bold text-text-primary">🏃 Jugadores del club</h1>
           <p className="text-text-secondary">
-            {activeTeam.club.name} · {filtered.length} jugadores
+            {activeTeam.club.name} · {players.length} jugadores
           </p>
         </div>
         <Can resource="member" action="view" clubId={clubId} teamId={teamId}>
@@ -367,7 +378,7 @@ export default function PlayersPage() {
       </Card>
 
       {/* Lista */}
-      {loadingPlayers ? (
+      {loadingPlayers && players.length === 0 ? (
         <div className="text-center py-12 text-text-muted">Cargando jugadores...</div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 bg-surface rounded-xl shadow border border-border-subtle">
@@ -484,6 +495,23 @@ export default function PlayersPage() {
               </div>
             </div>
           ))}
+
+          {/* Botón "Cargar más" */}
+          {hasMore && !searchQuery && selectedTeamIds.length === allTeams.length && (
+            <div className="text-center mt-6">
+              <Button
+                onClick={() => {
+                  const nextPage = page + 1
+                  setPage(nextPage)
+                  fetchPlayers(nextPage)
+                }}
+                disabled={loadingPlayers}
+                loading={loadingPlayers}
+              >
+                {loadingPlayers ? 'Cargando...' : 'Cargar más'}
+              </Button>
+            </div>
+          )}
         </>
       )}
     </div>
