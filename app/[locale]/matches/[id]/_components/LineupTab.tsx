@@ -1,5 +1,4 @@
 // frontend-web/app/[locale]/matches/[id]/_components/LineupTab.tsx
-
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
@@ -9,6 +8,7 @@ import { getSportConfig } from '@/lib/sport'
 import type { MatchDetail } from '../page'
 import { Button, Card, CardBody } from '@/components/ui'
 import PlayerAvatar, { JerseyLabel } from '@/components/PlayerAvatar'
+import MatchRotationsView, { type MatchRotations } from './MatchRotations'
 
 interface Props {
   match: MatchDetail
@@ -26,10 +26,8 @@ interface Lineup {
   }
   plannedMinutes: Record<string, number>
   notes: string
+  rotations?: MatchRotations | null
 }
-
-const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4', 'OT'] as const
-
 
 interface EligiblePlayer {
   userId: string
@@ -46,26 +44,22 @@ const hasPlayerRole = (m: any): boolean => {
   return (m?.roles ?? []).includes('PLAYER')
 }
 
-// Si el equipo tiene posiciones asignadas, las respetamos (ej: si el base juega de escolta ese día)
-// Si no, usamos las posiciones estándar por defecto que son las que traducimos.
 const DEFAULT_POSITION_KEYS = ['Base', 'Escolta', 'Alero', 'Ala-Pívot', 'Pívot']
 
 const getEligiblePlayers = (match: MatchDetail): EligiblePlayer[] => {
   const teamPlayers: EligiblePlayer[] = (match.team.memberships ?? [])
     .filter((m) => m.status === 'ACTIVE' && hasPlayerRole(m))
-.map((m) => ({
-  userId: m.user.id,
-  name: m.user.name,
-  lastName: m.user.lastName,
-  number: m.jerseyNumber,
-  position: m.position,
-  isGhost: m.user.isGhost,
-  avatar: m.user.avatar,
-  profilePhoto: (m.user as any).profilePhoto,
-}))
-
+    .map((m) => ({
+      userId: m.user.id,
+      name: m.user.name,
+      lastName: m.user.lastName,
+      number: m.jerseyNumber,
+      position: m.position,
+      isGhost: m.user.isGhost,
+      avatar: m.user.avatar,
+      profilePhoto: (m.user as any).profilePhoto,
+    }))
   if (match.callups.length === 0) return teamPlayers
-
   const eligibleIds = match.callups
     .filter((c) => {
       if (c.availableStatus === 'NO') return false
@@ -73,9 +67,16 @@ const getEligiblePlayers = (match: MatchDetail): EligiblePlayer[] => {
       return true
     })
     .map((c) => c.userId)
-
   return teamPlayers.filter((p) => eligibleIds.includes(p.userId))
 }
+
+const emptyLineup = (): Lineup => ({
+  starters: ['', '', '', '', ''],
+  quarters: { Q1: [], Q2: [], Q3: [], Q4: [], OT: [] },
+  plannedMinutes: {},
+  notes: '',
+  rotations: null,
+})
 
 export default function LineupTab({ match, onUpdate }: Props) {
   const t = useTranslations('MatchDetail.lineup')
@@ -83,7 +84,6 @@ export default function LineupTab({ match, onUpdate }: Props) {
   const eligiblePlayers = getEligiblePlayers(match)
   const sport = getSportConfig((match.team as any)?.sport)
 
-  // Usamos las claves de posición para poder traducirlas
   const POSITIONS = useMemo(() => {
     return DEFAULT_POSITION_KEYS.map((key) => ({
       key,
@@ -91,13 +91,9 @@ export default function LineupTab({ match, onUpdate }: Props) {
     }))
   }, [tPositions])
 
-  const [lineup, setLineup] = useState<Lineup>({
-    starters: ['', '', '', '', ''],
-    quarters: { Q1: [], Q2: [], Q3: [], Q4: [], OT: [] },
-    plannedMinutes: {},
-    notes: '',
-  })
+  const [lineup, setLineup] = useState<Lineup>(emptyLineup())
   const [saving, setSaving] = useState(false)
+  const [savingRotations, setSavingRotations] = useState(false)
   const [dirty, setDirty] = useState(false)
 
   useEffect(() => {
@@ -113,6 +109,7 @@ export default function LineupTab({ match, onUpdate }: Props) {
         },
         plannedMinutes: match.lineup.plannedMinutes || {},
         notes: match.lineup.notes || '',
+        rotations: (match.lineup as any).rotations ?? null,
       })
     } else {
       const autoStarters = ['', '', '', '', '']
@@ -120,16 +117,12 @@ export default function LineupTab({ match, onUpdate }: Props) {
         autoStarters[i] = p.userId
       })
       setLineup({
+        ...emptyLineup(),
         starters: autoStarters,
         quarters: {
+          ...emptyLineup().quarters,
           Q1: [...autoStarters.filter(Boolean)],
-          Q2: [],
-          Q3: [],
-          Q4: [],
-          OT: [],
         },
-        plannedMinutes: {},
-        notes: '',
       })
     }
     setDirty(false)
@@ -146,21 +139,6 @@ export default function LineupTab({ match, onUpdate }: Props) {
     setDirty(true)
   }
 
-  const toggleQuarterPlayer = (
-    quarter: (typeof QUARTERS)[number],
-    userId: string,
-  ) => {
-    const current = lineup.quarters[quarter]
-    const newList = current.includes(userId)
-      ? current.filter((id) => id !== userId)
-      : [...current, userId]
-    setLineup({
-      ...lineup,
-      quarters: { ...lineup.quarters, [quarter]: newList },
-    })
-    setDirty(true)
-  }
-
   const updateMinutes = (userId: string, minutes: number) => {
     setLineup({
       ...lineup,
@@ -169,16 +147,21 @@ export default function LineupTab({ match, onUpdate }: Props) {
     setDirty(true)
   }
 
+  const persist = async (next: Lineup) => {
+    const clean: Lineup = {
+      ...next,
+      starters: next.starters.filter(Boolean),
+    }
+    await api.put(`/matches/${match.id}/lineup`, { lineup: clean })
+    setLineup(clean)
+    setDirty(false)
+    onUpdate()
+  }
+
   const handleSave = async () => {
     setSaving(true)
     try {
-      const cleanLineup: Lineup = {
-        ...lineup,
-        starters: lineup.starters.filter(Boolean),
-      }
-      await api.put(`/matches/${match.id}/lineup`, { lineup: cleanLineup })
-      setDirty(false)
-      onUpdate()
+      await persist(lineup)
     } catch (err) {
       console.error(err)
       alert(t('saveError'))
@@ -187,17 +170,121 @@ export default function LineupTab({ match, onUpdate }: Props) {
     }
   }
 
+  const handleSaveRotations = async (r: MatchRotations) => {
+    setSavingRotations(true)
+    try {
+      await persist({ ...lineup, rotations: r })
+    } catch (err) {
+      console.error(err)
+      alert(t('saveError'))
+    } finally {
+      setSavingRotations(false)
+    }
+  }
+
   const handleReset = () => {
     if (!confirm(t('resetConfirm'))) return
-    setLineup({
-      starters: ['', '', '', '', ''],
-      quarters: { Q1: [], Q2: [], Q3: [], Q4: [], OT: [] },
-      plannedMinutes: {},
-      notes: '',
-    })
+    setLineup(emptyLineup())
     setDirty(true)
   }
 
+  // Minutos AÑADIDOS: derivados de la rotación (solo lectura, en vivo).
+  const assignedByPlayer = useMemo(() => {
+    const m = new Map<string, number>()
+    const r = lineup.rotations
+    if (r) {
+      for (const period of r.periods) {
+        for (const slots of period.positions) {
+          for (const s of slots) {
+            m.set(s.playerId, (m.get(s.playerId) ?? 0) + (s.end - s.start))
+          }
+        }
+      }
+    }
+    return m
+  }, [lineup.rotations])
+
+    // Nº de periodos según el formato de la rotación (4/4/6).
+  const periodCount = useMemo(() => {
+    const r = lineup.rotations
+    if (r?.periods?.length) return r.periods.length
+    const fallback: Record<string, number> = {
+      FIBA: 4,
+      QUARTERS_4: 4,
+      PERIODS_6: 6,
+    }
+    return fallback[r?.format ?? 'FIBA'] ?? 4
+  }, [lineup.rotations])
+
+  // Minutos añadidos por jugadora y periodo (solo lectura, en vivo).
+  const assignedByPeriod = useMemo(() => {
+    const m = new Map<string, number[]>()
+    const r = lineup.rotations
+    if (r) {
+      r.periods.forEach((period, pi) => {
+        for (const slots of period.positions) {
+          for (const s of slots) {
+            const arr = m.get(s.playerId) ?? Array(periodCount).fill(0)
+            arr[pi] = (arr[pi] ?? 0) + (s.end - s.start)
+            m.set(s.playerId, arr)
+          }
+        }
+      })
+    }
+    return m
+  }, [lineup.rotations, periodCount])
+
+  const periodTotals = useMemo(() => {
+    const totals = Array(periodCount).fill(0)
+    assignedByPeriod.forEach((arr) => {
+      arr.forEach((v, i) => {
+        totals[i] = (totals[i] ?? 0) + v
+      })
+    })
+    return totals
+  }, [assignedByPeriod, periodCount])
+
+  const periodLabel = (i: number) =>
+    lineup.rotations?.format === 'PERIODS_6' ? `P${i + 1}` : `C${i + 1}`
+
+  const minutesGridTemplate = `minmax(0,1fr) repeat(${periodCount}, 3rem) 6rem 6rem 5rem`
+  const minutesMinWidth = 208 + periodCount * 48 + 96 + 96 + 80
+
+  // Regla de participación:
+  // · 4 periodos (FIBA / 4 cuartos) → máx. 2 de los 3 primeros.
+  // · 6 periodos → máx. 3 de los 5 primeros.
+  const participationRule = useMemo(() => {
+    const window = Math.max(0, periodCount - 1)
+    const limit = periodCount >= 6 ? 3 : 2
+    return { window, limit }
+  }, [periodCount])
+
+  const ruleByPlayer = useMemo(() => {
+    const map = new Map<string, { played: number[]; violated: boolean }>()
+    assignedByPeriod.forEach((arr, pid) => {
+      const played: number[] = []
+      for (let i = 0; i < participationRule.window; i++) {
+        if ((arr[i] ?? 0) > 0) played.push(i)
+      }
+      map.set(pid, {
+        played,
+        violated: played.length > participationRule.limit,
+      })
+    })
+    return map
+  }, [assignedByPeriod, participationRule])
+
+  const playersInViolation = useMemo(
+    () => eligiblePlayers.filter((p) => ruleByPlayer.get(p.userId)?.violated),
+    [eligiblePlayers, ruleByPlayer],
+  )
+
+
+
+  const totalAssignedMinutes = Array.from(assignedByPlayer.values()).reduce(
+    (a, b) => a + b,
+    0,
+  )
   const totalPlannedMinutes = Object.values(lineup.plannedMinutes).reduce(
     (a, b) => a + (b || 0),
     0,
@@ -207,9 +294,7 @@ export default function LineupTab({ match, onUpdate }: Props) {
     return (
       <Card>
         <CardBody className="text-center">
-          <p className="text-text-muted">
-            {t('needCallups')}
-          </p>
+          <p className="text-text-muted">{t('needCallups')}</p>
         </CardBody>
       </Card>
     )
@@ -225,7 +310,7 @@ export default function LineupTab({ match, onUpdate }: Props) {
             </h2>
             <p className="text-xs text-text-muted">
               {t('playersAvailable', { n: eligiblePlayers.length })}
-              {match.callups.length > 0 && ` ${t('callupsSuffix')}`}
+              {match.callups.length > 0 && `${t('callupsSuffix')}`}
             </p>
           </div>
           <div className="flex gap-2">
@@ -238,16 +323,13 @@ export default function LineupTab({ match, onUpdate }: Props) {
               disabled={!dirty || saving}
               loading={saving}
             >
-              {saving
-                ? t('saving')
-                : dirty
-                  ? t('save')
-                  : t('saved')}
+              {saving ? t('saving') : dirty ? t('save') : t('saved')}
             </Button>
           </div>
         </CardBody>
       </Card>
 
+      {/* Quinteto inicial */}
       <Card>
         <CardBody>
           <h3 className="font-semibold text-text-primary mb-4">
@@ -258,131 +340,268 @@ export default function LineupTab({ match, onUpdate }: Props) {
               const userId = lineup.starters[i]
               const player = userId ? getPlayer(userId) : null
               return (
-                <div key={pos.key} className="border border-border-subtle rounded-lg p-3 bg-surface-elevated">
-  <p className="text-xs font-semibold text-text-muted uppercase mb-2">
-    {pos.label}
-  </p>
-  <select
-    value={userId || ''}
-    onChange={(e) => updateStarter(i, e.target.value)}
-    className="w-full text-sm bg-surface border border-border-subtle text-text-primary rounded px-2 py-1.5 focus:ring-2 focus:ring-brand-primary/50 focus:border-brand-primary transition"
-  >
-    <option value="">{t('selectPlaceholder')}</option>
-    {eligiblePlayers.map((p) => (
-      <option
-        key={p.userId}
-        value={p.userId}
-        disabled={
-          lineup.starters.includes(p.userId) &&
-          lineup.starters[i] !== p.userId
-        }
-      >
-        {p.number != null ? `#${p.number} ` : ''}
-        {p.name} {p.lastName}
-      </option>
-    ))}
-  </select>
-  {player && (
-    <div className="mt-2 flex items-center gap-2">
-      <PlayerAvatar user={player} size="sm" />
-      <JerseyLabel
-        jerseyNumber={player.number}
-        position={player.position ? (tPositions.has(player.position) ? tPositions(player.position) : player.position) : null}
-      />
-    </div>
-  )}
-</div>
+                <div
+                  key={pos.key}
+                  className="border border-border-subtle rounded-lg p-3 bg-surface-elevated"
+                >
+                  <p className="text-xs font-semibold text-text-muted uppercase mb-2">
+                    {pos.label}
+                  </p>
+                  <select
+                    value={userId || ''}
+                    onChange={(e) => updateStarter(i, e.target.value)}
+                    className="w-full text-sm bg-surface border border-border-subtle text-text-primary rounded px-2 py-1.5 focus:ring-2 focus:ring-brand-primary/50 focus:border-brand-primary transition"
+                  >
+                    <option value="">{t('selectPlaceholder')}</option>
+                    {eligiblePlayers.map((p) => (
+                      <option
+                        key={p.userId}
+                        value={p.userId}
+                        disabled={
+                          lineup.starters.includes(p.userId) &&
+                          lineup.starters[i] !== p.userId
+                        }
+                      >
+                        {p.number != null ? `#${p.number} ` : ''}
+                        {p.name} {p.lastName}
+                      </option>
+                    ))}
+                  </select>
+                  {player && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <PlayerAvatar user={player} size="sm" />
+                      <JerseyLabel
+                        jerseyNumber={player.number}
+                        position={
+                          player.position
+                            ? tPositions.has(player.position)
+                              ? tPositions(player.position)
+                              : player.position
+                            : null
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
               )
             })}
           </div>
         </CardBody>
       </Card>
 
+      {/* Rotación por puestos / cuartos */}
+      <MatchRotationsView
+        players={eligiblePlayers}
+        initial={lineup.rotations ?? null}
+        onSave={handleSaveRotations}
+        onChange={(r) => setLineup((prev) => ({ ...prev, rotations: r }))}
+        saving={savingRotations}
+      />
+
+      {/* Minutos: añadidos (rotación) vs planificados (manual) */}
       <Card>
         <CardBody>
-          <h3 className="font-semibold text-text-primary mb-4">
-            {t('rotationsTitle')}
-          </h3>
-          <p className="text-xs text-text-muted mb-4">
-            {t('rotationsHint')}
-          </p>
-          <div className="space-y-4">
-            {QUARTERS.map((q) => (
+          <div className="flex items-center justify-between flex-wrap gap-2 mb-1">
+            <h3 className="font-semibold text-text-primary">
+              {t('minutesTitle')}
+            </h3>
+            <div className="flex items-center gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-primary/10 text-brand-primary px-2 py-0.5 font-semibold">
+                {t('assignedLabel')}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-elevated border border-border-subtle text-text-secondary px-2 py-0.5 font-semibold">
+                {t('plannedLabel')}
+              </span>
+            </div>
+          </div>
+          <p className="text-xs text-text-muted mb-2">{t('minutesDualHint')}</p>
+
+          <div className="flex items-center gap-2 flex-wrap mb-4">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-1 text-[11px] font-medium text-text-secondary">
+              📋{' '}
+              {t('participationRule', {
+                limit: participationRule.limit,
+                window: participationRule.window,
+              })}
+            </span>
+            {playersInViolation.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-danger/40 bg-danger/10 px-2.5 py-1 text-[11px] font-bold text-danger">
+                ⚠ {t('participationViolations', { n: playersInViolation.length })}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success/10 px-2.5 py-1 text-[11px] font-bold text-success">
+                ✓ {t('participationOk')}
+              </span>
+            )}
+            {playersInViolation.length > 0 && (
+              <div className="w-full rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-[11px] font-medium text-danger">
+                {playersInViolation
+                  .map(
+                    (p) =>
+                      `${p.number != null ? `#${p.number} ` : ''}${p.name} ${p.lastName}`,
+                  )
+                  .join(' · ')}
+              </div>
+            )}
+          </div>
+
+          <div className="overflow-x-auto scrollbar-menu">
+            <div style={{ minWidth: minutesMinWidth }}>
+              {/* Cabecera */}
               <div
-                key={q}
-                className="border border-border-subtle rounded-lg p-3"
+                className="grid gap-2 items-center px-2 pb-2 border-b border-border-subtle text-[10px] uppercase tracking-wide text-text-muted font-semibold"
+                style={{ gridTemplateColumns: minutesGridTemplate }}
               >
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="font-bold text-sm text-text-primary">
-                    {q}
+                <span>{t('columnsPlayer')}</span>
+                {Array.from({ length: periodCount }, (_, i) => (
+                  <span
+                    key={i}
+                    className="text-center text-brand-primary/80"
+                    title={t('periodColumnHint', { n: i + 1 })}
+                  >
+                    {periodLabel(i)}
                   </span>
-                  <span className="text-xs text-text-muted">
-                    {t('playersOnCourt', { n: lineup.quarters[q].length })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {eligiblePlayers.map((p) => {
-                    const isOn = lineup.quarters[q].includes(p.userId)
-                    return (
-                      <button
-  key={p.userId}
-  onClick={() => toggleQuarterPlayer(q, p.userId)}
-  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
-    isOn
-      ? 'bg-brand-primary text-bg-base'
-      : 'bg-surface-elevated text-text-secondary hover:bg-border-subtle'
-  }`}
->
-  <PlayerAvatar user={p} size="xs" />
-  <span>{p.name}</span>
-</button>
-                    )
-                  })}
-                </div>
+                ))}
+                <span className="text-center">{t('assignedLabel')}</span>
+                <span className="text-center">{t('plannedLabel')}</span>
+                <span className="text-center">{t('deltaLabel')}</span>
               </div>
-            ))}
-          </div>
-        </CardBody>
-      </Card>
 
-      <Card>
-        <CardBody>
-          <h3 className="font-semibold text-text-primary mb-4">
-            {t('minutesTitle')}
-          </h3>
-          <p className="text-xs text-text-muted mb-4">
-            {t('totalPlannedLabel')}{' '}
-            <strong className="text-text-primary">
-              {totalPlannedMinutes}
-            </strong>{' '}
-            {t('minutesShort')}
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {eligiblePlayers.map((p) => (
+              {eligiblePlayers.map((p) => {
+                const assigned = assignedByPlayer.get(p.userId) ?? 0
+                const perPeriod =
+                  assignedByPeriod.get(p.userId) ?? Array(periodCount).fill(0)
+                const planned = lineup.plannedMinutes[p.userId] || 0
+                const delta = assigned - planned
+                const rule = ruleByPlayer.get(p.userId)
+                const violated = !!rule?.violated
+                return (
+                  <div
+                    key={p.userId}
+                    className="grid gap-2 items-center px-2 py-2 border-b border-border-subtle/60 hover:bg-surface-elevated transition"
+                    style={{ gridTemplateColumns: minutesGridTemplate }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <PlayerAvatar user={p} size="sm" />
+                      <span className="text-xs text-text-primary truncate">
+                        {p.number != null ? `#${p.number} ` : ''}
+                        {p.name} {p.lastName}
+                      </span>
+                      {violated && (
+                        <span
+                          className="shrink-0 text-[11px] font-bold text-danger"
+                          title={t('participationViolationPlayer', {
+                            n: rule?.played.length ?? 0,
+                            limit: participationRule.limit,
+                            window: participationRule.window,
+                          })}
+                        >
+                          ⚠
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Minutos por periodo: solo lectura, de la rotación */}
+                    {Array.from({ length: periodCount }, (_, i) => {
+                      const v = perPeriod[i] ?? 0
+                      const inWindow = i < participationRule.window
+                      const illegal = violated && inWindow && v > 0
+                      return (
+                        <div
+                          key={i}
+                          className={`text-center text-xs font-semibold tabular-nums rounded-md py-1.5 transition ${
+                            illegal
+                              ? 'text-danger bg-danger/15 ring-1 ring-inset ring-danger/50'
+                              : v > 0
+                                ? 'text-brand-primary bg-brand-primary/5'
+                                : 'text-text-muted bg-surface-elevated'
+                          }`}
+                          title={
+                            illegal
+                              ? t('participationViolationCell', {
+                                  n: i + 1,
+                                  limit: participationRule.limit,
+                                  window: participationRule.window,
+                                })
+                              : t('periodColumnHint', { n: i + 1 })
+                          }
+                        >
+                          {v}'
+                        </div>
+                      )
+                    })}
+
+                    {/* Añadidos: total de la rotación */}
+                    <div
+                      className="text-center text-sm font-bold text-brand-primary bg-brand-primary/10 rounded-md py-1.5 tabular-nums"
+                      title={t('assignedHint')}
+                    >
+                      {assigned}'
+                    </div>
+
+                    {/* Planificados: manual del entrenador */}
+                    <input
+                      type="number"
+                      min="0"
+                      max="60"
+                      value={lineup.plannedMinutes[p.userId] || 0}
+                      onChange={(e) =>
+                        updateMinutes(p.userId, Number(e.target.value))
+                      }
+                      title={t('plannedHint')}
+                      className="w-full text-sm bg-surface border border-border-subtle text-text-primary rounded-md px-1 py-1.5 text-center tabular-nums focus:ring-2 focus:ring-brand-primary/50 focus:border-brand-primary transition"
+                    />
+
+                    {/* Diferencia informativa (no vincula los dos campos) */}
+                    <div
+                      className={`text-center text-xs font-semibold tabular-nums rounded-md py-1.5 ${
+                        delta === 0
+                          ? 'text-success bg-success/10'
+                          : delta > 0
+                            ? 'text-warning bg-warning/10'
+                            : 'text-info bg-info/10'
+                      }`}
+                      title={t('deltaHint')}
+                    >
+                      {delta > 0 ? `+${delta}` : delta}'
+                    </div>
+                  </div>
+                )
+              })}
+
+              {/* Totales */}
               <div
-  key={p.userId}
-  className="flex items-center gap-2 border border-border-subtle rounded-lg p-2 bg-surface-elevated"
->
-  <PlayerAvatar user={p} size="sm" />
-  <span className="text-xs flex-1 truncate text-text-primary">
-    {p.name}
-  </span>
-                <input
-                  type="number"
-                  min="0"
-                  max="40"
-                  value={lineup.plannedMinutes[p.userId] || 0}
-                  onChange={(e) =>
-                    updateMinutes(p.userId, Number(e.target.value))
-                  }
-                  className="w-14 text-xs bg-surface border border-border-subtle text-text-primary rounded px-1 py-0.5 text-center focus:ring-2 focus:ring-brand-primary/50 focus:border-brand-primary transition"
-                />
+                className="grid gap-2 items-center px-2 pt-3 font-semibold"
+                style={{ gridTemplateColumns: minutesGridTemplate }}
+              >
+                <span className="text-[10px] uppercase tracking-wide text-text-muted">
+                  {t('totals')}
+                </span>
+                {Array.from({ length: periodCount }, (_, i) => (
+                  <span
+                    key={i}
+                    className="text-center text-xs font-bold text-brand-primary/80 tabular-nums"
+                  >
+                    {periodTotals[i] ?? 0}'
+                  </span>
+                ))}
+                <span className="text-center text-sm font-bold text-brand-primary tabular-nums">
+                  {totalAssignedMinutes}'
+                </span>
+                <span className="text-center text-sm font-bold text-text-primary tabular-nums">
+                  {totalPlannedMinutes}'
+                </span>
+                <span className="text-center text-xs text-text-muted tabular-nums">
+                  {totalAssignedMinutes - totalPlannedMinutes > 0 ? '+' : ''}
+                  {totalAssignedMinutes - totalPlannedMinutes}'
+                </span>
               </div>
-            ))}
+            </div>
           </div>
         </CardBody>
       </Card>
 
+      {/* Notas */}
       <Card>
         <CardBody>
           <h3 className="font-semibold text-text-primary mb-4">
