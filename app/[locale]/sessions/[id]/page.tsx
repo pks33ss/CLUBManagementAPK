@@ -152,7 +152,7 @@ export default function SessionDetail() {
   const [showTacticalBoard, setShowTacticalBoard] = useState(false)
   const [boardImage, setBoardImage] = useState<string | null>(null)
 
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null)
+const [uploadedImages, setUploadedImages] = useState<string[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [exerciseLinks, setExerciseLinks] = useState<{ url: string; title: string }[]>([])
@@ -165,7 +165,7 @@ export default function SessionDetail() {
   const [editingLinks, setEditingLinks] = useState<{ id?: string; url: string; title: string; isNew?: boolean }[]>([])
   const [editingNewLink, setEditingNewLink] = useState({ url: '', title: '' })
   const [editingBoardImage, setEditingBoardImage] = useState<string | null>(null)
-  const [editingUploadedImage, setEditingUploadedImage] = useState<string | null>(null)
+  const [editingUploadedImages, setEditingUploadedImages] = useState<string[]>([])
   const [editingShowTacticalBoard, setEditingShowTacticalBoard] = useState(false)
   const editingFileInputRef = useRef<HTMLInputElement>(null)
 
@@ -284,27 +284,38 @@ export default function SessionDetail() {
   // FUNCIONES DE EJERCICIOS
   // ============================================
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const files = e.target.files
+  if (!files || files.length === 0) return
 
+  const accepted: File[] = []
+  for (const file of Array.from(files)) {
     if (!file.type.startsWith('image/')) {
       alert(tExForm('fileNotImage'))
-      return
+      continue
     }
-
     if (file.size > 5 * 1024 * 1024) {
       alert(tExForm('fileTooBig'))
-      return
+      continue
     }
-
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string
-      setUploadedImage(base64)
-    }
-    reader.readAsDataURL(file)
+    accepted.push(file)
   }
+
+  const urls = await Promise.all(
+    accepted.map(
+      (file) =>
+        new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = (ev) => resolve(ev.target?.result as string)
+          reader.onerror = () => reject(new Error('read'))
+          reader.readAsDataURL(file)
+        }),
+    ),
+  )
+
+  if (urls.length > 0) setUploadedImages((prev) => [...prev, ...urls])
+  if (fileInputRef.current) fileInputRef.current.value = ''
+}
 
   const addLinkToExercise = () => {
     if (!newLink.url) {
@@ -359,16 +370,16 @@ export default function SessionDetail() {
         }
       }
 
-      if (uploadedImage) {
-        try {
-          await api.post(`/sessions/exercises/${exerciseId}/upload-image`, {
-            image: uploadedImage,
-            title: tExForm('uploadedImage'),
-          })
-        } catch (uploadError) {
-          console.error('Error subiendo imagen:', uploadError)
-        }
-      }
+   for (let i = 0; i < uploadedImages.length; i++) {
+     try {
+       await api.post(`/sessions/exercises/${exerciseId}/upload-image`, {
+         image: uploadedImages[i],
+         title: `${tExForm('uploadedImage')}${uploadedImages.length > 1 ? ` ${i + 1}` : ''}`,
+       })
+     } catch (uploadError) {
+       console.error(`Error subiendo imagen ${i + 1}:`, uploadError)
+     }
+   }
 
       if (exerciseLinks.length > 0) {
         for (const link of exerciseLinks) {
@@ -392,7 +403,7 @@ export default function SessionDetail() {
         difficulty: '',
       })
       setBoardImage(null)
-      setUploadedImage(null)
+      setUploadedImages([])
       setExerciseLinks([])
       setNewLink({ url: '', title: '' })
       fetchSession()
@@ -489,7 +500,7 @@ export default function SessionDetail() {
     setEditingBoardImage(firstImage?.url || null)
 
     setEditingNewLink({ url: '', title: '' })
-    setEditingUploadedImage(null)
+       setEditingUploadedImages([])
     setShowEditExerciseModal(true)
   }
 
@@ -532,29 +543,38 @@ export default function SessionDetail() {
     setEditingLinks(editingLinks.filter((_, i) => i !== index))
   }
 
-  const handleEditFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+const handleEditFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const files = e.target.files
+  if (!files || files.length === 0) return
 
+  const accepted: File[] = []
+  for (const file of Array.from(files)) {
     if (!file.type.startsWith('image/')) {
       alert(tExForm('fileNotImage'))
-      return
+      continue
     }
-
     if (file.size > 5 * 1024 * 1024) {
       alert(tExForm('fileTooBig'))
-      return
+      continue
     }
-
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const base64 = event.target?.result as string
-      setEditingUploadedImage(base64)
-    }
-    reader.readAsDataURL(file)
-
-    if (editingFileInputRef.current) editingFileInputRef.current.value = ''
+    accepted.push(file)
   }
+
+  const urls = await Promise.all(
+    accepted.map(
+      (file) =>
+        new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = (ev) => resolve(ev.target?.result as string)
+          reader.onerror = () => reject(new Error('read'))
+          reader.readAsDataURL(file)
+        }),
+    ),
+  )
+
+  if (urls.length > 0) setEditingUploadedImages((prev) => [...prev, ...urls])
+  if (editingFileInputRef.current) editingFileInputRef.current.value = ''
+}
 
   const removeExistingImage = async (image: ExerciseMedia) => {
     if (!confirm(tExForm('removeImageConfirm'))) return
@@ -600,16 +620,16 @@ export default function SessionDetail() {
         }
       }
 
-      if (editingUploadedImage) {
-        try {
-          await api.post(`/sessions/exercises/${editingExercise.id}/upload-image`, {
-            image: editingUploadedImage,
-            title: tExForm('uploadedImage'),
-          })
-        } catch (uploadError) {
-          console.error('Error subiendo imagen:', uploadError)
-        }
-      }
+   for (let i = 0; i < editingUploadedImages.length; i++) {
+     try {
+       await api.post(`/sessions/exercises/${editingExercise.id}/upload-image`, {
+         image: editingUploadedImages[i],
+         title: `${tExForm('uploadedImage')}${editingUploadedImages.length > 1 ? ` ${i + 1}` : ''}`,
+       })
+     } catch (uploadError) {
+       console.error(`Error subiendo imagen ${i + 1}:`, uploadError)
+     }
+   }
 
       const newLinks = editingLinks.filter((l) => l.isNew)
       for (const link of newLinks) {
@@ -623,22 +643,14 @@ export default function SessionDetail() {
         }
       }
 
-      const hasNewImage = !!(isNewBoardImage || editingUploadedImage)
-      if (hasNewImage && editingExistingImages.length > 0) {
-        for (const img of editingExistingImages) {
-          try {
-            await api.delete(`/sessions/media/${img.id}`)
-          } catch (err) {
-            console.error(`Error borrando imagen antigua ${img.id}:`, err)
-          }
-        }
-      }
+         const hasNewImage = !!(isNewBoardImage || editingUploadedImages.length > 0)
+
 
       setShowEditExerciseModal(false)
       setEditingExercise(null)
       setEditingLinks([])
       setEditingBoardImage(null)
-      setEditingUploadedImage(null)
+         setEditingUploadedImages([])
       setEditingExistingImages([])
       fetchSession()
       alert(tEx('updateSuccess'))
@@ -667,7 +679,7 @@ export default function SessionDetail() {
 
       const libImage = exercise.media.find((m) => m.type === 'IMAGE')
       setBoardImage(libImage?.url || null)
-      setUploadedImage(null)
+         setUploadedImages([])
     } else {
       setEditingExercise({
         ...editingExercise,
@@ -689,7 +701,7 @@ export default function SessionDetail() {
 
       const libImage = exercise.media.find((m) => m.type === 'IMAGE')
       setEditingBoardImage(libImage?.url || null)
-      setEditingUploadedImage(null)
+         setEditingUploadedImages([])
     }
   }
 
@@ -1344,9 +1356,9 @@ export default function SessionDetail() {
               </div>
             </div>
 
-            {editingExistingImages.length > 0 &&
-              !editingBoardImage?.startsWith('data:') &&
-              !editingUploadedImage && (
+{editingExistingImages.length > 0 &&
+  !editingBoardImage?.startsWith('data:') &&
+  editingUploadedImages.length === 0 && (
                 <div className="border-t border-border-subtle pt-4">
                   <label className="block text-sm font-medium text-text-secondary mb-2">
                     {tExForm('existingImages', { count: editingExistingImages.length })}
@@ -1410,41 +1422,55 @@ export default function SessionDetail() {
               </Button>
 
               <div>
-                <input
-                  ref={editingFileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleEditFileUpload}
-                  className="hidden"
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => editingFileInputRef.current?.click()}
-                  className="w-full"
-                >
-                  {editingUploadedImage ? tExForm('changeImage') : tExForm('uploadImage')}
-                </Button>
+             <input
+               ref={editingFileInputRef}
+               type="file"
+               accept="image/*"
+               multiple
+               onChange={handleEditFileUpload}
+               className="hidden"
+             />
+             <Button
+               type="button"
+               variant="secondary"
+               onClick={() => editingFileInputRef.current?.click()}
+               className="w-full"
+             >
+               {editingUploadedImages.length > 0
+                 ? tExForm('addMoreImages')
+                 : tExForm('uploadImage')}
+             </Button>
 
-                {editingUploadedImage && (
-                  <div className="mt-3">
-                    <p className="text-xs text-text-muted mb-2">{tExForm('newImage')}</p>
-                    <div className="relative">
-                      <img
-                        src={editingUploadedImage}
-                        alt={tExForm('newImage')}
-                        className="w-full rounded-lg border border-border-subtle"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setEditingUploadedImage(null)}
-                        className="absolute top-2 right-2 bg-danger hover:bg-danger/80 text-white rounded-full w-8 h-8 flex items-center justify-center"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-                )}
+             {editingUploadedImages.length > 0 && (
+               <div className="mt-3">
+                 <p className="text-xs text-text-muted mb-2">
+                   {tExForm('uploadedImages', { count: editingUploadedImages.length })}
+                 </p>
+                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                   {editingUploadedImages.map((img, idx) => (
+                     <div key={idx} className="relative">
+                       <img
+                         src={img}
+                         alt={`${tExForm('uploadedImage')} ${idx + 1}`}
+                         className="w-full h-32 object-cover rounded-lg border border-border-subtle"
+                       />
+                       <button
+                         type="button"
+                         onClick={() =>
+                           setEditingUploadedImages((prev) =>
+                             prev.filter((_, i) => i !== idx),
+                           )
+                         }
+                         className="absolute top-1.5 right-1.5 bg-danger hover:bg-danger/80 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm"
+                         title={tExForm('remove')}
+                       >
+                         ✕
+                       </button>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+             )}
               </div>
             </div>
 
@@ -1580,41 +1606,55 @@ export default function SessionDetail() {
             )}
 
             <div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full"
-              >
-                {uploadedImage ? tExForm('changeImage') : tExForm('uploadImage')}
-              </Button>
+           <input
+             ref={fileInputRef}
+             type="file"
+             accept="image/*"
+             multiple
+             onChange={handleFileUpload}
+             className="hidden"
+           />
+             <Button
+               type="button"
+               variant="secondary"
+               onClick={() => fileInputRef.current?.click()}
+               className="w-full"
+             >
+               {uploadedImages.length > 0
+                 ? tExForm('addMoreImages')
+                 : tExForm('uploadImage')}
+             </Button>
 
-              {uploadedImage && (
-                <div className="mt-3">
-                  <p className="text-xs text-text-muted mb-2">{tExForm('preview')}</p>
-                  <div className="relative">
-                    <img
-                      src={uploadedImage}
-                      alt={tExForm('uploadedImage')}
-                      className="w-full rounded-lg border border-border-subtle"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setUploadedImage(null)}
-                      className="absolute top-2 right-2 bg-danger hover:bg-danger/80 text-white rounded-full w-8 h-8 flex items-center justify-center"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              )}
+           {uploadedImages.length > 0 && (
+             <div className="mt-3">
+               <p className="text-xs text-text-muted mb-2">
+                 {tExForm('uploadedImages', { count: uploadedImages.length })}
+               </p>
+               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                 {uploadedImages.map((img, idx) => (
+                   <div key={idx} className="relative">
+                     <img
+                       src={img}
+                       alt={`${tExForm('uploadedImage')} ${idx + 1}`}
+                       className="w-full h-32 object-cover rounded-lg border border-border-subtle"
+                     />
+                     <button
+                       type="button"
+                       onClick={() =>
+                         setUploadedImages((prev) =>
+                           prev.filter((_, i) => i !== idx),
+                         )
+                       }
+                       className="absolute top-1.5 right-1.5 bg-danger hover:bg-danger/80 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm"
+                       title={tExForm('remove')}
+                     >
+                       ✕
+                     </button>
+                   </div>
+                 ))}
+               </div>
+             </div>
+           )}
             </div>
 
             <div className="border-t border-border-subtle pt-4">

@@ -331,7 +331,7 @@ export default function PlayerPicker({
 }: Props) {
   const ourPlayers = data.players.map((p) => ({
     id: p.userId,
-    name: `${p.user.name} ${p.user.lastName.split(' ')[0]}`,
+    name: `${p.user.lastName.split(' ')[0]}, ${p.user.name}`,
     subline: `${p.points} pts · ${p.rebounds} reb · ${p.assists} ast`,
     onCourt: p.onCourt,
     time: fmtTime(p.secondsPlayed),

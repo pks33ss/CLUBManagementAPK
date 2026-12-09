@@ -86,7 +86,7 @@ const [pendingFiles, setPendingFiles] = useState<
   const [pendingBoardItems, setPendingBoardItems] = useState<any[] | null>(
     initialBoard?.tacticalData ?? null,
   )
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null)
+  const [uploadedImages, setUploadedImages] = useState<string[]>([])
   const [showBoard, setShowBoard] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -104,32 +104,43 @@ const [pendingFiles, setPendingFiles] = useState<
   const [saving, setSaving] = useState(false)
 
   const hasNewImage =
-    (boardImage && boardImage.startsWith('data:')) || !!uploadedImage
+  (boardImage && boardImage.startsWith('data:')) || uploadedImages.length > 0
 
   const { userBackground, updateBackground } = useTacticalBackground()
   const { activeTeam } = useActiveTeam()
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const files = e.target.files
+  if (!files || files.length === 0) return
 
+  const accepted: File[] = []
+  for (const file of Array.from(files)) {
     if (!file.type.startsWith('image/')) {
       alert(t('form.fileNotImage'))
-      return
+      continue
     }
     if (file.size > 5 * 1024 * 1024) {
       alert(t('form.fileTooBig'))
-      return
+      continue
     }
-
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      setUploadedImage(ev.target?.result as string)
-    }
-    reader.readAsDataURL(file)
-
-    if (fileInputRef.current) fileInputRef.current.value = ''
+    accepted.push(file)
   }
+
+  const urls = await Promise.all(
+    accepted.map(
+      (file) =>
+        new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = (ev) => resolve(ev.target?.result as string)
+          reader.onerror = () => reject(new Error('read'))
+          reader.readAsDataURL(file)
+        }),
+    ),
+  )
+
+  if (urls.length > 0) setUploadedImages((prev) => [...prev, ...urls])
+  if (fileInputRef.current) fileInputRef.current.value = ''
+}
 
   const handleAddLink = () => {
     if (!newLink.url) {
@@ -235,13 +246,17 @@ alert(t('form.errorDeleteImage'))
         }
       }
 
-      if (uploadedImage) {
-        try {
-          await uploadLibraryImage(id, uploadedImage, t('form.uploadedImageTitle'))
-        } catch (err) {
-          console.error('Error subiendo imagen:', err)
-        }
-      }
+   for (let i = 0; i < uploadedImages.length; i++) {
+     try {
+       await uploadLibraryImage(
+         id,
+         uploadedImages[i],
+         `${t('form.uploadedImageTitle')}${uploadedImages.length > 1 ? ` ${i + 1}` : ''}`,
+       )
+     } catch (err) {
+       console.error(`Error subiendo imagen ${i + 1}:`, err)
+     }
+   }
 
       for (const link of links) {
         if (link.isNew) {
@@ -265,15 +280,7 @@ alert(t('form.errorDeleteImage'))
      }
    }
 
-      if (mode === 'edit' && hasNewImage && existingImages.length > 0) {
-        for (const img of existingImages) {
-          try {
-            await deleteLibraryMedia(img.id)
-          } catch (err) {
-            console.error(`Error borrando imagen antigua ${img.id}:`, err)
-          }
-        }
-      }
+
 
       onDone()
     } catch (e: any) {
@@ -431,13 +438,14 @@ alert(t('form.errorDeleteImage'))
         )}
 
         <div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
+<input
+  ref={fileInputRef}
+  type="file"
+  accept="image/*"
+  multiple
+  onChange={handleFileUpload}
+  className="hidden"
+/>
        <div className="flex flex-wrap gap-2">
          <Button
            type="button"
@@ -445,9 +453,11 @@ alert(t('form.errorDeleteImage'))
            onClick={() => fileInputRef.current?.click()}
            className="flex-1"
          >
-           📸{' '}
-           {uploadedImage ? t('form.changeImage') : t('form.uploadImage')}
-         </Button>
+            📸{' '}
+            {uploadedImages.length > 0
+              ? t('form.addMoreImages')
+              : t('form.uploadImage')}
+          </Button>
          <UploadFileButton
            onFile={(p) => setPendingFiles((prev) => [...prev, p])}
          />
@@ -484,28 +494,32 @@ alert(t('form.errorDeleteImage'))
          </div>
        )}
 
-          {uploadedImage && (
-            <div className="mt-3">
-              <p className="text-xs text-text-muted mb-2">
-                {t('form.uploadedImage')}
-              </p>
-              <div className="relative">
-                <img
-                  src={uploadedImage}
-                  alt={t('form.uploadedImageAlt')}
-                  className="w-full rounded-lg border border-border-subtle"
-                />
-                <button
-                  type="button"
-                  onClick={() => setUploadedImage(null)}
-                  className="absolute top-2 right-2 bg-danger hover:bg-danger/80 text-white rounded-full w-8 h-8 flex items-center justify-center"
-                  title={t('form.remove')}
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-          )}
+{uploadedImages.length > 0 && (
+  <div className="mt-3">
+    <p className="text-xs text-text-muted mb-2">
+      {t('form.uploadedImages', { count: uploadedImages.length })}
+    </p>
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      {uploadedImages.map((img, idx) => (
+        <div key={idx} className="relative">
+          <img
+            src={img}
+            alt={`${t('form.uploadedImageAlt')} ${idx + 1}`}
+            className="w-full h-32 object-cover rounded-lg border border-border-subtle"
+          />
+          <button
+            type="button"
+            onClick={() => setUploadedImages((prev) => prev.filter((_, i) => i !== idx))}
+            className="absolute top-1 right-1 bg-danger hover:bg-danger/80 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
+            title={t('form.remove')}
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
         </div>
       </div>
 

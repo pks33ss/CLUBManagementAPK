@@ -1,15 +1,22 @@
 // frontend-web/app/stat-sessions/[id]/live/_components/LiveScoreboard.tsx
-
 'use client'
 
 import { useEffect, useState } from 'react'
 import { Button, Card, CardBody } from '@/components/ui'
 import type { LiveStatsResponse } from '../page'
 
+export interface ScoreboardSide {
+  name: string
+  score: number
+  isOurs: boolean
+}
+
 interface Props {
   data: LiveStatsResponse
   onUpdateClock: (patch: any) => void
   disabled?: boolean
+  home?: ScoreboardSide
+  away?: ScoreboardSide
 }
 
 function fmtClock(seconds: number): string {
@@ -28,22 +35,67 @@ function parseClock(input: string): number | null {
   return m * 60 + s
 }
 
+function SideBlock({
+  side,
+  venue,
+  align,
+}: {
+  side: ScoreboardSide
+  venue: string
+  align: 'right' | 'left'
+}) {
+  const isRight = align === 'right'
+  return (
+    <div className={isRight ? 'text-right min-w-0' : 'text-left min-w-0'}>
+      <div
+        className={`flex items-center gap-1.5 mb-0.5 ${
+          isRight ? 'justify-end' : 'justify-start'
+        }`}
+      >
+        {side.isOurs && (
+          <span className="w-1.5 h-1.5 rounded-full bg-brand-primary shrink-0" />
+        )}
+        <span className="text-[9px] uppercase tracking-wider text-text-muted font-semibold">
+          {venue}
+        </span>
+      </div>
+      <p
+        className={`text-sm sm:text-base font-bold truncate ${
+          side.isOurs ? 'text-brand-primary' : 'text-text-primary'
+        }`}
+        title={side.name}
+      >
+        {side.name}
+      </p>
+      <p className="text-4xl sm:text-5xl font-bold text-text-primary tabular-nums leading-tight">
+        {side.score}
+      </p>
+    </div>
+  )
+}
+
 export default function LiveScoreboard({
   data,
   onUpdateClock,
   disabled,
+  home,
+  away,
 }: Props) {
   const { clock, score } = data
+
+  const homeSide: ScoreboardSide =
+    home ?? { name: 'Nuestro equipo', score: score.team, isOurs: true }
+  const awaySide: ScoreboardSide =
+    away ?? { name: 'Rival', score: score.opponent, isOurs: false }
+
   const periodLabel =
     clock.currentPeriod <= clock.periodCount
       ? `Cuarto ${clock.currentPeriod}`
       : `Prórroga ${clock.currentPeriod - clock.periodCount}`
 
-  // Estado local para el input de edición de tiempo
   const [clockInput, setClockInput] = useState(fmtClock(clock.seconds))
   const [editing, setEditing] = useState(false)
 
-  // Sincronizar con el server solo si no estamos editando
   useEffect(() => {
     if (!editing) setClockInput(fmtClock(clock.seconds))
   }, [clock.seconds, editing])
@@ -62,14 +114,7 @@ export default function LiveScoreboard({
     <Card>
       <CardBody>
         <div className="grid grid-cols-3 items-center gap-3">
-          <div className="text-right">
-            <p className="text-[10px] uppercase text-text-muted font-semibold">
-              Nosotros
-            </p>
-            <p className="text-4xl sm:text-5xl font-bold text-text-primary">
-              {score.team}
-            </p>
-          </div>
+          <SideBlock side={homeSide} venue="Local" align="right" />
 
           <div className="text-center">
             {editing ? (
@@ -99,14 +144,10 @@ export default function LiveScoreboard({
                 onClick={() => !disabled && !clock.running && setEditing(true)}
                 disabled={disabled || clock.running}
                 title={
-                  clock.running
-                    ? 'Para el reloj para editar'
-                    : 'Editar tiempo'
+                  clock.running ? 'Para el reloj para editar' : 'Editar tiempo'
                 }
                 className={`text-2xl sm:text-3xl font-mono font-bold ${
-                  clock.running
-                    ? 'text-success'
-                    : 'text-text-primary'
+                  clock.running ? 'text-success' : 'text-text-primary'
                 } ${
                   disabled || clock.running
                     ? 'cursor-not-allowed'
@@ -121,9 +162,7 @@ export default function LiveScoreboard({
               <Button
                 size="sm"
                 variant={clock.running ? 'secondary' : 'primary'}
-                onClick={() =>
-                  onUpdateClock({ clockRunning: !clock.running })
-                }
+                onClick={() => onUpdateClock({ clockRunning: !clock.running })}
                 disabled={disabled}
               >
                 {clock.running ? '⏸' : '▶'}
@@ -136,9 +175,7 @@ export default function LiveScoreboard({
                     currentPeriod: Math.max(1, clock.currentPeriod - 1),
                   })
                 }
-                disabled={
-                  disabled || clock.currentPeriod <= 1 || clock.running
-                }
+                disabled={disabled || clock.currentPeriod <= 1 || clock.running}
                 title={
                   clock.running
                     ? 'Para el reloj para cambiar de cuarto'
@@ -165,14 +202,7 @@ export default function LiveScoreboard({
             </div>
           </div>
 
-          <div className="text-left">
-            <p className="text-[10px] uppercase text-text-muted font-semibold">
-              Rival
-            </p>
-            <p className="text-4xl sm:text-5xl font-bold text-text-primary">
-              {score.opponent}
-            </p>
-          </div>
+          <SideBlock side={awaySide} venue="Visitante" align="left" />
         </div>
       </CardBody>
     </Card>

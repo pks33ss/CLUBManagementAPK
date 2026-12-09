@@ -1,5 +1,4 @@
 // frontend-web/app/[locale]/teams/[id]/stats/_components/NewStatSessionModal.tsx
-
 'use client'
 
 import { useState } from 'react'
@@ -13,7 +12,22 @@ interface Props {
   onCreated: (sessionId: string) => void
 }
 
-const SESSION_TYPE_VALUES = ['COMPETITION', 'FRIENDLY', 'TRAINING', 'OTHER'] as const
+const SESSION_TYPE_VALUES = [
+  'COMPETITION',
+  'FRIENDLY',
+  'TRAINING',
+  'OTHER',
+] as const
+
+type SessionType = (typeof SESSION_TYPE_VALUES)[number]
+type Venue = 'HOME' | 'AWAY'
+
+const TYPE_META: Record<SessionType, { icon: string; tint: string }> = {
+  COMPETITION: { icon: '🏆', tint: 'border-warning/40 bg-warning/5' },
+  FRIENDLY: { icon: '🤝', tint: 'border-info/40 bg-info/5' },
+  TRAINING: { icon: '🏋️', tint: 'border-brand-primary/40 bg-brand-primary/5' },
+  OTHER: { icon: '📋', tint: 'border-border-subtle bg-surface-elevated' },
+}
 
 export default function NewStatSessionModal({
   teamId,
@@ -21,17 +35,28 @@ export default function NewStatSessionModal({
   onCreated,
 }: Props) {
   const t = useTranslations('Stats')
+  const tx = (key: string, fallback: string) =>
+    t.has(key) ? t(key) : fallback
+
   const [form, setForm] = useState({
     label: '',
     statDate: new Date().toISOString().slice(0, 10),
-    type: 'COMPETITION',
+    type: 'COMPETITION' as SessionType,
     opponent: '',
+    location: 'HOME' as Venue,
   })
   const [creating, setCreating] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
+  const isMatchType = form.type !== 'TRAINING'
+  const rivalName = form.opponent.trim() || 'RIVAL'
   const canSubmit =
     form.label.trim() !== '' && form.statDate !== '' && !creating
+
+  const typeLabel = (v: SessionType) => {
+    const key = `sessionTypes.${v.toLowerCase()}`
+    return t.has(key) ? t(key) : v
+  }
 
   const handleSubmit = async () => {
     if (!canSubmit) return
@@ -44,11 +69,9 @@ export default function NewStatSessionModal({
         statDate: form.statDate,
       }
       if (form.opponent.trim()) payload.opponent = form.opponent.trim()
+      if (isMatchType) payload.location = form.location
 
-      const { data } = await api.post(
-        `/teams/${teamId}/stat-sessions`,
-        payload,
-      )
+      const { data } = await api.post(`/teams/${teamId}/stat-sessions`, payload)
       onCreated(data.id)
     } catch (err: any) {
       setErrorMsg(err.response?.data?.message || t('sessionCreateError'))
@@ -56,6 +79,9 @@ export default function NewStatSessionModal({
       setCreating(false)
     }
   }
+
+  const homeName = form.location === 'HOME' ? null : rivalName
+  const awayName = form.location === 'HOME' ? rivalName : null
 
   return (
     <Modal
@@ -82,26 +108,46 @@ export default function NewStatSessionModal({
             onChange={(e) => setForm({ ...form, statDate: e.target.value })}
             required
           />
-          <Select
-            label={t('sessionModalType')}
-            value={form.type}
-            onChange={(e) => setForm({ ...form, type: e.target.value })}
-          >
-            {SESSION_TYPE_VALUES.map((v) => (
-              <option key={v} value={v}>
-                {t(`sessionTypes.${v.toLowerCase()}`)}
-              </option>
-            ))}
-          </Select>
+<Select
+  label={t('sessionModalType')}
+  value={form.type}
+  onChange={(e) => setForm({ ...form, type: e.target.value as SessionType })}
+>
+  {SESSION_TYPE_VALUES.map((v) => (
+    <option key={v} value={v}>
+      {typeLabel(v)}
+    </option>
+  ))}
+</Select>
         </div>
 
-        <Input
-          label={t('sessionModalOpponent')}
-          type="text"
-          value={form.opponent}
-          onChange={(e) => setForm({ ...form, opponent: e.target.value })}
-          placeholder={t('sessionModalOpponentPlaceholder')}
-        />
+{isMatchType ? (
+  <div className={`rounded-xl border p-3 space-y-3 transition ${TYPE_META[form.type].tint}`}>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <Select
+        label={tx('sessionModalLocation', 'Localización')}
+        value={form.location}
+        onChange={(e) => setForm({ ...form, location: e.target.value as Venue })}
+      >
+        <option value="HOME">🏠 {tx('sessionLocationHome', 'En casa')}</option>
+        <option value="AWAY">✈️ {tx('sessionLocationAway', 'Fuera')}</option>
+      </Select>
+      <Input
+        label={t('sessionModalOpponent')}
+        type="text"
+        value={form.opponent}
+        onChange={(e) => setForm({ ...form, opponent: e.target.value })}
+        placeholder={t('sessionModalOpponentPlaceholder')}
+      />
+    </div>
+  </div>
+) : (
+  <div className="rounded-xl border border-brand-primary/30 bg-brand-primary/5 px-3 py-2.5">
+    <p className="text-xs text-text-secondary">
+      🏋️ {tx('sessionTrainingNoVenue', 'Los entrenamientos no tienen localía ni rival.')}
+    </p>
+  </div>
+)}
 
         {errorMsg && <p className="text-sm text-danger">{errorMsg}</p>}
 

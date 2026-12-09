@@ -190,9 +190,9 @@ function renderLiveCell(col: BasketballColumnDef, row: LiveRow) {
         key={col.key}
         className="px-2 py-1 text-text-primary whitespace-nowrap"
       >
-        {isOurs
-          ? `${(p as any).user.name} ${(p as any).user.lastName}`
-          : `#${(p as any).number} ${(p as any).name ?? ''}`}
+{isOurs
+? `${(p as any).user.lastName ?? ''} ${(p as any).user.name ?? ''}`.trim()
+: `#${(p as any).number} ${(p as any).name ?? ''}`}
       </td>
     )
   }
@@ -397,6 +397,13 @@ export default function LiveSessionPage() {
   const [showColumnSettingsOurs, setShowColumnSettingsOurs] = useState(false)
 const [showColumnSettingsRival, setShowColumnSettingsRival] = useState(false)
 
+// Nombres reales + localía para el marcador (casa vs visitante)
+const [venueMeta, setVenueMeta] = useState<{
+  teamName: string | null
+  opponentName: string | null
+  location: string | null
+}>({ teamName: null, opponentName: null, location: 'HOME' })
+
   // Añadir jugadora propia
   const [showAddPlayer, setShowAddPlayer] = useState(false)
   const [candidates, setCandidates] = useState<Candidate[]>([])
@@ -550,6 +557,59 @@ const visibleLiveRivalCols = useMemo(
   [rivalPrefs],
 )
 
+const sessionTeamId = data?.session.teamId ?? null
+const sessionMatchId = data?.session.matchId ?? null
+
+useEffect(() => {
+  if (!sessionTeamId) return
+  let cancelled = false
+  const pick = (r: PromiseSettledResult<any>) =>
+    r.status === 'fulfilled' ? ((r.value as any)?.data ?? null) : null
+  const load = async () => {
+    const [teamRes, matchRes, sessRes] = await Promise.allSettled([
+      api.get(`/teams/${sessionTeamId}`),
+      sessionMatchId
+        ? api.get(`/matches/${sessionMatchId}`)
+        : Promise.resolve(null),
+      api.get(`/stat-sessions/${sessionId}`),
+    ])
+    if (cancelled) return
+    const team = pick(teamRes)
+    const match = pick(matchRes)
+    const sess = pick(sessRes)
+    setVenueMeta({
+      teamName:
+        match?.team?.name ?? team?.name ?? sess?.team?.name ?? null,
+      opponentName:
+        match?.opponent ??
+        sess?.opponentTeamName ??
+        sess?.opponent ??
+        null,
+      location:
+        match?.location ?? sess?.location ?? sess?.match?.location ?? 'HOME',
+    })
+  }
+  void load()
+  return () => {
+    cancelled = true
+  }
+}, [sessionTeamId, sessionMatchId, sessionId])
+
+const sides = useMemo(() => {
+  const ours = {
+    name: venueMeta.teamName ?? 'Nuestro equipo',
+    score: data?.score.team ?? 0,
+    isOurs: true,
+  }
+  const theirs = {
+    name: venueMeta.opponentName ?? 'RIVAL',
+    score: data?.score.opponent ?? 0,
+    isOurs: false,
+  }
+  return venueMeta.location === 'AWAY'
+    ? { home: theirs, away: ours }
+    : { home: ours, away: theirs }
+}, [venueMeta, data?.score.team, data?.score.opponent])
 
 
 
@@ -901,11 +961,13 @@ const visibleLiveRivalCols = useMemo(
           </div>
         </div>
 
-        <LiveScoreboard
-          data={data}
-          onUpdateClock={updateClock}
-          disabled={isClosed}
-        />
+    <LiveScoreboard
+      data={data}
+      onUpdateClock={updateClock}
+      disabled={isClosed}
+      home={sides.home}
+      away={sides.away}
+    />
 
         {showStatsPanel && (
           <Card className="mt-3">
@@ -1195,9 +1257,9 @@ const visibleLiveRivalCols = useMemo(
                         #{c.number}
                       </span>
                     )}
-                    <span className="text-sm text-text-primary">
-                      {c.name} {c.lastName}
-                    </span>
+                 <span className="text-sm text-text-primary">
+                   {c.lastName} {c.name}
+                 </span>
                   </div>
                   <span className="text-xs text-text-muted block">
                     {c.team.name}

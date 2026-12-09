@@ -52,7 +52,7 @@ export default function EditLibraryExercisePage() {
       })
       .catch((e) => {
         if (!cancelled)
-          setError(e?.response?.data?.message || t('edit.errorLoad'))
+          setError(e?.response?.data?.message || t('editPage.errorLoad'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -66,7 +66,7 @@ export default function EditLibraryExercisePage() {
   if (permissionsLoading || loading) {
     return (
       <div className="text-center py-12 text-text-muted">
-        {t('edit.loading')}
+        {t('editPage.loading')}
       </div>
     )
   }
@@ -81,10 +81,10 @@ export default function EditLibraryExercisePage() {
     return (
       <div className="text-center py-12">
         <div className="text-6xl mb-4">🔒</div>
-        <p className="text-text-secondary mb-2">{t('edit.denied')}</p>
-        <p className="text-text-muted text-sm mb-6">{t('edit.deniedHint')}</p>
+        <p className="text-text-secondary mb-2">{t('editPage.denied')}</p>
+        <p className="text-text-muted text-sm mb-6">{t('editPage.deniedHint')}</p>
         <Link href="/library" className="text-brand-primary hover:underline">
-          {t('edit.backToLibrary')}
+          {t('editPage.backToLibrary')}
         </Link>
       </div>
     )
@@ -93,7 +93,7 @@ export default function EditLibraryExercisePage() {
   if (error || !exercise) {
     return (
       <div className="text-center py-12">
-        <p className="text-danger mb-4">{error || t('edit.errorLoad')}</p>
+        <p className="text-danger mb-4">{error || t('editPage.errorLoad')}</p>
         <Button
           onClick={() => {
             setLoading(true)
@@ -101,12 +101,12 @@ export default function EditLibraryExercisePage() {
               .get(`/library-exercises/${id}`)
               .then((res) => setExercise(res.data))
               .catch((e) =>
-                setError(e?.response?.data?.message || t('edit.errorLoad')),
+                setError(e?.response?.data?.message || t('editPage.errorLoad')),
               )
               .finally(() => setLoading(false))
           }}
         >
-          {t('edit.retry')}
+          {t('editPage.retry')}
         </Button>
       </div>
     )
@@ -118,12 +118,12 @@ export default function EditLibraryExercisePage() {
         href="/library"
         className="text-brand-primary hover:underline inline-block mb-6"
       >
-        {t('edit.backToLibrary')}
+        {t('editPage.backToLibrary')}
       </Link>
       <Card>
         <CardBody>
           <h1 className="text-2xl font-bold text-text-primary mb-6">
-            ✏️ {t('edit.title')}
+            ✏️ {t('editPage.title')}
           </h1>
           <LibraryExerciseForm
             mode="edit"
