@@ -172,6 +172,8 @@ const [uploadedImages, setUploadedImages] = useState<string[]>([])
   const [editingExistingImages, setEditingExistingImages] = useState<ExerciseMedia[]>([])
 
   const [showLibraryPicker, setShowLibraryPicker] = useState(false)
+  // Controla qué ejercicios tienen sus medios (imágenes/links) visibles
+const [expandedExercises, setExpandedExercises] = useState<Record<string, boolean>>({})
   const [libraryPickerTarget, setLibraryPickerTarget] = useState<'new' | 'edit'>('new')
   const { userBackground, updateBackground } = useTacticalBackground()
 
@@ -662,48 +664,49 @@ const handleEditFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     }
   }
 
-  const handleLibraryPick = (exercise: LibraryExercise) => {
-    if (libraryPickerTarget === 'new') {
-      setNewExercise({
-        name: exercise.name,
-        description: exercise.description || '',
-        category: exercise.category || '',
-        duration: exercise.duration || 10,
-        difficulty: exercise.difficulty || '',
-      })
+const handleLibraryPick = (exercise: LibraryExercise) => {
+  // Separar imágenes de pizarra táctica vs imágenes generales
+  const libImages = exercise.media.filter((m) => m.type === 'IMAGE')
+  const boardMedia = libImages.find(
+    (m) => m.title?.toLowerCase().includes('board') || m.title?.toLowerCase().includes('pizarra')
+  )
+  const generalImages = libImages.filter((m) => m !== boardMedia)
 
-      const libLinks = exercise.media
-        .filter((m) => m.type === 'LINK')
-        .map((m) => ({ url: m.url, title: m.title || m.url }))
-      setExerciseLinks(libLinks)
-
-      const libImage = exercise.media.find((m) => m.type === 'IMAGE')
-      setBoardImage(libImage?.url || null)
-         setUploadedImages([])
-    } else {
-      setEditingExercise({
-        ...editingExercise,
-        name: exercise.name,
-        description: exercise.description || '',
-        category: exercise.category || '',
-        duration: exercise.duration || 10,
-        difficulty: exercise.difficulty || '',
-      })
-
-      const libLinks = exercise.media
-        .filter((m) => m.type === 'LINK')
-        .map((m) => ({
-          url: m.url,
-          title: m.title || m.url,
-          isNew: true,
-        }))
-      setEditingLinks(libLinks)
-
-      const libImage = exercise.media.find((m) => m.type === 'IMAGE')
-      setEditingBoardImage(libImage?.url || null)
-         setEditingUploadedImages([])
-    }
+  if (libraryPickerTarget === 'new') {
+    setNewExercise({
+      name: exercise.name,
+      description: exercise.description || '',
+      category: exercise.category || '',
+      duration: exercise.duration || 10,
+      difficulty: exercise.difficulty || '',
+    })
+    const libLinks = exercise.media
+      .filter((m) => m.type === 'LINK')
+      .map((m) => ({ url: m.url, title: m.title || m.url }))
+    setExerciseLinks(libLinks)
+    setBoardImage(boardMedia?.url || null)
+    setUploadedImages(generalImages.map((img) => img.url))
+  } else {
+    setEditingExercise({
+      ...editingExercise,
+      name: exercise.name,
+      description: exercise.description || '',
+      category: exercise.category || '',
+      duration: exercise.duration || 10,
+      difficulty: exercise.difficulty || '',
+    })
+    const libLinks = exercise.media
+      .filter((m) => m.type === 'LINK')
+      .map((m) => ({
+        url: m.url,
+        title: m.title || m.url,
+        isNew: true,
+      }))
+    setEditingLinks(libLinks)
+    setEditingBoardImage(boardMedia?.url || null)
+    setEditingUploadedImages(generalImages.map((img) => img.url))
   }
+}
 
   // ============================================
   // FUNCIONES DE ASISTENCIA
@@ -736,6 +739,14 @@ const handleEditFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
   // ============================================
   // FUNCIONES DE UTILIDAD
   // ============================================
+// Cuenta imágenes y links de un ejercicio para mostrar en el botón colapsable
+const countMedia = (exercise: { media?: { type: string }[] }) => {
+  const media = exercise.media ?? []
+  const images = media.filter((m) => m.type === 'IMAGE').length
+  const links = media.filter((m) => m.type === 'LINK').length
+  return { images, links }
+}
+
 
   const getCategoryVariant = (category: string): 'info' | 'success' | 'warning' | 'danger' | 'neutral' => {
     switch (category) {
@@ -990,44 +1001,79 @@ const handleEditFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
                     </div>
                   </div>
 
-                  {exercise.media && exercise.media.length > 0 && (
-                    <div className="mt-3 space-y-3 border-t border-border-subtle pt-3">
-                      {exercise.media.map((media) => (
-                        <div key={media.id}>
-                          {media.type === 'IMAGE' && (
-                            <div className="bg-surface rounded-lg p-2 border border-border-subtle">
-                              <img
-                                src={media.url}
-                                alt={media.title || tExForm('uploadedImage')}
-                                className="w-full max-w-2xl rounded-lg"
-                              />
-                              {media.title && (
-                                <p className="text-xs text-text-muted mt-1">{media.title}</p>
-                              )}
-                            </div>
-                          )}
-                          {media.type === 'LINK' && (
-                            <a
-                              href={media.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="bg-surface rounded-lg p-3 border border-border-subtle hover:border-brand-primary/50 transition flex items-center gap-3"
-                            >
-                              <span className="text-brand-primary text-xl">🔗</span>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-text-primary truncate">
-                                  {media.title || media.url}
-                                </p>
-                                <p className="text-xs text-text-muted truncate">
-                                  {media.url}
-                                </p>
-                              </div>
-                            </a>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+{exercise.media && exercise.media.length > 0 && (
+  <div className="mt-3 border-t border-border-subtle pt-3">
+    <button
+      type="button"
+      onClick={() =>
+        setExpandedExercises((prev) => ({
+          ...prev,
+          [exercise.id]: !prev[exercise.id],
+        }))
+      }
+      className="w-full flex items-center gap-2 text-xs text-text-muted hover:text-brand-primary transition group"
+    >
+      <span
+        className={`inline-flex transition-transform duration-200 ${
+          expandedExercises[exercise.id] ? 'rotate-180' : ''
+        }`}
+      >
+        ▼
+      </span>
+      <span className="font-medium">
+        {(() => {
+          const { images, links } = countMedia(exercise)
+          const parts: string[] = []
+          if (images > 0) parts.push(`📸 ${images} ${images === 1 ? 'imagen' : 'imágenes'}`)
+          if (links > 0) parts.push(`🔗 ${links} ${links === 1 ? 'enlace' : 'enlaces'}`)
+          return parts.join(' · ')
+        })()}
+      </span>
+      <span className="text-[10px] text-text-muted group-hover:text-brand-primary">
+        {expandedExercises[exercise.id] ? 'Ocultar' : 'Mostrar'}
+      </span>
+    </button>
+
+    {expandedExercises[exercise.id] && (
+      <div className="mt-3 space-y-3">
+        {exercise.media.map((media) => (
+          <div key={media.id}>
+            {media.type === 'IMAGE' && (
+              <div className="bg-surface rounded-lg p-2 border border-border-subtle">
+                <img
+                  src={media.url}
+                  alt={media.title || tExForm('uploadedImage')}
+                  className="w-full max-w-2xl rounded-lg"
+                />
+                {media.title && (
+                  <p className="text-xs text-text-muted mt-1">{media.title}</p>
+                )}
+              </div>
+            )}
+            {media.type === 'LINK' && (
+              <a
+                href={media.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-surface rounded-lg p-3 border border-border-subtle hover:border-brand-primary/50 transition flex items-center gap-3"
+              >
+                <span className="text-brand-primary text-xl">🔗</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-text-primary truncate">
+                    {media.title || media.url}
+                  </p>
+                  <p className="text-xs text-text-muted truncate">
+                    {media.url}
+                  </p>
+                </div>
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+)}
                 </div>
               ))}
             </div>
