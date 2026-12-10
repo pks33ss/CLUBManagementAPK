@@ -1,8 +1,9 @@
+// frontend-web/lib/usePermissions.ts
 'use client'
 
 import { useEffect, useState } from 'react'
-import {
-  permissionsApi,
+import { cachedGet } from '@/lib/api'
+import type {
   TeamPermissions,
   MembershipRole,
 } from '@/lib/api/permissions'
@@ -39,8 +40,8 @@ export function usePermissions(
     setLoading(true)
     setError(null)
 
-    permissionsApi
-      .getForTeam(teamId)
+    // 👇 Usamos cachedGet para que se cachee
+    cachedGet<TeamPermissions>(`/teams/${teamId}/permissions/me`)
       .then((data) => {
         if (!cancelled) setPerms(data)
       })

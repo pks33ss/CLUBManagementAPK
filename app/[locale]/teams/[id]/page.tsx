@@ -1,7 +1,7 @@
 // archivo: frontend-web/app/[locale]/teams/[id]/page.tsx
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { Link } from '@/navigation'
 import { useTranslations } from 'next-intl'
@@ -11,7 +11,7 @@ import PlayerAvatar, { JerseyLabel } from '@/components/PlayerAvatar'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
 import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
 import { Can } from '@/lib/permissions/can'
-import NoAccess from '@/components/permissions/NoAccess'
+
 import RequestJoinModal from './_components/RequestJoinModal'
 import AddSelfRoleModal from './_components/AddSelfRoleModal'
 // ✅ NUEVO
@@ -20,6 +20,8 @@ import LicenseBadge from '@/components/licenses/LicenseBadge'
 import LicenseSportSelector from '@/components/licenses/LicenseSportSelector'
 import type { LicenseType, Sport } from '@/types/license'
 import api, { cachedGet, invalidateCache } from '@/lib/api'
+import TeamAccessGate from '@/components/permissions/TeamAccessGate'
+
 
 type MembershipRole = 'PLAYER' | 'COACH' | 'ASSISTANT' | 'ADMIN_TEAM'
 
@@ -99,26 +101,16 @@ export default function TeamDetail() {
   const tLicenses = useTranslations('Licenses')
 
   const { setActiveTeam, activeTeam } = useActiveTeam()
-  const {
-    can,
-    loading: permissionsLoading,
-    error: permissionsError,
-  } = usePermissionsContext()
+  const { can } = usePermissionsContext()
 
-  const clubId = activeTeam?.club?.id ?? null
   const teamIdForPerms = teamId
-
-  const permissionsReady = !permissionsLoading && !permissionsError
-  const canViewTeam = permissionsReady && can('team', 'view', { clubId, teamId: teamIdForPerms })
-
-  // Guía Lote 9.1: click en jugador SOLO con player_profile:view (sin OR con user_data)
-  const canViewPlayerProfile =
-    permissionsReady && can('player_profile', 'view', { clubId, teamId: teamIdForPerms })
+  // El clubId real viene del equipo cargado (authoritativo). activeTeam solo es un
+  // fallback para el primer render; nunca se usa para DECIDIR el acceso.
 
   const [team, setTeam] = useState<TeamDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [errorStatus, setErrorStatus] = useState<number | null>(null)
+ 
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   // ✅ NUEVO — necesitamos el role para saber si el viewer es SUPER_ADMIN
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null)
@@ -138,6 +130,18 @@ export default function TeamDetail() {
   const [showJoinModal, setShowJoinModal] = useState(false)
   const [showAddRoleModal, setShowAddRoleModal] = useState(false)
 
+    const clubId = useMemo(
+    () => team?.club?.id ?? activeTeam?.club?.id ?? null,
+    [team, activeTeam],
+  )
+
+  const canViewPlayerProfile = useMemo(
+    () => !!clubId && can('player_profile', 'view', { clubId, teamId: teamIdForPerms }),
+    [clubId, can, teamIdForPerms],
+  )
+
+ 
+
   // Cargar el equipo solo cuando sepamos que el usuario tiene team:view
   useEffect(() => {
     const userStr = localStorage.getItem('user')
@@ -155,23 +159,13 @@ export default function TeamDetail() {
       return
     }
 
-    if (permissionsLoading) return
-    if (permissionsError) {
-      setError(permissionsError)
-      setLoading(false)
-      return
-    }
-
-    if (!canViewTeam) {
-      setError('No tienes acceso a este equipo.')
-      setErrorStatus(403)
-      setLoading(false)
-      return
-    }
-
+    // El acceso lo autoriza el backend en GET /teams/:id (canViewTeam → matriz).
+    // No recomendar el permiso en el cliente: en un refresco duro activeTeam aún
+    // es null y clubId sería null → falso 403. El TeamAccessGate decide con la
+    // respuesta real del endpoint.
     fetchTeam()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teamId, permissionsLoading, permissionsError, canViewTeam])
+  }, [teamId])
 
   const fetchTeam = async () => {
     try {
@@ -201,7 +195,14 @@ export default function TeamDetail() {
         })
       }
     } catch (error: any) {
-      // ... igual
+      const status = error?.response?.status
+      if (status === 403 || status === 404) {
+        // El TeamAccessGate pintará el candil (en el locale activo, con reintento).
+        // No fijamos errorStatus aquí para no disparar el <NoAccess> propio.
+        setTeam(null)
+      } else {
+        setError(error?.response?.data?.message || t('errorLoad'))
+      }
     } finally {
       setLoading(false)
     }
@@ -322,87 +323,65 @@ export default function TeamDetail() {
     }
   }
 
-  // 1) Permisos cargando
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-12 text-text-muted">
-        {tCommon('loading')}
-      </div>
-    )
-  }
+  const sport = team ? getSportConfig(team.sport) : null
+  const sportInDevelopment = team ? isSportInDevelopment(team.sport) : false
 
-  // 2) Error cargando permisos
-  if (permissionsError) {
-    return (
-      <div className="text-center py-12">
-        <div className="text-6xl mb-4">⚠️</div>
-        <h2 className="text-xl font-bold text-text-primary mb-2">
-          {tCommon('error')}
-        </h2>
-        <p className="text-text-secondary max-w-md mx-auto mb-6">
-          {permissionsError}
-        </p>
-      </div>
-    )
-  }
+  const players = team
+    ? team.memberships.filter((m) => (m.roles ?? [m.role]).includes('PLAYER'))
+    : []
 
-  // 3) Sin permiso para ver el equipo → NoAccess
-  if (errorStatus === 403) {
-    return <NoAccess backHref="/teams" backLabel={t('backToTeams')} />
-  }
+  const staffMembers = team
+    ? team.memberships.filter((m) => {
+        const roles = m.roles ?? []
+        return roles.some((r) => r !== 'PLAYER')
+      })
+    : []
 
-  // 4) Cargando el equipo
-  if (loading) {
-    return <div className="text-center py-12 text-text-muted">{t('loadingTeam')}</div>
-  }
-
-  // 5) Error real o equipo no encontrado
-  if (error || !team) {
-    return (
-      <div className="text-center py-12">
-        <div className="text-6xl mb-4">❌</div>
-        <h2 className="text-xl font-bold text-text-primary mb-2">
-          {tCommon('error')}
-        </h2>
-        <p className="text-text-secondary max-w-md mx-auto mb-6">
-          {error || t('teamNotFound')}
-        </p>
-        <Button href="/teams">{t('backToTeams')}</Button>
-      </div>
-    )
-  }
-
-  const sport = getSportConfig(team.sport)
-  const sportInDevelopment = isSportInDevelopment(team.sport)
-
-  const players = team.memberships.filter((m) =>
-    (m.roles ?? [m.role]).includes('PLAYER'),
-  )
-
-  const staffMembers = team.memberships.filter((m) => {
-    const roles = m.roles ?? []
-    return roles.some((r) => r !== 'PLAYER')
-  })
-
-  const myMembership = team.myMembership ?? null
+  const myMembership = team?.myMembership ?? null
   const myRoles = myMembership?.roles ?? []
   const isActiveMember = myMembership?.status === 'ACTIVE'
   const isPending = myMembership?.status === 'PENDING'
   const hasAllRoles =
     isActiveMember && ALL_ROLES.every((r) => myRoles.includes(r))
 
-  // ✅ NUEVO
+  // ✅ SUPER_ADMIN
   const isSuperAdmin = currentUserRole === 'SUPER_ADMIN'
 
   return (
-    <div>
-      <Link href="/teams" className="text-brand-primary hover:underline inline-block mb-6">
-        {t('backToTeams')}
-      </Link>
+    <TeamAccessGate teamId={teamId}>
+      {() => {
+        if (loading) {
+          return (
+            <div className="text-center py-12 text-text-muted">
+              {t('loadingTeam')}
+            </div>
+          )
+        }
 
-      <Card className="mb-6">
-        <CardBody>
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        if (!team) {
+          return (
+            <div className="text-center py-12">
+              <div className="text-6xl mb-4">❌</div>
+              <h2 className="text-xl font-bold text-text-primary mb-2">
+                {tCommon('error')}
+              </h2>
+              <p className="text-text-secondary max-w-md mx-auto mb-6">
+                {error || t('teamNotFound')}
+              </p>
+              <Button href="/teams">{t('backToTeams')}</Button>
+            </div>
+          )
+        }
+
+        return (
+          <div>
+            <Link href="/teams" className="text-brand-primary hover:underline inline-block mb-6">
+              {t('backToTeams')}
+             </Link>
+
+               <Card className="mb-6">
+              <CardBody>
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
               <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="text-3xl font-bold text-text-primary">
@@ -502,13 +481,13 @@ export default function TeamDetail() {
                 </Button>
               </Can>
             </div>
-          </div>
-        </CardBody>
-      </Card>
+                </div>
+              </CardBody>
+             </Card>
 
-      <Card>
-        <CardBody>
-          <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
+                  <Card>
+                 <CardBody>
+                <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
             <h2 className="text-xl font-semibold text-text-primary">
               👥 {t('players')} ({players.length})
             </h2>
@@ -522,54 +501,54 @@ export default function TeamDetail() {
                 {t('addPlayer', { player: t('player') })}
               </Button>
             </Can>
-          </div>
+                </div>
 
-          {players.length === 0 ? (
-            <div className="text-center py-8">
-              <div className="text-4xl mb-4">🏃</div>
-              <p className="text-text-secondary">
-                {t('noPlayers', { players: t('players').toLowerCase(), team: sport.teamName.toLowerCase() })}
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {players.map((m) => (
-                <div
-                  key={m.id}
+                {players.length === 0 ? (
+                  <div className="text-center py-8">
+                    <div className="text-4xl mb-4">🏃</div>
+                    <p className="text-text-secondary">
+                      {t('noPlayers', { players: t('players').toLowerCase(), team: sport.teamName.toLowerCase() })}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {players.map((m) => (
+                      <div
+                        key={m.id}
                   className="bg-surface-elevated hover:bg-brand-primary/5 rounded-lg p-4 transition border border-border-subtle hover:border-brand-primary/50 flex items-start justify-between gap-3"
                 >
-{canViewPlayerProfile ? (
-  <Link
-    href={m.user.username ? `/users/${m.user.username.replace('@', '')}` : '#'}
-    className="flex items-center gap-3 flex-1 min-w-0"
-  >
-    <PlayerAvatar user={m.user} size="md" />
-    <div className="min-w-0 flex-1">
-      <p className="font-medium text-text-primary truncate">
-        {m.user.name} {m.user.lastName}
-      </p>
-      <JerseyLabel
-        jerseyNumber={m.jerseyNumber}
-        position={m.position}
-        className="mt-0.5"
-      />
-    </div>
-  </Link>
-) : (
-  <div className="flex items-center gap-3 flex-1 min-w-0">
-    <PlayerAvatar user={m.user} size="md" />
-    <div className="min-w-0 flex-1">
-      <p className="font-medium text-text-primary truncate">
-        {m.user.name} {m.user.lastName}
-      </p>
-      <JerseyLabel
-        jerseyNumber={m.jerseyNumber}
-        position={m.position}
-        className="mt-0.5"
-      />
-    </div>
-  </div>
-)}
+              {canViewPlayerProfile ? (
+                <Link
+                href={m.user.username ? `/users/${m.user.username.replace('@', '')}` : '#'}
+              className="flex items-center gap-3 flex-1 min-w-0"
+                >
+              <PlayerAvatar user={m.user} size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-text-primary truncate">
+                  {m.user.name} {m.user.lastName}
+                </p>
+                <JerseyLabel
+                  jerseyNumber={m.jerseyNumber}
+                  position={m.position}
+                  className="mt-0.5"
+                />
+                    </div>
+                      </Link>
+                      ) : (
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <PlayerAvatar user={m.user} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-text-primary truncate">
+                        {m.user.name} {m.user.lastName}
+                      </p>
+                      <JerseyLabel
+                        jerseyNumber={m.jerseyNumber}
+                        position={m.position}
+                        className="mt-0.5"
+                          />
+                        </div>
+                        </div>
+                      )}
 
                   <Can
                     resource="stats"
@@ -589,13 +568,13 @@ export default function TeamDetail() {
                 </div>
               ))}
             </div>
-          )}
-        </CardBody>
-      </Card>
+                  )}
+                </CardBody>
+              </Card>
 
-      <Card className="mt-6">
-        <CardBody>
-          <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
+              <Card className="mt-6">
+                <CardBody>
+                  <div className="flex justify-between items-center mb-4 flex-wrap gap-3">
             <h2 className="text-xl font-semibold text-text-primary">
               {t('coaches')} ({staffMembers.length})
             </h2>
@@ -628,58 +607,58 @@ export default function TeamDetail() {
                 </Button>
               </Can>
             </div>
-          </div>
+                  </div>
 
-          {staffMembers.length === 0 ? (
-            <p className="text-text-muted text-center py-4">{t('noCoaches')}</p>
-          ) : (
-            <div className="space-y-2">
-              {staffMembers.map((m) => (
-                <div
-  key={m.id}
-  className="flex items-center justify-between bg-surface-elevated rounded-lg p-3 border border-border-subtle flex-wrap gap-2"
->
-  <div className="flex items-center gap-3 min-w-0 flex-1">
-    <PlayerAvatar user={m.user} size="md" />
-    <div className="min-w-0">
-      <p className="font-medium text-text-primary truncate">
-        {m.user.name} {m.user.lastName}
-      </p>
-      <p className="text-sm text-text-muted truncate">
-        {m.user.username || m.user.email || '—'}
-      </p>
-    </div>
-  </div>
-  <div className="flex gap-1 flex-wrap">
-    {Array.from(new Set(m.roles ?? [m.role])).map((r) => (
-      <Badge key={r} variant="info">{r}</Badge>
-    ))}
-  </div>
-</div>
-              ))}
-            </div>
-          )}
-        </CardBody>
-      </Card>
+                  {staffMembers.length === 0 ? (
+                    <p className="text-text-muted text-center py-4">{t('noCoaches')}</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {staffMembers.map((m) => (
+                        <div
+                key={m.id}
+                className="flex items-center justify-between bg-surface-elevated rounded-lg p-3 border border-border-subtle flex-wrap gap-2"
+                  >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+              <PlayerAvatar user={m.user} size="md" />
+                <div className="min-w-0">
+              <p className="font-medium text-text-primary truncate">
+                {m.user.name} {m.user.lastName}
+              </p>
+              <p className="text-sm text-text-muted truncate">
+                {m.user.username || m.user.email || '—'}
+              </p>
+                </div>
+              </div>
+                    <div className="flex gap-1 flex-wrap">
+                  {Array.from(new Set(m.roles ?? [m.role])).map((r) => (
+                  <Badge key={r} variant="info">{r}</Badge>
+                      ))}
+                  </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardBody>
+                  </Card>
 
-      {/* Modal editar equipo — defensa en profundidad */}
-      <Can resource="team" action="edit" clubId={clubId} teamId={teamIdForPerms}>
-        <Modal
-          isOpen={showEditModal}
-          onClose={() => setShowEditModal(false)}
-          title={t('editTeamTitle')}
-          size="md"
-        >
-          <form onSubmit={updateTeam} className="space-y-4">
-            <Input
-              label={`${t('formName')} *`}
-              type="text"
-              value={editForm.name}
-              onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-              required
-            />
-            <Select
-              label={t('formCategory')}
+                {/* Modal editar equipo — defensa en profundidad */}
+                <Can resource="team" action="edit" clubId={clubId} teamId={teamIdForPerms}>
+                  <Modal
+                    isOpen={showEditModal}
+                    onClose={() => setShowEditModal(false)}
+                    title={t('editTeamTitle')}
+                    size="md"
+                  >
+                    <form onSubmit={updateTeam} className="space-y-4">
+                      <Input
+                        label={`${t('formName')} *`}
+                        type="text"
+                        value={editForm.name}
+                        onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                        required
+                      />
+                      <Select
+                        label={t('formCategory')}
               value={editForm.category}
               onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
             >
@@ -743,65 +722,68 @@ export default function TeamDetail() {
                 {updating ? t('saving') : t('saveChanges')}
               </Button>
             </div>
-          </form>
-        </Modal>
-      </Can>
+                    </form>
+                  </Modal>
+                </Can>
 
-      {/* Modal eliminar equipo — defensa en profundidad */}
-      <Can resource="team" action="delete" clubId={clubId} teamId={teamIdForPerms}>
-        <Modal
-          isOpen={showDeleteModal}
-          onClose={() => setShowDeleteModal(false)}
-          title={t('deleteTeamTitle')}
-          size="sm"
-        >
-          <p className="text-text-secondary mb-6">
-            {t('deleteTeamConfirm', { name: team.name })}
-          </p>
-          <div className="flex gap-3">
-            <Button
-              variant="secondary"
-              onClick={() => setShowDeleteModal(false)}
-              disabled={deleting}
-              className="flex-1"
-            >
-              {tCommon('cancel')}
-            </Button>
-            <Button
-              variant="danger"
-              onClick={deleteTeam}
-              disabled={deleting}
-              loading={deleting}
-              className="flex-1"
-            >
-              {deleting ? t('deleting') : t('deleteYes')}
-            </Button>
-          </div>
-        </Modal>
-      </Can>
+                {/* Modal eliminar equipo — defensa en profundidad */}
+                <Can resource="team" action="delete" clubId={clubId} teamId={teamIdForPerms}>
+                  <Modal
+                    isOpen={showDeleteModal}
+                    onClose={() => setShowDeleteModal(false)}
+                    title={t('deleteTeamTitle')}
+                    size="sm"
+                  >
+                    <p className="text-text-secondary mb-6">
+                      {t('deleteTeamConfirm', { name: team.name })}
+                    </p>
+                    <div className="flex gap-3">
+                      <Button
+                        variant="secondary"
+                        onClick={() => setShowDeleteModal(false)}
+                        disabled={deleting}
+                        className="flex-1"
+                      >
+                        {tCommon('cancel')}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        onClick={deleteTeam}
+                        disabled={deleting}
+                        loading={deleting}
+                        className="flex-1"
+                      >
+                        {deleting ? t('deleting') : t('deleteYes')}
+                      </Button>
+                    </div>
+                  </Modal>
+                </Can>
 
-      {showJoinModal && (
-        <RequestJoinModal
-          teamId={teamId}
-          teamName={team.name}
-          onClose={() => setShowJoinModal(false)}
-          onSuccess={fetchTeam}
-        />
-      )}
+                        {showJoinModal && (
+                          <RequestJoinModal
+                            teamId={teamId}
+                            teamName={team.name}
+                            onClose={() => setShowJoinModal(false)}
+                            onSuccess={fetchTeam}
+                          />
+                        )}
 
-      {/* Modal cambiar rol — defensa en profundidad.
-          Guía Lote 9.1: EDITAR roles de equipo → membership_role:edit */}
-      <Can resource="membership_role" action="edit" clubId={clubId} teamId={teamIdForPerms}>
-        {showAddRoleModal && myMembership && (
-          <AddSelfRoleModal
-            membershipId={myMembership.id}
-            currentRoles={myRoles}
-            teamName={team.name}
-            onClose={() => setShowAddRoleModal(false)}
-            onSuccess={fetchTeam}
-          />
-        )}
-      </Can>
-    </div>
-  )
-}
+                        {/* Modal cambiar rol — defensa en profundidad.
+                            Guía Lote 9.1: EDITAR roles de equipo → membership_role:edit */}
+                        <Can resource="membership_role" action="edit" clubId={clubId} teamId={teamIdForPerms}>
+                          {showAddRoleModal && myMembership && (
+                            <AddSelfRoleModal
+                              membershipId={myMembership.id}
+                              currentRoles={myRoles}
+                              teamName={team.name}
+                              onClose={() => setShowAddRoleModal(false)}
+                              onSuccess={fetchTeam}
+                            />
+                          )}
+                        </Can>
+              </div>
+            )
+          }}
+        </TeamAccessGate>
+      )
+    }

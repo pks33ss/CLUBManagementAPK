@@ -106,6 +106,36 @@ interface ExerciseMedia {
   title: string
 }
 
+
+// Comprime imagen a JPEG quality 0.8 y max 1200px de ancho
+async function compressImage(base64: string, maxWidth = 1200, quality = 0.8): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      let width = img.width
+      let height = img.height
+      
+      if (width > maxWidth) {
+        height = (height * maxWidth) / width
+        width = maxWidth
+      }
+      
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        reject(new Error('No se pudo obtener contexto del canvas'))
+        return
+      }
+      ctx.drawImage(img, 0, 0, width, height)
+      resolve(canvas.toDataURL('image/jpeg', quality))
+    }
+    img.onerror = reject
+    img.src = base64
+  })
+}
+
 export default function SessionDetail() {
   const t = useTranslations('Sessions.detail')
   const tAtt = useTranslations('Sessions.attendance')
@@ -372,16 +402,46 @@ const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         }
       }
 
-   for (let i = 0; i < uploadedImages.length; i++) {
-     try {
-       await api.post(`/sessions/exercises/${exerciseId}/upload-image`, {
-         image: uploadedImages[i],
-         title: `${tExForm('uploadedImage')}${uploadedImages.length > 1 ? ` ${i + 1}` : ''}`,
-       })
-     } catch (uploadError) {
-       console.error(`Error subiendo imagen ${i + 1}:`, uploadError)
-     }
-   }
+const CHUNK_SIZE = 3 // Subir 3 imágenes en paralelo
+const totalImages = uploadedImages.length
+let uploadedCount = 0
+let failedCount = 0
+
+// Comprimir todas las imágenes primero
+const compressedImages = await Promise.all(
+  uploadedImages.map((img) => compressImage(img))
+)
+
+// Subir en chunks paralelos
+for (let i = 0; i < totalImages; i += CHUNK_SIZE) {
+  const chunk = compressedImages.slice(i, i + CHUNK_SIZE)
+  const chunkPromises = chunk.map((img, idx) => {
+    const globalIdx = i + idx
+    return api
+      .post(`/sessions/exercises/${exerciseId}/upload-image`, {
+        image: img,
+        title: `${tExForm('uploadedImage')}${totalImages > 1 ? ` ${globalIdx + 1}` : ''}`,
+      })
+      .then(() => {
+        uploadedCount++
+      })
+      .catch((err) => {
+        failedCount++
+        console.error(`Error subiendo imagen ${globalIdx + 1}:`, err)
+      })
+  })
+  
+  await Promise.all(chunkPromises)
+  
+  // Feedback visual (opcional)
+  if (uploadedCount + failedCount < totalImages) {
+    console.log(`Progreso: ${uploadedCount + failedCount}/${totalImages}`)
+  }
+}
+
+if (failedCount > 0) {
+  alert(`Se subieron ${uploadedCount} imágenes, pero ${failedCount} fallaron`)
+}
 
       if (exerciseLinks.length > 0) {
         for (const link of exerciseLinks) {
@@ -622,16 +682,46 @@ const handleEditFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         }
       }
 
-   for (let i = 0; i < editingUploadedImages.length; i++) {
-     try {
-       await api.post(`/sessions/exercises/${editingExercise.id}/upload-image`, {
-         image: editingUploadedImages[i],
-         title: `${tExForm('uploadedImage')}${editingUploadedImages.length > 1 ? ` ${i + 1}` : ''}`,
-       })
-     } catch (uploadError) {
-       console.error(`Error subiendo imagen ${i + 1}:`, uploadError)
-     }
-   }
+const CHUNK_SIZE = 3 // Subir 3 imágenes en paralelo
+const totalImages = editingUploadedImages.length
+let uploadedCount = 0
+let failedCount = 0
+
+// Comprimir todas las imágenes primero
+const compressedImages = await Promise.all(
+  editingUploadedImages.map((img) => compressImage(img))
+)
+
+// Subir en chunks paralelos
+for (let i = 0; i < totalImages; i += CHUNK_SIZE) {
+  const chunk = compressedImages.slice(i, i + CHUNK_SIZE)
+  const chunkPromises = chunk.map((img, idx) => {
+    const globalIdx = i + idx
+    return api
+      .post(`/sessions/exercises/${editingExercise.id}/upload-image`, {
+        image: img,
+        title: `${tExForm('uploadedImage')}${totalImages > 1 ? ` ${globalIdx + 1}` : ''}`,
+      })
+      .then(() => {
+        uploadedCount++
+      })
+      .catch((err) => {
+        failedCount++
+        console.error(`Error subiendo imagen ${globalIdx + 1}:`, err)
+      })
+  })
+  
+  await Promise.all(chunkPromises)
+  
+  // Feedback visual (opcional)
+  if (uploadedCount + failedCount < totalImages) {
+    console.log(`Progreso: ${uploadedCount + failedCount}/${totalImages}`)
+  }
+}
+
+if (failedCount > 0) {
+  alert(`Se subieron ${uploadedCount} imágenes, pero ${failedCount} fallaron`)
+}
 
       const newLinks = editingLinks.filter((l) => l.isNew)
       for (const link of newLinks) {

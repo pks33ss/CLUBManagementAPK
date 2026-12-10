@@ -11,7 +11,7 @@ import {
   ReactNode,
 } from 'react'
 import { usePathname } from 'next/navigation'
-import api, { cachedGet, invalidateCache, cachedFetch } from '@/lib/api' // 👈 AÑADIDO cachedFetch
+import api, { cachedGet, invalidateCache} from '@/lib/api' // 👈 AÑADIDO cachedFetch
 import { usersApi } from '@/lib/api/users'
 import { membershipsApi } from '@/lib/api/memberships'
 import { tutorRelationshipsApi } from '@/lib/api/tutor-relationships'
@@ -115,31 +115,29 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
   // CARGA DE DATOS DEL USUARIO
   // ============================================
 
-  const loadUserData = async (): Promise<{ memberships: Membership[] }> => {
-    try {
-      // 👇 Usamos cachedFetch con las funciones de API, no con URLs inventadas
-      const [me, myMemberships, myTutors, myPlayers] = await Promise.all([
-        cachedFetch('me', () => usersApi.getMe()).catch(() => null),
-        cachedFetch('my-memberships', () => membershipsApi.findMine()).catch(() => []),
-        cachedFetch('my-tutors', () => tutorRelationshipsApi.findMyTutors()).catch(() => []),
-        cachedFetch('my-players', () => tutorRelationshipsApi.findMyPlayers()).catch(() => []),
-      ])
+const loadUserData = async (): Promise<{ memberships: Membership[] }> => {
+  try {
+    const [me, myMemberships, relations] = await Promise.all([
+      cachedGet('/users/me').catch(() => null),
+      cachedGet('/users/me/memberships').catch(() => []),
+      cachedGet('/users/me/relations').catch(() => ({ tutors: [], players: [] })),
+    ])
 
-      setUserMe(me)
+    setUserMe(me)
 
-      // Si findMine falla (403) pero getMe trae las memberships, usamos esas
-      const finalMemberships =
-        myMemberships.length > 0 ? myMemberships : me?.memberships ?? []
+    // 👇 ESTA LÍNEA FALTA:
+    const finalMemberships =
+      myMemberships.length > 0 ? myMemberships : me?.memberships ?? []
 
-      setMemberships(finalMemberships)
-      setTutors(myTutors)
-      setPlayers(myPlayers)
+    setMemberships(finalMemberships)
+    setTutors(relations.tutors)
+    setPlayers(relations.players)
 
-      return { memberships: finalMemberships }
-    } catch {
-      return { memberships: [] }
-    }
+    return { memberships: finalMemberships }
+  } catch {
+    return { memberships: [] }
   }
+}
 
   const loadTeamsFromMemberships = async (memberships: Membership[]) => {
     const relevant = memberships.filter(
@@ -159,9 +157,7 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
     let favTeams: Team[] = []
     try {
       // 👇 Usamos cachedFetch para favoritos
-      const favs: any[] = await cachedFetch('favorites', () =>
-        api.get('/favorites').then((r) => r.data),
-      )
+      const favs: any[] = await cachedGet('/favorites')
       favTeams = favs.map((f: any) => ({
         id: f.team.id,
         name: f.team.name,
@@ -276,12 +272,13 @@ export function ActiveTeamProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  useEffect(() => {
-    // Limpiamos la caché de usuarios al cambiar de ruta para evitar datos obsoletos
-    invalidateCache('me')
-    loadData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname])
+useEffect(() => {
+  // Ya no invalidamos 'me' en cada ruta para aprovechar la caché.
+  // La caché se invalida manualmente cuando el usuario cambia su perfil
+  // (updateMe, updateEmailOptOut, etc.).
+  loadData()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [pathname])
 
   // ============================================
   // ACCIONES

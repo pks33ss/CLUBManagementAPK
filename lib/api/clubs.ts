@@ -1,5 +1,6 @@
 // frontend-web/lib/api/clubs.ts
-import api from '@/lib/api'
+import api, { cachedGet } from '@/lib/api'
+
 
 export interface ClubPlayerMembership {
   id: string
@@ -98,6 +99,8 @@ export interface ClubMember {
 }
 
 export const clubsApi = {
+
+  
   async getPlayers(clubId: string): Promise<ClubPlayer[]> {
     const { data } = await api.get(`/clubs/${clubId}/players`)
     return data
@@ -141,7 +144,6 @@ export const clubsApi = {
     return data
   },
   async getMine(): Promise<ClubListItem[]> {
-    const { data } = await api.get('/clubs')
-    return data
-  },
+    return cachedGet<ClubListItem[]>('/clubs') 
+      },
 }

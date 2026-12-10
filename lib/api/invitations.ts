@@ -1,4 +1,4 @@
-import api from '@/lib/api'
+import api, { cachedGet } from '@/lib/api'
 import type { CreateInvitationInput, Invitation } from '@/types/invitation'
 
 export const invitationsApi = {
@@ -45,8 +45,7 @@ export const invitationsApi = {
    * Invitaciones pendientes del usuario logueado.
    */
   async getMine(): Promise<Invitation[]> {
-    const { data } = await api.get('/invitations/mine')
-    return data
+    return cachedGet<Invitation[]>('/invitations/mine') 
   },
 
   /**

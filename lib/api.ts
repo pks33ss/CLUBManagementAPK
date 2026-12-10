@@ -1,30 +1,37 @@
 // frontend-web/lib/api.ts
 
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
+import axios, {
+  AxiosError,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from 'axios'
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
 })
 
 // ============================================
-// CACHÉ EN MEMORIA PARA PETICIONES GET
+// CACHÉ EN MEMORIA + DEDUPLICACIÓN EN VUELO
 // ============================================
 
 interface CacheEntry {
-  data: any
+  response: AxiosResponse
   timestamp: number
 }
 
 const cache = new Map<string, CacheEntry>()
-const DEFAULT_TTL = 5 * 60 * 1000 // 5 minutos
+/** Peticiones GET en curso: la 2ª llamada espera a la 1ª, no duplica red. */
+const inflight = new Map<string, Promise<AxiosResponse>>()
 
-// Rutas que NO se deben cachear (datos en tiempo real o autenticación)
+const DEFAULT_TTL = 5 * 60 * 1000
+const DEBUG = process.env.NODE_ENV !== 'production'
+
 const NO_CACHE_PATTERNS = [
   '/auth/',
-  '/stat-sessions/', // por si hay polling en vivo
-  '/match-events',   // eventos en vivo
-  '/users/search',   // búsquedas (mejor no cachear)
-  '/lookup',         // lookup de usuarios
+  '/stat-sessions/',
+  '/match-events',
+  '/users/search',
+  '/lookup',
 ]
 
 function shouldCache(url: string): boolean {
@@ -32,21 +39,25 @@ function shouldCache(url: string): boolean {
   return !NO_CACHE_PATTERNS.some((p) => url.includes(p))
 }
 
-function getCacheKey(config: InternalAxiosRequestConfig): string {
-  // La clave es la URL + params serializados
-  const params = config.params ? JSON.stringify(config.params) : ''
-  return `${config.method}:${config.url}?${params}`
+function makeKey(method: string, url: string, params?: any): string {
+  if (!params || Object.keys(params).length === 0) {
+    return `${method}:${url}`
+  }
+  return `${method}:${url}?${JSON.stringify(params)}`
 }
 
-function invalidateCache(url?: string) {
+export function invalidateCache(url?: string) {
   if (!url) {
     cache.clear()
+    inflight.clear()
     return
   }
-  // Invalida cualquier caché que contenga esta URL base
   const baseUrl = url.split('?')[0]
-  for (const key of cache.keys()) {
+  for (const key of Array.from(cache.keys())) {
     if (key.includes(baseUrl)) cache.delete(key)
+  }
+  for (const key of Array.from(inflight.keys())) {
+    if (key.includes(baseUrl)) inflight.delete(key)
   }
 }
 
@@ -74,7 +85,8 @@ api.interceptors.request.use(
 )
 
 // ============================================
-// RESPONSE INTERCEPTOR — REFRESH + CACHÉ
+// RESPONSE INTERCEPTOR — REFRESH
+// (la caché la gestiona el wrapper de api.get)
 // ============================================
 
 let isRefreshing = false
@@ -92,27 +104,12 @@ function processQueue(error: any, token: string | null = null) {
 }
 
 api.interceptors.response.use(
-  (response) => {
-    // 1. Guardar en caché si es un GET cacheable y la respuesta es 200
-    if (
-      response.config.method?.toLowerCase() === 'get' &&
-      response.status === 200 &&
-      shouldCache(response.config.url ?? '')
-    ) {
-      const key = getCacheKey(response.config)
-      cache.set(key, {
-        data: response.data,
-        timestamp: Date.now(),
-      })
-    }
-    return response
-  },
+  (response) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean
     }
 
-    // Si no es 401 o ya se ha reintentado, no hacer nada
     if (error.response?.status !== 401 || originalRequest._retry) {
       return Promise.reject(error)
     }
@@ -188,51 +185,67 @@ api.interceptors.response.use(
 )
 
 // ============================================
-// CACHÉ MANUAL Y EXPORTS
+// GET CON CACHÉ + DEDUPLICACIÓN
+// Toda llamada a api.get pasa por aquí.
+// ============================================
+
+const rawGet = api.get.bind(api)
+
+;(api as any).get = function dedupedGet<T = any>(
+  url: string,
+  config?: any,
+): Promise<AxiosResponse<T>> {
+  const cacheable = shouldCache(url)
+  const key = makeKey('get', url, config?.params)
+
+  if (cacheable) {
+    const hit = cache.get(key)
+    if (hit && Date.now() - hit.timestamp < DEFAULT_TTL) {
+      if (DEBUG) console.log(`🟢 [HIT] ${key}`)
+      return Promise.resolve(hit.response as AxiosResponse<T>)
+    }
+
+    const pending = inflight.get(key)
+    if (pending) {
+      if (DEBUG) console.log(`🟡 [DEDUP] ${key}`)
+      return pending as Promise<AxiosResponse<T>>
+    }
+  }
+
+  if (DEBUG) console.log(`🔴 [NET] ${key}`)
+
+  const promise = rawGet<T>(url, config).then(
+    (response) => {
+      if (cacheable) {
+        cache.set(key, { response, timestamp: Date.now() })
+      }
+      inflight.delete(key)
+      return response
+    },
+    (err) => {
+      inflight.delete(key)
+      throw err
+    },
+  )
+
+  if (cacheable) inflight.set(key, promise as Promise<AxiosResponse>)
+  return promise
+}
+
+// ============================================
+// CACHÉ MANUAL
 // ============================================
 
 /**
- * Ejecuta una petición GET con caché.
- * Si la respuesta está en caché y no ha expirado, la devuelve sin hacer la petición.
- * Si no, hace la petición y la guarda en caché.
+ * Ejecuta una petición GET con caché y deduplicación.
+ * Devuelve directamente `response.data`.
  */
 export async function cachedGet<T = any>(
   url: string,
-  config?: InternalAxiosRequestConfig,
+  config?: any,
 ): Promise<T> {
-  const key = `get:${url}?${config?.params ? JSON.stringify(config.params) : ''}`
-  const hit = cache.get(key)
-
-  if (hit && Date.now() - hit.timestamp < DEFAULT_TTL) {
-    return hit.data as T
-  }
-
   const response = await api.get<T>(url, config)
-  cache.set(key, { data: response.data, timestamp: Date.now() })
   return response.data
 }
 
-/**
- * Invalida la caché.
- * - Sin argumento: limpia toda la caché.
- * - Con URL: limpia las entradas que contengan esa URL.
- */
-export { invalidateCache }
-
 export default api
-
-export async function cachedFetch<T>(
-  key: string,
-  fetcher: () => Promise<T>,
-  ttl = 5 * 60 * 1000,
-): Promise<T> {
-  const cached = cache.get(key)
-  if (cached && Date.now() - cached.timestamp < ttl) {
-    console.log(`🟢 [CACHE HIT] ${key}`)
-    return cached.data as T
-  }
-  console.log(`🔴 [CACHE MISS] ${key}`)
-  const data = await fetcher()
-  cache.set(key, { data, timestamp: Date.now() })
-  return data
-}

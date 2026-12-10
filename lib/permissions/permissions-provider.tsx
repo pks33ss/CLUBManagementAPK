@@ -49,22 +49,23 @@ interface PermissionsContextValue {
   getRolesForTeam: (teamId?: string | null) => string[]
 }
 
-const PermissionsContext = createContext<PermissionsContextValue | null>(null)
-
-// ─────────────────────────────────────────────
-// Provider
-// ─────────────────────────────────────────────
-
 interface CacheState {
   userId: string | null
   byClub: Record<string, EffectivePermissions>
 }
 
+const PermissionsContext = createContext<PermissionsContextValue | null>(null)
+
+// 👇 CACHÉ GLOBAL (fuera del componente, para que persista entre montajes)
+const globalCache: CacheState = {
+  userId: null,
+  byClub: {},
+}
+
 const EMPTY_CLUB_ROLES: string[] = []
 const EMPTY_TEAM_ROLES: Record<string, string[]> = {}
 
-// ✅ Función de mapeo robusta: convierte 'report' a 'stats' 
-// y 'document' a 'library' (o viceversa) para que todo cuadre.
+// ✅ Función de mapeo robusta
 const mapBackendKeyToFrontend = (key: string): string => {
   const [resource, action] = key.split(':')
   let frontendResource = resource
@@ -76,6 +77,10 @@ const mapBackendKeyToFrontend = (key: string): string => {
   return `${frontendResource}:${action}`
 }
 
+// ─────────────────────────────────────────────
+// Provider
+// ─────────────────────────────────────────────
+
 export function PermissionsProvider({ children }: { children: ReactNode }) {
   const { userMe, activeTeam } = useActiveTeam()
   const userId = userMe?.id ?? null
@@ -86,49 +91,33 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
     return first?.team?.club?.id ?? null
   }, [activeTeam, userMe])
 
-  const [cache, setCache] = useState<CacheState>({
-    userId: null,
-    byClub: {},
-  })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
+  const [, forceUpdate] = useState(0)
   const inFlightRef = useRef<Set<string>>(new Set())
 
+  // Limpiar caché si cambia el usuario
   useEffect(() => {
-    setCache((prev) => {
-      if (prev.userId === userId) return prev
-      return { userId, byClub: {} }
-    })
+    if (globalCache.userId !== userId) {
+      globalCache.userId = userId
+      globalCache.byClub = {}
+      forceUpdate((n) => n + 1)
+    }
   }, [userId])
 
   const loadClub = useCallback(
     async (id: string) => {
       if (!id) return
       if (inFlightRef.current.has(id)) return
-      
-      let alreadyCached = false
-      setCache((prev) => {
-        alreadyCached = prev.userId === userId && Boolean(prev.byClub[id])
-        return prev
-      })
-      if (alreadyCached) return
+      if (globalCache.byClub[id]) return
 
       inFlightRef.current.add(id)
       setLoading(true)
       setError(null)
       try {
         const data = await permissionsApi.myPermissions(id)
-        // ✅ Guardamos los datos TAL CUAL vienen del backend
-        setCache((prev) => {
-          if (prev.userId !== userId) {
-            return { userId, byClub: { [id]: data } }
-          }
-          return {
-            userId: prev.userId,
-            byClub: { ...prev.byClub, [id]: data },
-          }
-        })
+        globalCache.byClub[id] = data
+        forceUpdate((n) => n + 1)
       } catch (err: any) {
         console.error('[Provider] loadClub ERROR', id, err)
         const msg = err?.response?.data?.message ?? err?.message ?? 'Error cargando permisos'
@@ -138,7 +127,7 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
         setLoading(false)
       }
     },
-    [userId],
+    [],
   )
 
   useEffect(() => {
@@ -150,14 +139,14 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
   const ensureClubLoaded = useCallback(
     (id: string) => {
       if (!id) return
-      if (cache.userId === userId && cache.byClub[id]) return
+      if (globalCache.userId === userId && globalCache.byClub[id]) return
       if (inFlightRef.current.has(id)) return
       void loadClub(id)
     },
-    [cache, userId, loadClub],
+    [userId, loadClub],
   )
 
-  const activeClubPerms = defaultClubId ? cache.byClub[defaultClubId] ?? null : null
+  const activeClubPerms = defaultClubId ? globalCache.byClub[defaultClubId] ?? null : null
 
   const can = useCallback(
     (
@@ -174,18 +163,14 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
       const isClubAdmin = activeClubPerms?.clubRoleNames?.includes('ADMIN_CLUB') ?? false
       if (isClubAdmin && targetClub === defaultClubId) return true
 
-      const perms = cache.byClub[targetClub]
+      const perms = globalCache.byClub[targetClub]
       if (!perms) return false
 
       const key = `${resource}:${action}`
 
-      // Función local para comprobar si una lista de permisos del backend contiene la key
       const listHasKey = (list: string[]) => {
-        // Comprobación normal con mapeo (report -> stats, document -> library, etc.)
         if (list.some((k) => mapBackendKeyToFrontend(k) === key)) return true
         
-        // ✅ PARCHE DE COMPATIBILIDAD: 
-        // Si el frontend pide 'document', pero el backend tiene 'library' (o viceversa).
         if (resource === 'document' || resource === 'library') {
           const altResource = resource === 'document' ? 'library' : 'document'
           const altKey = `${altResource}:${action}`
@@ -195,49 +180,41 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
         return false
       }
 
-      // 1. Si hay teamId, miramos en el equipo.
       if (opts?.teamId) {
         const teamSet = perms.perTeam[opts.teamId]
         if (teamSet && listHasKey(teamSet)) return true
       }
 
-      // 2. Si no hay teamId, miramos en el equipo activo (fallback)
       if (!opts?.teamId && activeTeam?.id) {
         const teamSet = perms.perTeam[activeTeam.id]
         if (teamSet && listHasKey(teamSet)) return true
       }
 
-      // 3. Miramos en clubWide (a nivel de club)
       if (listHasKey(perms.clubWide)) return true
 
       return false
     },
-    [cache, defaultClubId, activeClubPerms, activeTeam?.id, userMe?.role],
+    [defaultClubId, activeClubPerms, activeTeam?.id, userMe?.role],
   )
 
   const reload = useCallback(
     async (clubIdToReload?: string) => {
       const target = clubIdToReload ?? defaultClubId
       if (!target) return
-      setCache((prev) => {
-        const next = { ...prev.byClub }
-        delete next[target]
-        return { userId: prev.userId, byClub: next }
-      })
+      delete globalCache.byClub[target]
+      forceUpdate((n) => n + 1)
       await loadClub(target)
     },
     [defaultClubId, loadClub],
   )
 
   const invalidate = useCallback((clubIdToInvalidate?: string) => {
-    setCache((prev) => {
-      if (!clubIdToInvalidate) {
-        return { userId: prev.userId, byClub: {} }
-      }
-      const next = { ...prev.byClub }
-      delete next[clubIdToInvalidate]
-      return { userId: prev.userId, byClub: next }
-    })
+    if (!clubIdToInvalidate) {
+      globalCache.byClub = {}
+    } else {
+      delete globalCache.byClub[clubIdToInvalidate]
+    }
+    forceUpdate((n) => n + 1)
   }, [])
 
   const clubRoleNames: string[] = activeClubPerms?.clubRoleNames ?? EMPTY_CLUB_ROLES
@@ -259,7 +236,7 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
   const value: PermissionsContextValue = {
     clubId: defaultClubId,
     permissions: activeClubPerms,
-    permissionsByClub: cache.byClub,
+    permissionsByClub: globalCache.byClub,
     loading,
     error,
     can,

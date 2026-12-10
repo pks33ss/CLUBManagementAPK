@@ -7,6 +7,7 @@ import { ClientLayout } from '../client-layout'
 import { ActiveTeamProvider } from '@/lib/ActiveTeamContext'
 import { PermissionsProvider } from '@/lib/permissions/permissions-provider'
 import { Providers } from '../providers'
+import SessionBridge from '@/components/session/SessionBridge'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -45,6 +46,7 @@ export default async function LocaleLayout({
   return (
     <div className={`${inter.variable} font-sans`}>
       <NextIntlClientProvider messages={messages}>
+        <SessionBridge />
         <Providers>
           <ActiveTeamProvider>
             <PermissionsProvider>

@@ -51,51 +51,53 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
 
   const authRoutes = ['/login', '/register']
 
-  useEffect(() => {
-    setMounted(true)
-    const userStr = localStorage.getItem('user')
-    if (userStr) {
-      try {
-        setCurrentUser(JSON.parse(userStr))
-      } catch (e) {
-        console.error('Error parsing user:', e)
-      }
+useEffect(() => {
+  setMounted(true)
+  const userStr = localStorage.getItem('user')
+  if (userStr) {
+    try {
+      setCurrentUser(JSON.parse(userStr))
+    } catch (e) {
+      console.error('Error parsing user:', e)
     }
+  }
 
-    const token = localStorage.getItem('token')
-    if (token && !authRoutes.includes(pathname)) {
-      invitationsApi
-        .getMine()
-        .then((list) => setPendingInvitations(list.length))
-        .catch(() => setPendingInvitations(0))
+  const token = localStorage.getItem('token')
+  if (token && !authRoutes.includes(pathname)) {
+    // 👇 Solo se ejecuta al montar, no en cada navegación
+    invitationsApi
+      .getMine()
+      .then((list) => setPendingInvitations(list.length))
+      .catch(() => setPendingInvitations(0))
 
-      clubsApi
-        .getMine()
-        .then((clubs: ClubListItem[]) => {
-          const userId = (() => {
-            try {
-              return JSON.parse(localStorage.getItem('user') || '{}')?.id
-            } catch {
-              return null
-            }
-          })()
-          if (!userId) {
-            setIsAnyClubAdmin(false)
-            return
+    clubsApi
+      .getMine()
+      .then((clubs: ClubListItem[]) => {
+        const userId = (() => {
+          try {
+            return JSON.parse(localStorage.getItem('user') || '{}')?.id
+          } catch {
+            return null
           }
-          const isAdmin = clubs.some((club) =>
-            club.members?.some(
-              (m) =>
-                m.userId === userId &&
-                m.isActive !== false &&
-                m.role === 'ADMIN_CLUB',
-            ),
-          )
-          setIsAnyClubAdmin(isAdmin)
-        })
-        .catch(() => setIsAnyClubAdmin(false))
-    }
-  }, [pathname])
+        })()
+        if (!userId) {
+          setIsAnyClubAdmin(false)
+          return
+        }
+        const isAdmin = clubs.some((club) =>
+          club.members?.some(
+            (m) =>
+              m.userId === userId &&
+              m.isActive !== false &&
+              m.role === 'ADMIN_CLUB',
+          ),
+        )
+        setIsAnyClubAdmin(isAdmin)
+      })
+      .catch(() => setIsAnyClubAdmin(false))
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []) // 👈 SIN dependencias → solo se ejecuta al montar
 
     const handleLogout = () => {
     try {

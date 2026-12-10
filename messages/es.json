@@ -1,4 +1,12 @@
-{
+{	
+  "Sports": {
+    "BASKETBALL": "Baloncesto",
+    "PADEL": "Pádel",
+    "FOOTBALL": "Fútbol",
+    "HANDBALL": "Balonmano",
+    "VOLLEYBALL": "Voleibol",
+    "TENNIS": "Tenis"
+  },
   "Common": {
     "loading": "Cargando...",
     "save": "Guardar",
@@ -2114,6 +2122,79 @@
       "ENTERPRISE": "Enterprise"
     }
   },
+   "Attendance": {
+    "report": {
+      "loading": "Cargando informe...",
+      "errorLoad": "No se pudieron cargar las estadísticas",
+      "backToTeams": "← Volver a equipos",
+      "backToTeam": "← Volver al equipo",
+      "title": "📊 Reporte de Asistencia",
+      "summary": {
+        "sessions": "Sesiones",
+        "players": "Jugadores",
+        "records": "Registros",
+        "avgAttendance": "Asistencia media"
+				},
+      "distributionTitle": "Distribución de Asistencia",
+      "distribution": {
+        "present": "Presentes",
+        "absent": "Ausentes",
+        "late": "Tarde",
+        "excused": "Justificados"
+						},
+      "playersStatsTitle": "Estadísticas por Jugador",
+      "columns": {
+        "number": "#",
+        "player": "Jugador",
+        "total": "Total",
+        "attendancePct": "% Asistencia"
+				},
+      "ghostBadge": "sin cuenta"
+			},
+    "overview": {
+      "loading": "Cargando...",
+      "errorLoad": "Error al cargar las estadísticas",
+      "selectTeamTitle": "Selecciona un equipo",
+      "selectTeamDesc": "Elige un equipo desde el menú superior para ver sus estadísticas de asistencia",
+      "title": "📊 Asistencias",
+      "summary": {
+        "sessions": "Sesiones",
+        "players": "Jugadores",
+        "records": "Registros",
+        "avgAttendance": "Asistencia media"
+      },
+	  "filters": {
+		  "from": "Desde",
+		  "to": "Hasta",
+		  "clear": "Limpiar",
+		  "last7": "7 días",
+		  "last30": "30 días",
+		  "last90": "90 días",
+		  "invalidRange": "La fecha «Desde» no puede ser posterior a «Hasta»",
+		  "activeRange": "Del {from} al {to}",
+		  "allTime": "Mostrando todo el histórico",
+		  "refreshing": "Actualizando…"
+		},
+      "distributionTitle": "Distribución de Asistencia",
+      "distribution": {
+        "present": "Presentes",
+        "absent": "Ausentes",
+        "late": "Tarde",
+        "excused": "Justificados"
+			},
+      "playersStatsTitle": "Estadísticas por Jugador",
+      "columns": {
+        "number": "#",
+        "player": "Jugador",
+        "total": "Total",
+        "attendancePct": "% Asistencia"
+				},
+      "ghostBadge": "sin cuenta",
+      "noStats": "No hay estadísticas de asistencia todavía"
+    }
+  },
+  
+  
 "Players": {
   "stats": {
     "loadingPage": "Cargando estadísticas del jugador...",
@@ -3457,111 +3538,40 @@
 }
 },
 
-  "Attendance": {
-    "report": {
-      "loading": "Cargando informe...",
-      "errorLoad": "No se pudieron cargar las estadísticas",
-      "backToTeams": "← Volver a equipos",
-      "backToTeam": "← Volver al equipo",
-      "title": "📊 Reporte de Asistencia",
-      "summary": {
-        "sessions": "Sesiones",
-        "players": "Jugadores",
-        "records": "Registros",
-        "avgAttendance": "Asistencia media"
-      },
-      "distributionTitle": "Distribución de Asistencia",
-      "distribution": {
-        "present": "Presentes",
-        "absent": "Ausentes",
-        "late": "Tarde",
-        "excused": "Justificados"
-      },
-      "playersStatsTitle": "Estadísticas por Jugador",
-      "columns": {
-        "number": "#",
-        "player": "Jugador",
-        "total": "Total",
-        "attendancePct": "% Asistencia"
-      },
-      "ghostBadge": "sin cuenta"
-    },
-    "overview": {
-      "loading": "Cargando...",
-      "errorLoad": "Error al cargar las estadísticas",
-      "selectTeamTitle": "Selecciona un equipo",
-      "selectTeamDesc": "Elige un equipo desde el menú superior para ver sus estadísticas de asistencia",
-      "title": "📊 Asistencias",
-      "summary": {
-        "sessions": "Sesiones",
-        "players": "Jugadores",
-        "records": "Registros",
-        "avgAttendance": "Asistencia media"
-      },
-	  "filters": {
-  "from": "Desde",
-  "to": "Hasta",
-  "clear": "Limpiar",
-  "last7": "7 días",
-  "last30": "30 días",
-  "last90": "90 días",
-  "invalidRange": "La fecha «Desde» no puede ser posterior a «Hasta»",
-  "activeRange": "Del {from} al {to}",
-  "allTime": "Mostrando todo el histórico",
-  "refreshing": "Actualizando…"
-},
-      "distributionTitle": "Distribución de Asistencia",
-      "distribution": {
-        "present": "Presentes",
-        "absent": "Ausentes",
-        "late": "Tarde",
-        "excused": "Justificados"
-      },
-      "playersStatsTitle": "Estadísticas por Jugador",
-      "columns": {
-        "number": "#",
-        "player": "Jugador",
-        "total": "Total",
-        "attendancePct": "% Asistencia"
-      },
-      "ghostBadge": "sin cuenta",
-      "noStats": "No hay estadísticas de asistencia todavía"
-    }
-  },
   "MatchRotations": {
-  "title": "Rotación por puestos",
-  "subtitle": "Cada fila es un puesto y cada barra, una jugadora con sus minutos. Toca una barra para cambiarla y el hueco punteado para añadir la siguiente.",
-  "format": "Tipo de partido",
-  "formatFiba": "FIBA",
-  "format4": "4 Cuartos",
-  "format6": "6 Periodos",
-  "minutesPerPeriod": "Minutos por cuarto/periodo",
-  "formatHint": "{periods} periodos de {minutes} minutos · cada puesto debe sumar {minutes}'",
-  "quarterWord": "cuarto",
-  "periodWord": "periodo",
-  "copyFrom": "Copiar de…",
-  "clear": "Vaciar",
-  "clearConfirm": "¿Vaciar todas las barras de este cuarto?",
-  "notes": "Notas",
-  "notesPlaceholder": "Alternativas, ideas para este cuarto…",
-  "positionLabel": "Puesto {n}",
-  "positions": { "pg": "Base", "sg": "Escolta", "sf": "Alero", "pf": "Ala-pívot", "c": "Pívot" },
-  "addSlot": "Añadir jugadora",
-  "editSlot": "Editar barra",
-  "player": "Jugadora",
-  "selectPlayer": "Selecciona jugadora…",
-  "start": "Desde (min)",
-  "end": "Hasta (min)",
-  "save": "Guardar",
-  "remove": "Quitar",
-  "conflictsTitle": "Solapes detectados",
-  "conflictLine": "Periodo {period}: {player} está en dos puestos a la vez",
-  "incomplete": "Incompleto",
-  "complete": "Completo",
-  "saveBtn": "Guardar rotación",
-  "saving": "Guardando…",
-  "plannedMinutes": "Minutos planificados por jugadora"
-},
+	  "title": "Rotación por puestos",
+	  "subtitle": "Cada fila es un puesto y cada barra, una jugadora con sus minutos. Toca una barra para cambiarla y el hueco punteado para añadir la siguiente.",
+	  "format": "Tipo de partido",
+	  "formatFiba": "FIBA",
+	  "format4": "4 Cuartos",
+	  "format6": "6 Periodos",
+	  "minutesPerPeriod": "Minutos por cuarto/periodo",
+	  "formatHint": "{periods} periodos de {minutes} minutos · cada puesto debe sumar {minutes}'",
+	  "quarterWord": "cuarto",
+	  "periodWord": "periodo",
+	  "copyFrom": "Copiar de…",
+	  "clear": "Vaciar",
+	  "clearConfirm": "¿Vaciar todas las barras de este cuarto?",
+	  "notes": "Notas",
+	  "notesPlaceholder": "Alternativas, ideas para este cuarto…",
+	  "positionLabel": "Puesto {n}",
+	  "positions": { "pg": "Base", "sg": "Escolta", "sf": "Alero", "pf": "Ala-pívot", "c": "Pívot" },
+	  "addSlot": "Añadir jugadora",
+	  "editSlot": "Editar barra",
+	  "player": "Jugadora",
+	  "selectPlayer": "Selecciona jugadora…",
+	  "start": "Desde (min)",
+	  "end": "Hasta (min)",
+	  "save": "Guardar",
+	  "remove": "Quitar",
+	  "conflictsTitle": "Solapes detectados",
+	  "conflictLine": "Periodo {period}: {player} está en dos puestos a la vez",
+	  "incomplete": "Incompleto",
+	  "complete": "Completo",
+	  "saveBtn": "Guardar rotación",
+	  "saving": "Guardando…",
+	  "plannedMinutes": "Minutos planificados por jugadora"
+	},
   "AdminUsers": {
     "loading": "Cargando usuarios...",
     "errorNoPermission": "No tienes permiso para acceder a esta sección",
@@ -3636,15 +3646,7 @@
     "deleting": "Eliminando...",
     "deleteButton": "Eliminar usuario"
   },
-  
-  "Sports": {
-    "BASKETBALL": "Baloncesto",
-    "PADEL": "Pádel",
-    "FOOTBALL": "Fútbol",
-    "HANDBALL": "Balonmano",
-    "VOLLEYBALL": "Voleibol",
-    "TENNIS": "Tenis"
-  },
+
   "Positions": {
     "Base": "Base",
     "Escolta": "Escolta",
@@ -3653,6 +3655,7 @@
     "Pívot": "Pívot",
     "Sin posición": "Sin posición"
   },
+
   "Cookies": {
   "ariaLabel": "Aviso de cookies",
   "title": "🍪 Usamos cookies",

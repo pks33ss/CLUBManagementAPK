@@ -1,4 +1,4 @@
-import api from '@/lib/api'
+import api, { cachedGet } from '@/lib/api'
 
 export type MembershipRole = 'PLAYER' | 'ASSISTANT' | 'COACH' | 'ADMIN_TEAM'
 
@@ -15,8 +15,13 @@ export type TeamPermissions = {
 }
 
 export const permissionsApi = {
+  // ✅ Usado por el PermissionsProvider (por club) - AHORA CON CACHÉ
+  async myPermissions(clubId: string): Promise<any> {
+    return cachedGet<any>(`/clubs/${clubId}/permissions/me`)
+  },
+
+  // ✅ Usado por el hook usePermissions (por equipo) - AHORA CON CACHÉ
   async getForTeam(teamId: string): Promise<TeamPermissions> {
-    const { data } = await api.get(`/teams/${teamId}/permissions/me`)
-    return data
+    return cachedGet<TeamPermissions>(`/teams/${teamId}/permissions/me`)
   },
 }
