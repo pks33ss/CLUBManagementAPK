@@ -1331,19 +1331,19 @@ export default function StatSessionView({
                         .map((c) => renderPlayerCell(c, p))}
                       <td className="px-1 py-1 text-center">
                         {canManage && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              removePlayer(
-                                p.userId,
-                                `${p.user.name} ${p.user.lastName}`,
-                              )
-                            }
-                            className="text-danger/70 hover:text-danger transition opacity-0 group-hover:opacity-100 p-1"
-                            title={t('sessionRemovePlayer')}
-                          >
-                            🗑️
-                          </button>
+<button
+  type="button"
+  onClick={() =>
+    removePlayer(
+      p.userId,
+      `${p.user.name} ${p.user.lastName}`,
+    )
+  }
+  className="text-danger/70 hover:text-danger transition p-1"
+  title={t('sessionRemovePlayer')}
+>
+  🗑️
+</button>
                         )}
                       </td>
                     </tr>
@@ -1427,14 +1427,14 @@ export default function StatSessionView({
                         .map((c) => renderOpponentCell(c, op))}
                       <td className="px-1 py-1 text-center">
                         {canManage && (
-                          <button
-                            type="button"
-                            onClick={() => removeOpponent(op)}
-                            className="text-danger/70 hover:text-danger transition opacity-0 group-hover:opacity-100 p-1"
-                            title={t('sessionOpponentsRemove')}
-                          >
-                            🗑️
-                          </button>
+<button
+  type="button"
+  onClick={() => removeOpponent(op)}
+  className="text-danger/70 hover:text-danger transition p-1"
+  title={t('sessionOpponentsRemove')}
+>
+  🗑️
+</button>
                         )}
                       </td>
                     </tr>

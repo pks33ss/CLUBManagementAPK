@@ -5,7 +5,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from '@/navigation'
 import { Link } from '@/navigation'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import api from '@/lib/api'
 import {
   listEmailSettings,
@@ -39,6 +39,7 @@ export default function UsersManagement() {
   const t = useTranslations('AdminUsers')
   const tLicenses = useTranslations('Licenses')
   const router = useRouter()
+  const locale = useLocale()
 
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
@@ -430,6 +431,19 @@ export default function UsersManagement() {
     }
   }
 
+  function formatDate(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  try {
+    return new Date(iso).toLocaleDateString(locale, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })
+  } catch {
+    return '—'
+  }
+}
+
   if (loading) {
     return <div className="text-center py-12 text-text-muted">{t('loading')}</div>
   }
@@ -523,12 +537,13 @@ export default function UsersManagement() {
             </Card>
             
             <div className="overflow-x-auto w-full">
-              <table className="w-full min-w-[1000px]">
+              <table className="w-full min-w-[1150px]">
                 <thead className="bg-surface-elevated">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-text-muted uppercase">{t('columns.user')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-text-muted uppercase">{t('columns.email')}</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-text-muted uppercase">{tLicenses('label')}</th>
+<th className="px-4 py-3 text-left text-xs font-medium text-text-muted uppercase">{t('columns.email')}</th>
+<th className="px-4 py-3 text-left text-xs font-medium text-text-muted uppercase">{t('columns.registered')}</th>
+<th className="px-4 py-3 text-left text-xs font-medium text-text-muted uppercase">{tLicenses('label')}</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-text-muted uppercase">{t('columns.clubs')}</th>
                     <th className="px-4 py-3 text-center text-xs font-medium text-text-muted uppercase">{t('columns.emailToggle')}</th>
                     <th className="px-4 py-3 text-right text-xs font-medium text-text-muted uppercase w-[220px]">{t('columns.actions')}</th>
@@ -554,11 +569,14 @@ export default function UsersManagement() {
     {getRoleText(user.role)}
   </Badge>
 </td>
-                        <td className="px-4 py-4 text-sm text-text-secondary">
-                          {user.email ?? <span className="text-text-muted italic">{t('noEmail')}</span>}
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex flex-col gap-2 w-[160px]">
+<td className="px-4 py-4 text-sm text-text-secondary">
+  {user.email ?? <span className="text-text-muted italic">{t('noEmail')}</span>}
+</td>
+<td className="px-4 py-4 text-sm text-text-secondary whitespace-nowrap">
+  {formatDate(user.createdAt)}
+</td>
+<td className="px-4 py-4">
+  <div className="flex flex-col gap-2 w-[160px]">
                             <div className="flex items-center gap-2">
                               <LicenseBadge value={user.licenseType} variant="outline" />
                               <div className="w-[110px]">
