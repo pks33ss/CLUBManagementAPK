@@ -323,8 +323,8 @@ export default function TeamDetail() {
     }
   }
 
-  const sport = team ? getSportConfig(team.sport) : null
-  const sportInDevelopment = team ? isSportInDevelopment(team.sport) : false
+const sport = team ? getSportConfig(team.sport) ?? getSportConfig('BASKETBALL') : getSportConfig('BASKETBALL')
+const sportInDevelopment = team ? isSportInDevelopment(team.sport) : false
 
   const players = team
     ? team.memberships.filter((m) => (m.roles ?? [m.role]).includes('PLAYER'))
