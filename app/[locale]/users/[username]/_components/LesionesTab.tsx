@@ -36,11 +36,12 @@ export default function LesionesTab({
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set())
 
-  const toggleNotes = (injuryId: string) => {
+  const toggleNote = (injuryId: string, noteIndex: number) => {
+    const key = `${injuryId}-${noteIndex}`
     setExpandedNotes((prev) => {
       const next = new Set(prev)
-      if (next.has(injuryId)) next.delete(injuryId)
-      else next.add(injuryId)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
       return next
     })
   }
@@ -49,9 +50,7 @@ export default function LesionesTab({
 
   const handleDelete = async (injury: Injury) => {
     if (
-      !window.confirm(
-        t('deleteConfirm', { description: injury.description }),
-      )
+      !window.confirm(t('deleteConfirm', { description: injury.description }))
     ) {
       return
     }
@@ -59,6 +58,7 @@ export default function LesionesTab({
     try {
       const { usersApi } = await import('@/lib/api/users')
       await usersApi.deleteInjury(userId, injury.id)
+      // Actualización optimista
       setInjuries(injuries.filter((i) => i.id !== injury.id))
     } catch (err: any) {
       alert(err.response?.data?.message || t('deleteError'))
@@ -168,37 +168,32 @@ export default function LesionesTab({
                         </p>
                       )}
 
-                      {/* NOTAS DESPLEGABLES */}
+                      {/* NOTAS DESPLEGABLES INDIVIDUALMENTE */}
                       {inj.notes && Array.isArray(inj.notes) && inj.notes.length > 0 && (
-                        <div className="mt-2">
-                          <button
-                            type="button"
-                            onClick={() => toggleNotes(inj.id)}
-                            className="flex items-center gap-1.5 text-xs text-brand-primary hover:text-brand-primary/80 transition"
-                          >
-                            <span className="text-sm">
-                              {expandedNotes.has(inj.id) ? '▼' : '▶'}
-                            </span>
-                            <span>
-                              {inj.notes.length}{' '}
-                              {inj.notes.length === 1 ? 'nota' : 'notas'}
-                            </span>
-                          </button>
-                          {expandedNotes.has(inj.id) && (
-                            <div className="mt-2 space-y-1.5 pl-4 border-l-2 border-brand-primary/30">
-                              {inj.notes.map((note, idx) => (
-                                <p
-                                  key={idx}
-                                  className="text-sm text-text-secondary whitespace-pre-wrap"
+                        <div className="mt-3 space-y-2">
+                          {inj.notes.map((note, idx) => {
+                            const key = `${inj.id}-${idx}`
+                            const isExpanded = expandedNotes.has(key)
+                            return (
+                              <div key={idx} className="border-l-2 border-brand-primary/30 pl-3">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleNote(inj.id, idx)}
+                                  className="flex items-center gap-1.5 text-xs text-brand-primary hover:text-brand-primary/80 transition"
                                 >
-                                  <span className="text-text-muted text-xs mr-1">
-                                    #{idx + 1}
+                                  <span className="text-sm">
+                                    {isExpanded ? '▼' : '▶'}
                                   </span>
-                                  {note}
-                                </p>
-                              ))}
-                            </div>
-                          )}
+                                  <span>Nota {idx + 1}</span>
+                                </button>
+                                {isExpanded && (
+                                  <p className="text-sm text-text-secondary mt-1.5 whitespace-pre-wrap">
+                                    {note}
+                                  </p>
+                                )}
+                              </div>
+                            )
+                          })}
                         </div>
                       )}
                     </div>

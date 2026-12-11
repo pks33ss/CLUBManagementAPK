@@ -54,8 +54,7 @@ export default function InjuryModal({
   const isEdit = !!injury
 
   const [form, setForm] = useState({
-    date:
-      toDateInput(injury?.date ?? new Date().toISOString()) || '',
+    date: toDateInput(injury?.date ?? new Date().toISOString()) || '',
     description: injury?.description ?? '',
     bodyPart: injury?.bodyPart ?? '',
     severity: injury?.severity ?? '',
@@ -113,12 +112,16 @@ export default function InjuryModal({
       }
 
       let updatedInjury: Injury | undefined
-if (isEdit) {
-  updatedInjury = await usersApi.updateInjury(userId, injury!.id, payload)
-} else {
-  updatedInjury = await usersApi.createInjury(userId, payload)
-}
-onSuccess(updatedInjury)
+      if (isEdit) {
+        updatedInjury = await usersApi.updateInjury(
+          userId,
+          injury!.id,
+          payload,
+        )
+      } else {
+        updatedInjury = await usersApi.createInjury(userId, payload)
+      }
+      onSuccess(updatedInjury)
     } catch (err: any) {
       setError(err.response?.data?.message || t('errorSave'))
     } finally {
@@ -163,9 +166,7 @@ onSuccess(updatedInjury)
           label={t('descriptionLabel')}
           type="text"
           value={form.description}
-          onChange={(e) =>
-            setForm({ ...form, description: e.target.value })
-          }
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
           placeholder={t('descriptionPlaceholder')}
           disabled={saving}
           required
