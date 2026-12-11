@@ -113,14 +113,12 @@ export default function InjuryModal({
       }
 
       let updatedInjury: Injury | undefined
-      if (isEdit) {
-        const res = await usersApi.updateInjury(userId, injury!.id, payload)
-        updatedInjury = res.data as Injury
-      } else {
-        const res = await usersApi.createInjury(userId, payload)
-        updatedInjury = res.data as Injury
-      }
-      onSuccess(updatedInjury)
+if (isEdit) {
+  updatedInjury = await usersApi.updateInjury(userId, injury!.id, payload)
+} else {
+  updatedInjury = await usersApi.createInjury(userId, payload)
+}
+onSuccess(updatedInjury)
     } catch (err: any) {
       setError(err.response?.data?.message || t('errorSave'))
     } finally {

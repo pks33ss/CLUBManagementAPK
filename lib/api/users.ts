@@ -181,7 +181,7 @@ export const usersApi = {
       actualReturn?: string
       treatment?: string
       doctor?: string
-      notes?: string
+      notes?: string[] 
     },
   ): Promise<Injury> {
     const { data } = await api.post(`/users/${userId}/injuries`, payload)
@@ -201,7 +201,7 @@ export const usersApi = {
       actualReturn: string
       treatment: string
       doctor: string
-      notes: string
+      notes: string[]  
     }>,
   ): Promise<Injury> {
     const { data } = await api.put(
