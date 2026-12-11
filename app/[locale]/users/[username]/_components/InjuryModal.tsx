@@ -11,10 +11,9 @@ interface Props {
   userId: string
   injury: Injury | null
   onClose: () => void
-  onSuccess: () => Promise<void> | void
+  onSuccess: (updatedInjury?: Injury) => void
 }
 
-// value que se guarda en BD (en español) -> clave del diccionario
 const BODY_PARTS: { value: string; key: string }[] = [
   { value: 'Cabeza', key: 'head' },
   { value: 'Cuello', key: 'neck' },
@@ -33,7 +32,6 @@ const BODY_PARTS: { value: string; key: string }[] = [
 ]
 
 const SEVERITIES: string[] = ['leve', 'moderada', 'grave']
-
 const STATUSES: InjuryStatus[] = ['ACTIVE', 'RECOVERED', 'CHRONIC']
 
 function toDateInput(iso: string | null): string {
@@ -56,7 +54,8 @@ export default function InjuryModal({
   const isEdit = !!injury
 
   const [form, setForm] = useState({
-    date: toDateInput(injury?.date ?? new Date().toISOString()) || '',
+    date:
+      toDateInput(injury?.date ?? new Date().toISOString()) || '',
     description: injury?.description ?? '',
     bodyPart: injury?.bodyPart ?? '',
     severity: injury?.severity ?? '',
@@ -65,10 +64,30 @@ export default function InjuryModal({
     actualReturn: toDateInput(injury?.actualReturn ?? null),
     treatment: injury?.treatment ?? '',
     doctor: injury?.doctor ?? '',
-    notes: injury?.notes ?? '',
+    notes: Array.isArray(injury?.notes)
+      ? injury!.notes
+      : injury?.notes
+        ? [injury.notes]
+        : [],
   })
+
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  const addNote = () => {
+    setForm({ ...form, notes: [...form.notes, ''] })
+  }
+
+  const updateNote = (index: number, value: string) => {
+    const newNotes = [...form.notes]
+    newNotes[index] = value
+    setForm({ ...form, notes: newNotes })
+  }
+
+  const removeNote = (index: number) => {
+    const newNotes = form.notes.filter((_, i) => i !== index)
+    setForm({ ...form, notes: newNotes })
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -90,16 +109,18 @@ export default function InjuryModal({
         actualReturn: form.actualReturn || undefined,
         treatment: form.treatment.trim() || undefined,
         doctor: form.doctor.trim() || undefined,
-        notes: form.notes.trim() || undefined,
+        notes: form.notes.filter((n) => n.trim()),
       }
 
+      let updatedInjury: Injury | undefined
       if (isEdit) {
-        await usersApi.updateInjury(userId, injury!.id, payload)
+        const res = await usersApi.updateInjury(userId, injury!.id, payload)
+        updatedInjury = res.data as Injury
       } else {
-        await usersApi.createInjury(userId, payload)
+        const res = await usersApi.createInjury(userId, payload)
+        updatedInjury = res.data as Injury
       }
-
-      await onSuccess()
+      onSuccess(updatedInjury)
     } catch (err: any) {
       setError(err.response?.data?.message || t('errorSave'))
     } finally {
@@ -166,7 +187,6 @@ export default function InjuryModal({
               </option>
             ))}
           </Select>
-
           <Select
             label={t('severityLabel')}
             value={form.severity}
@@ -219,13 +239,52 @@ export default function InjuryModal({
           disabled={saving}
         />
 
-        <Textarea
-          label={t('notesLabel')}
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
-          rows={3}
-          disabled={saving}
-        />
+        {/* SECCIÓN DE NOTAS MÚLTIPLES */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="block text-sm font-medium text-text-secondary">
+              {t('notesLabel')}
+            </label>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={addNote}
+              disabled={saving}
+            >
+              + Añadir nota
+            </Button>
+          </div>
+
+          {form.notes.length === 0 && (
+            <p className="text-xs text-text-muted">
+              No hay notas. Pulsa "Añadir nota" para crear una.
+            </p>
+          )}
+
+          {form.notes.map((note, index) => (
+            <div key={index} className="flex gap-2">
+              <Textarea
+                value={note}
+                onChange={(e) => updateNote(index, e.target.value)}
+                rows={2}
+                disabled={saving}
+                placeholder={`Nota ${index + 1}...`}
+                className="flex-1"
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                onClick={() => removeNote(index)}
+                disabled={saving}
+                className="shrink-0"
+              >
+                🗑️
+              </Button>
+            </div>
+          ))}
+        </div>
 
         {error && (
           <div className="bg-danger/10 text-danger border border-danger/20 p-3 rounded-lg text-sm">
@@ -249,11 +308,7 @@ export default function InjuryModal({
             loading={saving}
             className="flex-1"
           >
-            {saving
-              ? t('saving')
-              : isEdit
-                ? t('saveChanges')
-                : t('create')}
+            {saving ? t('saving') : isEdit ? t('saveChanges') : t('create')}
           </Button>
         </div>
       </form>

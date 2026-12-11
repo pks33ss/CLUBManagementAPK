@@ -24,32 +24,65 @@ const STATUS_VARIANT: Record<
 
 export default function LesionesTab({
   userId,
-  injuries,
+  injuries: initialInjuries,
   canEdit,
   onRefresh,
 }: Props) {
+  const [injuries, setInjuries] = useState<Injury[]>(initialInjuries)
   const t = useTranslations('UserProfile.injuries')
   const locale = useLocale()
   const [editing, setEditing] = useState<Injury | null>(null)
   const [creating, setCreating] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [expandedNotes, setExpandedNotes] = useState<Set<string>>(new Set())
+
+  const toggleNotes = (injuryId: string) => {
+    setExpandedNotes((prev) => {
+      const next = new Set(prev)
+      if (next.has(injuryId)) next.delete(injuryId)
+      else next.add(injuryId)
+      return next
+    })
+  }
 
   const statusLabel = (s: InjuryStatus) => t(`statuses.${s}`)
 
   const handleDelete = async (injury: Injury) => {
-    if (!window.confirm(t('deleteConfirm', { description: injury.description }))) {
+    if (
+      !window.confirm(
+        t('deleteConfirm', { description: injury.description }),
+      )
+    ) {
       return
     }
     setDeletingId(injury.id)
     try {
       const { usersApi } = await import('@/lib/api/users')
       await usersApi.deleteInjury(userId, injury.id)
-      await onRefresh()
+      setInjuries(injuries.filter((i) => i.id !== injury.id))
     } catch (err: any) {
       alert(err.response?.data?.message || t('deleteError'))
     } finally {
       setDeletingId(null)
     }
+  }
+
+  const handleSuccess = (updatedInjury?: Injury) => {
+    setCreating(false)
+    setEditing(null)
+    if (updatedInjury) {
+      const existing = injuries.find((i) => i.id === updatedInjury.id)
+      if (existing) {
+        setInjuries(
+          injuries.map((i) =>
+            i.id === updatedInjury.id ? updatedInjury : i,
+          ),
+        )
+      } else {
+        setInjuries([updatedInjury, ...injuries])
+      }
+    }
+    void onRefresh()
   }
 
   return (
@@ -72,9 +105,7 @@ export default function LesionesTab({
           </div>
 
           {injuries.length === 0 ? (
-            <p className="text-center text-text-muted py-8">
-              {t('empty')}
-            </p>
+            <p className="text-center text-text-muted py-8">{t('empty')}</p>
           ) : (
             <div className="space-y-2">
               {injuries.map((inj) => (
@@ -102,14 +133,18 @@ export default function LesionesTab({
                           <span className="text-text-muted">
                             {t('expectedReturnLabel')}{' '}
                           </span>
-                          {new Date(inj.expectedReturn).toLocaleDateString(locale)}
+                          {new Date(inj.expectedReturn).toLocaleDateString(
+                            locale,
+                          )}
                           {inj.actualReturn && (
                             <>
                               {' · '}
                               <span className="text-text-muted">
                                 {t('actualReturnLabel')}{' '}
                               </span>
-                              {new Date(inj.actualReturn).toLocaleDateString(locale)}
+                              {new Date(inj.actualReturn).toLocaleDateString(
+                                locale,
+                              )}
                             </>
                           )}
                         </p>
@@ -119,7 +154,9 @@ export default function LesionesTab({
                           <span className="text-text-muted">
                             {t('actualReturnLabel')}{' '}
                           </span>
-                          {new Date(inj.actualReturn).toLocaleDateString(locale)}
+                          {new Date(inj.actualReturn).toLocaleDateString(
+                            locale,
+                          )}
                         </p>
                       )}
                       {inj.treatment && (
@@ -130,10 +167,39 @@ export default function LesionesTab({
                           {inj.treatment}
                         </p>
                       )}
-                      {inj.notes && (
-                        <p className="text-sm text-text-secondary mt-1 whitespace-pre-wrap">
-                          {inj.notes}
-                        </p>
+
+                      {/* NOTAS DESPLEGABLES */}
+                      {inj.notes && Array.isArray(inj.notes) && inj.notes.length > 0 && (
+                        <div className="mt-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleNotes(inj.id)}
+                            className="flex items-center gap-1.5 text-xs text-brand-primary hover:text-brand-primary/80 transition"
+                          >
+                            <span className="text-sm">
+                              {expandedNotes.has(inj.id) ? '▼' : '▶'}
+                            </span>
+                            <span>
+                              {inj.notes.length}{' '}
+                              {inj.notes.length === 1 ? 'nota' : 'notas'}
+                            </span>
+                          </button>
+                          {expandedNotes.has(inj.id) && (
+                            <div className="mt-2 space-y-1.5 pl-4 border-l-2 border-brand-primary/30">
+                              {inj.notes.map((note, idx) => (
+                                <p
+                                  key={idx}
+                                  className="text-sm text-text-secondary whitespace-pre-wrap"
+                                >
+                                  <span className="text-text-muted text-xs mr-1">
+                                    #{idx + 1}
+                                  </span>
+                                  {note}
+                                </p>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
 
@@ -174,11 +240,7 @@ export default function LesionesTab({
             setCreating(false)
             setEditing(null)
           }}
-          onSuccess={async () => {
-            setCreating(false)
-            setEditing(null)
-            await onRefresh()
-          }}
+          onSuccess={handleSuccess}
         />
       )}
     </>

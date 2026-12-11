@@ -134,7 +134,7 @@ export interface Injury {
   actualReturn: string | null
   treatment: string | null
   doctor: string | null
-  notes: string | null
+  notes: string[] 
   createdAt: string
   updatedAt: string
 }
