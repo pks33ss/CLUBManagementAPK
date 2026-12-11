@@ -8,6 +8,7 @@ import { ActiveTeamProvider } from '@/lib/ActiveTeamContext'
 import { PermissionsProvider } from '@/lib/permissions/permissions-provider'
 import { Providers } from '../providers'
 import SessionBridge from '@/components/session/SessionBridge'
+import ThemeInjector from '@/components/ThemeInjector'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -43,18 +44,18 @@ export default async function LocaleLayout({
   const { locale } = await params
   const messages = await getMessages()
 
-  return (
-    <div className={`${inter.variable} font-sans`}>
-      <NextIntlClientProvider messages={messages}>
-        <SessionBridge />
-        <Providers>
-          <ActiveTeamProvider>
-            <PermissionsProvider>
-              <ClientLayout>{children}</ClientLayout>
-            </PermissionsProvider>
-          </ActiveTeamProvider>
-        </Providers>
-      </NextIntlClientProvider>
-    </div>
-  )
+return (
+  <div className={`${inter.variable} font-sans`}>
+<NextIntlClientProvider messages={messages}>
+  <SessionBridge />
+  <Providers>
+    <ActiveTeamProvider>
+      <PermissionsProvider>
+        <ClientLayout>{children}</ClientLayout>
+      </PermissionsProvider>
+    </ActiveTeamProvider>
+  </Providers>
+</NextIntlClientProvider>
+  </div>
+)
 }

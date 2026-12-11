@@ -6,17 +6,17 @@
 
 @layer base {
   :root {
-    /* Colores por defecto (fallback) — se sobrescriben por club/equipo */
-    --brand-primary: #00E676;      /* Verde vibrante por defecto */
-    --brand-primary-dark: #00A152; /* Verde oscuro para hover */
-    --brand-primary-light: #69F0AE;/* Verde claro para acentos */
-    --brand-secondary: #0A0A0A;    /* Negro profundo */
-    
-    /* Superficies (no cambian con el club/equipo) */
-    --bg-base: #0A0A0A;
-    --surface: #181818;
-    --surface-elevated: #242424;
-    --border-subtle: #2A2A2A;
+  /* Colores por defecto (fallback) — se sobrescriben por club/equipo */
+  --brand-primary: #00E676;
+  --brand-primary-dark: #00A152;
+  --brand-primary-light: #69F0AE;
+  --brand-secondary: #0A0A0A;
+
+  /* Superficies derivadas del secundario (se sobrescriben dinámicamente) */
+  --bg-base: var(--brand-secondary);
+  --surface: #181818;
+  --surface-elevated: #242424;
+  --border-subtle: #2A2A2A;
     
     /* Texto */
     --text-primary: #FFFFFF;

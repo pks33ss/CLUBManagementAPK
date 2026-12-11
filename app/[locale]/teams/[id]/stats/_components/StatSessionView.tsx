@@ -1161,21 +1161,31 @@ export default function StatSessionView({
                 disabled={!canManage}
               />
             </div>
-            {canManage && (
-              <Button
-                onClick={saveHeader}
-                loading={isSavingHeader}
-                disabled={
-                  isSavingHeader ||
-                  (editLabel === session.label &&
-                    editDate ===
-                      new Date(session.statDate).toISOString().slice(0, 10))
-                }
-                size="sm"
-              >
-                {t('sessionSaveChanges')}
-              </Button>
-            )}
+{canManage && (
+  <div className="flex gap-2">
+    <Button
+      onClick={saveHeader}
+      loading={isSavingHeader}
+      disabled={
+        isSavingHeader ||
+        (editLabel === session.label &&
+          editDate ===
+            new Date(session.statDate).toISOString().slice(0, 10))
+      }
+      size="sm"
+    >
+      {t('sessionSaveChanges')}
+    </Button>
+    <Button
+      size="sm"
+      variant="secondary"
+      onClick={deleteSession}
+      className="!text-danger"
+    >
+      {t('sessionDeleteButton')}
+    </Button>
+  </div>
+)}
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2 items-center">
@@ -1269,28 +1279,19 @@ export default function StatSessionView({
             <h3 className="text-lg font-semibold text-text-primary">
               {t('playersTitle', { count: players.length })}
             </h3>
-            <div className="flex flex-wrap gap-2 items-center">
-              {canManage && saveBar}
-              <GearButton
-                onClick={() => setShowColumnSettings(true)}
-                title="Configurar columnas"
-              />
-              {canManage && (
-                <>
-                  <Button size="sm" onClick={openAddModal}>
-                    {t('sessionAddPlayer')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={deleteSession}
-                    className="!text-danger"
-                  >
-                    {t('sessionDeleteButton')}
-                  </Button>
-                </>
-              )}
-            </div>
+<div className="flex flex-wrap gap-2 items-center">
+  {canManage && saveBar}
+
+  <GearButton
+    onClick={() => setShowColumnSettings(true)}
+    title="Configurar columnas"
+  />
+  {canManage && (
+    <Button size="sm" onClick={openAddModal}>
+      {t('sessionAddPlayer')}
+    </Button>
+  )}
+</div>
           </div>
 
           {players.length === 0 ? (

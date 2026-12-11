@@ -311,6 +311,7 @@ const handleNewSessionCreated = (sessionId: string) => {
   setShowNewSessionModal(false)
   setMode('session')
   setSelectedSessionId(sessionId)
+  invalidateCache(`/teams/${teamId}/stat-sessions`)
   loadSessions()
 }
 
@@ -321,10 +322,11 @@ const handleNewSessionCreated = (sessionId: string) => {
     loadCustomSessions()
   }
 
-  const handleSessionDeleted = () => {
-    setSelectedSessionId(null)
-    loadSessions()
-  }
+const handleSessionDeleted = () => {
+  setSelectedSessionId(null)
+  invalidateCache(`/teams/${teamId}/stat-sessions`)
+  loadSessions()
+}
 
   const openSession = (sessionId: string) => {
     if (!canViewStats) return

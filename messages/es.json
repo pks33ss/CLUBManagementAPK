@@ -2902,6 +2902,7 @@
       "description": "Los colores se heredan del club activo, y cada equipo puede sobreescribirlos.",
       "selectActiveTeam": "Selecciona un equipo activo para ver y editar sus colores.",
       "currentColors": "Colores actuales (definidos por: <strong>{source}</strong>)",
+	  "currentColorsPrefix": "Colores actuales (definidos por:",
       "sources": {
         "team": "equipo activo",
         "club": "club",

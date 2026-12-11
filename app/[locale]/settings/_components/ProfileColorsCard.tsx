@@ -5,6 +5,8 @@
 import { useEffect, useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Card, CardBody } from '@/components/ui'
+import ColorPickerButton from '@/components/ColorPickerButton'
+import { COLOR_PALETTE, getCompatibleSecondaries } from '@/lib/colors/palette'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
 import { usePermissions } from '@/lib/usePermissions'
 import { clubsApi } from '@/lib/api/clubs'
@@ -317,8 +319,8 @@ export default function ProfileColorsCard() {
 
         <div className="bg-surface-elevated rounded-lg border border-border-subtle p-4 mb-6">
           <p className="text-xs text-text-muted mb-3">
-  {t('currentColorsPrefix')} <strong>{source}</strong>)
-</p>
+            {t('currentColorsPrefix')} <strong>{source}</strong>)
+          </p>
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-3">
               <div
@@ -389,43 +391,27 @@ export default function ProfileColorsCard() {
               <p className="text-sm text-text-muted">{t('loading')}</p>
             ) : (
               <div className="space-y-4">
+                {/* COLORES DEL CLUB */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-text-secondary mb-1">
-                      {t('primaryColor')}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={clubColorPrimary}
-                        onChange={(e) => setClubColorPrimary(e.target.value)}
-                        disabled={!canEditClub}
-                        className="w-10 h-10 rounded border border-border-subtle cursor-pointer bg-surface-elevated disabled:opacity-50"
-                      />
-                      <span className="text-xs text-text-muted font-mono">
-                        {clubColorPrimary}
-                      </span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-text-secondary mb-1">
-                      {t('secondaryColor')}
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={clubColorSecondary}
-                        onChange={(e) => setClubSecondary(e.target.value)}
-                        disabled={!canEditClub}
-                        className="w-10 h-10 rounded border border-border-subtle cursor-pointer bg-surface-elevated disabled:opacity-50"
-                      />
-                      <span className="text-xs text-text-muted font-mono">
-                        {clubColorSecondary}
-                      </span>
-                    </div>
-                  </div>
+                  <ColorPickerButton
+                    colors={COLOR_PALETTE}
+                    selected={clubColorPrimary}
+                    onSelect={setClubColorPrimary}
+                    disabled={!canEditClub}
+                    label={t('primaryColor')}
+                  />
+                  <ColorPickerButton
+                    colors={getCompatibleSecondaries(clubColorPrimary)}
+                    selected={clubColorSecondary}
+                    onSelect={setClubSecondary}
+                    disabled={!canEditClub}
+                    primaryHex={clubColorPrimary}
+                    showContrastWarning={true}
+                    label={t('secondaryColor')}
+                  />
                 </div>
 
+                {/* LOGO DEL CLUB */}
                 <div>
                   <label className="block text-xs text-text-secondary mb-1">
                     {t('clubLogo')}
@@ -547,43 +533,27 @@ export default function ProfileColorsCard() {
           </div>
 
           <div className="space-y-4">
+            {/* COLORES DEL EQUIPO */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs text-text-secondary mb-1">
-                  {t('primaryColor')}
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={teamColorPrimary}
-                    onChange={(e) => setTeamColorPrimary(e.target.value)}
-                    disabled={!canEditTeam}
-                    className="w-10 h-10 rounded border border-border-subtle cursor-pointer bg-surface-elevated disabled:opacity-50"
-                  />
-                  <span className="text-xs text-text-muted font-mono">
-                    {teamColorPrimary}
-                  </span>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-text-secondary mb-1">
-                  {t('secondaryColor')}
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={teamColorSecondary}
-                    onChange={(e) => setTeamSecondary(e.target.value)}
-                    disabled={!canEditTeam}
-                    className="w-10 h-10 rounded border border-border-subtle cursor-pointer bg-surface-elevated disabled:opacity-50"
-                  />
-                  <span className="text-xs text-text-muted font-mono">
-                    {teamColorSecondary}
-                  </span>
-                </div>
-              </div>
+              <ColorPickerButton
+                colors={COLOR_PALETTE}
+                selected={teamColorPrimary}
+                onSelect={setTeamColorPrimary}
+                disabled={!canEditTeam}
+                label={t('primaryColor')}
+              />
+              <ColorPickerButton
+                colors={getCompatibleSecondaries(teamColorPrimary)}
+                selected={teamColorSecondary}
+                onSelect={setTeamSecondary}
+                disabled={!canEditTeam}
+                primaryHex={teamColorPrimary}
+                showContrastWarning={true}
+                label={t('secondaryColor')}
+              />
             </div>
 
+            {/* LOGO DEL EQUIPO */}
             <div>
               <label className="block text-xs text-text-secondary mb-1">
                 {t('teamLogo')}

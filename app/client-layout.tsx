@@ -15,6 +15,7 @@ import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
 import RegisterServiceWorker from '@/components/RegisterServiceWorker'
 import InstallPrompt from '@/components/InstallPrompt'
 import CookieBanner from '@/components/CookieBanner'
+import ThemeApplier from '@/components/ThemeApplier'
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -257,7 +258,8 @@ useEffect(() => {
     },
   })
 
-  return (
+return (
+  <ThemeApplier>
     <div className="min-h-screen bg-bg-base">
       {/* BARRA SUPERIOR */}
       <nav className="bg-surface border-b border-border-subtle sticky top-0 z-30">
@@ -634,5 +636,6 @@ useEffect(() => {
       {/* Lote 3B — Banner de cookies */}
       <CookieBanner />
     </div>
+    </ThemeApplier>
   )
 }
