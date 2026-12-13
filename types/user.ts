@@ -64,6 +64,7 @@ export interface UserMe {
   role: string
   licenseType: LicenseType
   licenseSport?: Sport | null
+    licenseExpiresAt?: string | null
   isGhost: boolean
   createdAt: string
 

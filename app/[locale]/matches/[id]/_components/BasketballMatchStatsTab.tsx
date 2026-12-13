@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import api from '@/lib/api'
+import api, { invalidateCache } from '@/lib/api'
 import {
   matchesApi,
   type BasketballMatchStats,
@@ -1777,6 +1777,7 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
   const isClosed = match.status === 'FINISHED'
 
   const [stats, setStats] = useState<BasketballMatchStats | null>(null)
+  const [version, setVersion] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -1792,6 +1793,7 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
   const [teamDraft, setTeamDraft] = useState<Record<string, StatDraft>>({})
   const [oppDraft, setOppDraft] = useState<Record<string, StatDraft>>({})
   const [saving, setSaving] = useState(false)
+  const [togglingStatus, setTogglingStatus] = useState(false)
   const [saveProgress, setSaveProgress] = useState({ done: 0, total: 0 })
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -1816,17 +1818,17 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
   const MAX_OPPONENTS = 15
   const remainingSlots = MAX_OPPONENTS - opponents.length
 
-  const load = () => {
-    if (!stats) setLoading(true)
-    setError(null)
-    matchesApi
-      .getBasketballStats(match.id)
-      .then((d) => setStats(d))
-      .catch((err) => {
-        setError(err.response?.data?.message || t('errorLoad'))
-      })
-      .finally(() => setLoading(false))
-  }
+const load = () => {
+  if (!stats) setLoading(true)
+  setError(null)
+  api
+    .get(`/matches/${match.id}/basketball-stats`)
+    .then((res) => setStats(res.data))
+    .catch((err) => {
+      setError(err.response?.data?.message || t('errorLoad'))
+    })
+    .finally(() => setLoading(false))
+}
 
   const loadOpponents = () => {
     api
@@ -1835,11 +1837,11 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
       .catch(() => setOpponents([]))
   }
 
-  useEffect(() => {
-    load()
-    loadOpponents()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [match.id, match.status])
+useEffect(() => {
+  load()
+  loadOpponents()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [match.id, match.status, version])
 
   useEffect(() => {
     if (!showAddModal || addTab !== 'club') return
@@ -1896,18 +1898,28 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showAddOpponentModal, newOpponentsCount, remainingSlots])
 
-  const handleToggleStatus = async () => {
-        if (!guardDirty()) return
-    const nextStatus = isClosed ? 'SCHEDULED' : 'FINISHED'
-    const message = isClosed ? t('reopenConfirm') : t('closeConfirm')
-    if (!confirm(message)) return
-    try {
-      await api.patch(`/matches/${match.id}/status`, { status: nextStatus })
-      onUpdate()
-    } catch (err: any) {
-      alert(err.response?.data?.message || t('toggleStatusError'))
-    }
+const handleToggleStatus = async () => {
+  if (!guardDirty()) return
+  if (togglingStatus) return
+  const nextStatus = isClosed ? 'SCHEDULED' : 'FINISHED'
+  const message = isClosed ? t('reopenConfirm') : t('closeConfirm')
+  if (!confirm(message)) return
+
+  setTogglingStatus(true)
+  try {
+    await api.patch(`/matches/${match.id}/status`, { status: nextStatus })
+    invalidateCache(`/matches/${match.id}`)         // ← añadir
+    invalidateCache(`/matches/${match.id}/stats`)   // ← añadir
+    invalidateCache(`/matches/${match.id}/opponents`) // ← añadir
+    load()
+    loadOpponents()
+    onUpdate()
+  } catch (err: any) {
+    alert(err.response?.data?.message || t('toggleStatusError'))
+  } finally {
+    setTogglingStatus(false)
   }
+}
 
   
 
@@ -2042,13 +2054,14 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
       return
     }
 
-    setTeamDraft({})
-    setOppDraft({})
-    setSaveProgress({ done: 0, total: 0 })
-    load()
-    loadOpponents()
-    onUpdate()
-  }
+  setTeamDraft({})
+  setOppDraft({})
+  setSaveProgress({ done: 0, total: 0 })
+  setVersion((v) => v + 1)
+  load()
+  loadOpponents()
+  onUpdate()
+}
 
   const handleDiscard = () => {
     if (!hasDraft || saving) return
@@ -2116,31 +2129,35 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
     }
   }
 
-  const handleExclude = async (row: RosterRow) => {
-    if (isClosed) return
-        if (!guardDirty()) return
-    const name = `${row.name} ${row.lastName}`
-    if (!confirm(t('excludeConfirm', { name }))) return
-    try {
-      await matchesApi.setPlayerExclusion(match.id, row.userId, true)
-      load()
-      onUpdate()
-    } catch (err: any) {
-      alert(err.response?.data?.message || t('excludeError'))
-    }
+const handleExclude = async (row: RosterRow) => {
+  if (isClosed) return
+  if (!guardDirty()) return
+  const name = `${row.name} ${row.lastName}`
+  if (!confirm(t('excludeConfirm', { name }))) return
+  try {
+    await matchesApi.setPlayerExclusion(match.id, row.userId, true)
+    invalidateCache(`/matches/${match.id}`)
+    invalidateCache(`/matches/${match.id}/stats`)
+    load()
+    onUpdate()
+  } catch (err: any) {
+    alert(err.response?.data?.message || t('excludeError'))
   }
+}
 
-  const handleInclude = async (userId: string, name: string) => {
-    if (isClosed) return
-    if (!confirm(t('includeConfirm', { name }))) return
-    try {
-      await matchesApi.setPlayerExclusion(match.id, userId, false)
-      load()
-      onUpdate()
-    } catch (err: any) {
-      alert(err.response?.data?.message || t('includeError'))
-    }
+const handleInclude = async (userId: string, name: string) => {
+  if (isClosed) return
+  if (!confirm(t('includeConfirm', { name }))) return
+  try {
+    await matchesApi.setPlayerExclusion(match.id, userId, false)
+    invalidateCache(`/matches/${match.id}`)
+    invalidateCache(`/matches/${match.id}/stats`)
+    load()
+    onUpdate()
+  } catch (err: any) {
+    alert(err.response?.data?.message || t('includeError'))
   }
+}
 
   const handleAddPlayer = async (userId: string) => {
     if (isClosed) return
@@ -2550,14 +2567,20 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
                   {t('importButton')}
                 </Button>
               )}
-              <Button
-                size="sm"
-                variant={isClosed ? 'secondary' : 'primary'}
-                onClick={handleToggleStatus}
-                className={isClosed ? '!text-brand-primary' : ''}
-              >
-                {isClosed ? t('editMatch') : t('closeMatch')}
-              </Button>
+<Button
+  size="sm"
+  variant={isClosed ? 'secondary' : 'primary'}
+  onClick={handleToggleStatus}
+  disabled={togglingStatus}
+  loading={togglingStatus}
+  className={isClosed ? '!text-brand-primary' : ''}
+>
+  {togglingStatus
+    ? t('processing')
+    : isClosed
+      ? t('editMatch')
+      : t('closeMatch')}
+</Button>
             </div>
           </div>
 

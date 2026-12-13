@@ -2045,12 +2045,16 @@
     "updateError": "No se pudo actualizar la licencia",
     "sportLabel": "Deporte de la licencia",
     "sportHint": "Solo se aplica a la licencia Beta",
+	"trial": "Pruebas",
+	"trialExpiry": "Caducidad de la prueba",
+	"trialExpiryHint": "Fecha en la que termina el periodo de pruebas",
     "types": {
       "BETA": "Beta",
       "FREE": "Gratis",
       "BASIC": "Básica",
       "PRO": "Pro",
-      "ENTERPRISE": "Enterprise"
+      "ENTERPRISE": "Enterprise",
+	  "TRIAL": "Pruebas" 
     }
   },
  "MenuTabs": {
@@ -2971,7 +2975,8 @@
   "MatchDetail": {
     "loadingMatch": "Cargando partido...",
     "errorNotFound": "Partido no encontrado",
-    "errorAccess": "No tienes acceso a este partido",
+	"liveStreamBAD": "Live Stream",
+	"errorAccess": "No tienes acceso a este partido",
     "errorLoad": "Error al cargar el partido",
     "back": "← Volver",
     "backToMatches": "← Volver a partidos",
@@ -3130,6 +3135,89 @@
       "participationViolationPlayer": "Juega {n} de los {window} primeros periodos (máximo {limit})",
       "participationViolationCell": "Periodo {n}: esta jugadora supera el máximo de {limit} de los {window} primeros periodos"
     },
+"liveStream": {
+  "loading": "Cargando transmisión...",
+  "errorLoad": "No se pudo cargar la transmisión",
+  "disabledTitle": "Transmisión desactivada",
+  "disabledSubtitle": "El entrenador todavía no ha activado la transmisión para este partido",
+  "liveStreamTitle": "📺 Transmisión en directo",
+  "liveStreamSubtitle": "Activa la transmisión y elige quién puede emitir",
+  "activating": "Activando...",
+  "activateStream": "🔴 Activar transmisión",
+  "configTitle": "🎛️ Configuración",
+  "homeTeam": "🏠 Equipo local",
+  "awayTeam": "✈️ Equipo visitante",
+  "showScoreboard": "Mostrar marcador",
+  "showClock": "Mostrar cronómetro",
+  "quarterDuration": "Duración del cuarto (min)",
+  "overtimeDuration": "Duración de la prórroga (min)",
+  "permissionsTitle": "👥 Permisos de emisión",
+  "saving": "Guardando...",
+  "savePermissions": "💾 Guardar permisos",
+  "you": "Tú",
+  "connectingTitle": "Conectando a la transmisión...",
+  "connectingSubtitle": "Preparando el vídeo en directo",
+  "liveBadge": "EN DIRECTO",
+  "shareLink": "🔗 Compartir enlace",
+  "shareLinkTooltip": "Copia el enlace para que cualquiera pueda ver el partido (solo lectura)",
+  "liveNowTitle": "¡En directo!",
+  "liveNowSubtitle": "{name} está emitiendo este partido",
+  "slotsAvailable": "{n} plazas disponibles",
+  "watchLive": "▶️ Ver en directo",
+  "enabledTitle": "✅ Transmisión activada",
+  "enabledSubtitle": "Los usuarios con permiso pueden iniciar el directo",
+  "deactivating": "Desactivando...",
+  "deactivateStream": "⏹️ Desactivar transmisión",
+  "forceResetTooltip": "Forzar reinicio de la transmisión",
+  "reset": "🔄 Reiniciar",
+  "permissionTitle": "Tienes permiso para emitir",
+  "permissionSubtitle": "Tu cámara se activará cuando pulses el botón",
+  "startStream": "🔴 Iniciar transmisión",
+  "waitingTitle": "Esperando a que alguien emita",
+  "waitingSubtitle": "Todavía no está emitiendo nadie",
+  "stopStream": "⏹️ Detener transmisión",
+  "leaveStream": "🚪 Salir",
+  "hideControls": "Ocultar controles",
+  "showControls": "Mostrar controles",
+  "homeFallback": "LOCAL",
+  "awayFallback": "VISITANTE",
+  "overtime": "PRÓRROGA",
+  "startClock": "▶️ Iniciar",
+  "pauseClock": "⏸️ Pausar",
+  "resetClock": "🔄 Reiniciar",
+  "editClock": "✏️ Editar",
+  "periodMinus": "⬅️ Q-",
+  "periodPlus": "Q+ ➡️",
+  "switchToBack": "Cambiar a cámara trasera",
+  "switchToFront": "Cambiar a cámara frontal",
+  "exitFullscreen": "Salir de pantalla completa",
+  "enterFullscreen": "Pantalla completa",
+  "connectingToStream": "Conectando a la transmisión...",
+  "viewersConnected": "espectadores conectados",
+  "waitingForViewers": "(esperando...)",
+  "updateError": "Error al actualizar la transmisión",
+  "permissionsSaved": "✅ Permisos guardados",
+  "permissionsError": "Error al guardar los permisos",
+  "linkCopied": "¡Enlace copiado! Cualquier usuario registrado podrá ver este partido.",
+  "copyLinkPrompt": "Copia el enlace para compartir:",
+  "startStreamError": "Error al iniciar la transmisión",
+  "stopConfirm": "¿Detener la transmisión para todos los espectadores?",
+  "stopStreamError": "Error al detener la transmisión",
+  "forceResetConfirm": "⚠️ ¿Forzar el reinicio de la transmisión? Se cerrará el vídeo para todos los espectadores.",
+  "forceResetError": "Error al forzar el reinicio",
+  "connectionError": "Error de conexión: {type}",
+  "joinError": "Error al unirse a la transmisión",
+  "newValuePrompt": "Nuevo valor:",
+  "setClockPrompt": "Tiempo en formato MM:SS (ej. 07:30)",
+  "switchCameraError": "No se pudo cambiar la cámara. Puede que este dispositivo no tenga cámara {direction}.",
+  "front": "frontal",
+  "roles": {
+    "player": "Jugador",
+    "coach": "Entrenador",
+    "assistant": "Ayudante"
+  },
+  "back": "trasera"
+},
     "gamePlan": {
       "title": "📋 Plan de partido",
       "subtitle": "Define la estrategia, defensa, ataque, ajustes...",
@@ -3179,6 +3267,7 @@
     },
     "basketballStats": {
       "loading": "Cargando estadísticas...",
+	  	  "processing": "Procesando...",
       "errorLoad": "No se pudieron cargar las estadísticas",
       "results": {
         "win": "🏆 Victoria",
@@ -3212,9 +3301,8 @@
         "points": "Puntos",
         "rebounds": "Rebotes",
         "assists": "Asistencias"
-      }
-    },
-    "metrics": {
+      },
+	      "metrics": {
       "player": "Jugador",
       "minPerMatch": "Min/P",
       "pts": "Pts",
@@ -3251,7 +3339,10 @@
       "valuation": "VAL",
       "foulsDrawn": "Fls R.",
       "diff": "Dif"
+
     },
+    
+
     "guestBadge": "invitado",
     "calcFgTooltip": "Calculado: 2P + 3P",
     "calcPtsTooltip": "Calculado: 2·2P + 3·3P + TL",
@@ -3305,7 +3396,23 @@
     "opponentPositionPlaceholder": "Pos.",
     "addingOpponents": "Añadiendo...",
     "saveOpponents": "Guardar {n} rivales"
+	}
   },
+  "Pricing": {
+  "title": "Planes y precios",
+  "subtitle": "Elige el plan que mejor se adapta a tu club.",
+  "pendingPrice": "Próximamente",
+  "plans": {
+    "BASIC": "Básica", "BASICDesc": "Para equipos que empiezan.",
+    "PRO": "Pro", "PRODesc": "Estadísticas avanzadas y más.",
+    "ENTERPRISE": "Enterprise", "ENTERPRISEDesc": "Clubes con múltiples equipos."
+  }
+},
+  "TrialExpired": {
+	  "title": "Tu periodo de pruebas ha terminado",
+	  "body": "Han pasado los 6 meses de prueba. Para seguir usando JoinSport, contrata un plan de licencias.",
+	  "cta": "Ver planes y precios"
+		},
   "MatchRotations": {
     "title": "Rotación por puestos",
     "subtitle": "Cada fila es un puesto y cada barra, una jugadora con sus minutos. Toca una barra para cambiarla y el hueco punteado para añadir la siguiente.",

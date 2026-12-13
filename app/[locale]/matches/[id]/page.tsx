@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Link } from '@/navigation'
 import { useTranslations } from 'next-intl'
-import api, { cachedGet, invalidateCache } from '@/lib/api'
+import api, { invalidateCache } from '@/lib/api'
 import { getSportConfig } from '@/lib/sport'
 
 import MatchHeader from './_components/MatchHeader'
@@ -147,20 +147,21 @@ export default function MatchDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('callups')
 
-  const fetchMatch = async () => {
-    try {
-      const data = await cachedGet<MatchDetail>(`/matches/${matchId}`)
-      setMatch(data)
-      setError(null)
-    } catch (err: any) {
-      if (err.response?.status === 404) setError(t('errorNotFound'))
-      else if (err.response?.status === 403) setError(t('errorAccess'))
-      else setError(t('errorLoad'))
-    } finally {
-      setLoading(false)
-    }
-  }
 
+const fetchMatch = async () => {
+  try {
+    invalidateCache(`/matches/${matchId}`)          // ← añadir
+    const res = await api.get(`/matches/${matchId}`)
+    setMatch(res.data)
+    setError(null)
+  } catch (err: any) {
+    if (err.response?.status === 404) setError(t('errorNotFound'))
+    else if (err.response?.status === 403) setError(t('errorAccess'))
+    else setError(t('errorLoad'))
+  } finally {
+    setLoading(false)
+  }
+}
   useEffect(() => {
     const token = localStorage.getItem('token')
     if (!token) {
@@ -222,7 +223,7 @@ export default function MatchDetailPage() {
           </p>
         </div>
 
-        <LiveStreamTab match={match} />
+       <LiveStreamTab match={match} onUpdate={fetchMatch} />
 
         <div className="text-center pt-8 border-t border-border-subtle mt-8">
           <p className="text-sm text-text-muted">
@@ -309,7 +310,7 @@ export default function MatchDetailPage() {
         {activeTab === 'notes' && (
           <NotesTab match={match} onUpdate={fetchMatch} />
         )}
-        {activeTab === 'live' && <LiveStreamTab match={match} />}
+        {activeTab === 'live' && <LiveStreamTab match={match} onUpdate={fetchMatch} />}
       </div>
     </div>
   )

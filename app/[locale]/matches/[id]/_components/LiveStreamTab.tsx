@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useTranslations } from 'next-intl'
-import api from '@/lib/api'
+import api, { invalidateCache } from '@/lib/api'
 import Peer, { MediaConnection } from 'peerjs'
 import type { MatchDetail } from '../page'
 import { Button, Card, CardBody, Badge, Input } from '@/components/ui'
@@ -13,6 +13,7 @@ import { Logo } from '@/components/ui/Logo'
 
 interface Props {
   match: MatchDetail
+  onUpdate: () => void
 }
 
 const ICE_SERVERS = [
@@ -97,7 +98,7 @@ const getPeriodLabel = (scoreboard: ScoreboardState | null | undefined) => {
   return `OT${scoreboard.currentPeriod - 4}`
 }
 
-export default function LiveStreamTab({ match }: Props) {
+export default function LiveStreamTab({ match, onUpdate }: Props) {
   const t = useTranslations('MatchDetail.liveStream')
   const searchParams = useSearchParams()
   const isSpectatorUrl = searchParams.get('spectator') === 'true'
@@ -164,6 +165,7 @@ export default function LiveStreamTab({ match }: Props) {
 
   const fetchLiveInfo = useCallback(async () => {
     try {
+      invalidateCache(`/matches/${match.id}/live`)   // ← añadir
       const res = await api.get(`/matches/${match.id}/live`)
       setLiveInfo(res.data)
       if (res.data.scoreboard) {
@@ -188,9 +190,10 @@ export default function LiveStreamTab({ match }: Props) {
     }
   }, [match.id, match.team.name, match.opponent, t])
 
-  useEffect(() => {
-    fetchLiveInfo()
-  }, [fetchLiveInfo])
+useEffect(() => {
+  fetchLiveInfo()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [match.id, match.status])
 
   useEffect(() => {
     if (isSpectatorUrl && liveInfo?.isLive && !isStreaming && !peerRef.current) {
@@ -361,6 +364,7 @@ export default function LiveStreamTab({ match }: Props) {
         enabled: !liveInfo.streamingEnabled,
       })
       await fetchLiveInfo()
+      onUpdate() 
     } catch (err: any) {
       alert(err.response?.data?.message || t('updateError'))
     } finally {
@@ -507,6 +511,7 @@ export default function LiveStreamTab({ match }: Props) {
       setIsStreaming(false)
       await api.post(`/matches/${match.id}/live/stop`)
       await fetchLiveInfo()
+      onUpdate()
     } catch (err: any) {
       alert(err.response?.data?.message || t('stopStreamError'))
     }
@@ -544,6 +549,7 @@ export default function LiveStreamTab({ match }: Props) {
       } catch {}
 
       await fetchLiveInfo()
+      onUpdate() 
     } catch (err) {
       alert(t('forceResetError'))
       await fetchLiveInfo()
@@ -629,6 +635,7 @@ export default function LiveStreamTab({ match }: Props) {
         await api.delete(`/matches/${match.id}/live/leave`)
       } catch {}
       await fetchLiveInfo()
+      onUpdate()
     } catch (err) {
       console.error('Error al salir:', err)
       await fetchLiveInfo()

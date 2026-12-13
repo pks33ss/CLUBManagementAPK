@@ -28,6 +28,7 @@ interface User {
   lastName: string
   role: string
   licenseType: LicenseType
+    licenseExpiresAt?: string | null
   licenseSport?: Sport | null
   createdAt: string
   clubs: { club: { id: string; name: string } }[]
@@ -341,7 +342,14 @@ export default function UsersManagement() {
     try {
       const body: any = { licenseType: newLicenseType }
       if (newLicenseSport !== undefined) body.licenseSport = newLicenseSport
-      await api.put(`/users/${userId}/license`, body)
+      const res = await api.put(`/users/${userId}/license`, body)
+setUsers((prev) =>
+  prev.map((u) =>
+    u.id === userId
+      ? { ...u, licenseExpiresAt: res.data.licenseExpiresAt ?? null }
+      : u,
+  ),
+)
     } catch (error: any) {
       console.error('Error actualizando licencia:', error)
       setUsers((prev) =>
@@ -358,6 +366,22 @@ export default function UsersManagement() {
       alert(error.response?.data?.message || tLicenses('updateError'))
     }
   }
+
+  const updateTrialExpiry = async (userId: string, value: string) => {
+  const iso = value ? new Date(value + 'T23:59:59').toISOString() : null
+  setUsers((prev) =>
+    prev.map((u) => (u.id === userId ? { ...u, licenseExpiresAt: iso } : u)),
+  )
+  try {
+    await api.put(`/users/${userId}/license`, {
+      licenseType: 'TRIAL',
+      licenseExpiresAt: iso,
+    })
+  } catch (error: any) {
+    alert(error.response?.data?.message || tLicenses('updateError'))
+    fetchUsers()
+  }
+}
 
   const getConfirmText = (user: User): string => {
     return user.email ?? user.username ?? user.id.slice(-6)
@@ -605,6 +629,15 @@ export default function UsersManagement() {
                                 />
                               </div>
                             )}
+                            {user.licenseType === 'TRIAL' && (
+  <input
+    type="date"
+    value={user.licenseExpiresAt ? user.licenseExpiresAt.slice(0, 10) : ''}
+    onChange={(e) => updateTrialExpiry(user.id, e.target.value)}
+    className="w-[160px] text-xs bg-surface border border-border-subtle rounded px-2 py-1.5 text-text-primary"
+    title={tLicenses('trialExpiry')}
+  />
+)}
                           </div>
                         </td>
                         <td className="px-4 py-4 text-sm text-text-secondary">

@@ -1,9 +1,10 @@
 // frontend-web/types/license.ts
 
-export type LicenseType = 'BETA' | 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE'
+export type LicenseType = 'BETA' | 'TRIAL' | 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE'
 
 export const LICENSE_TYPES: LicenseType[] = [
   'BETA',
+  'TRIAL',
   'FREE',
   'BASIC',
   'PRO',
@@ -12,6 +13,7 @@ export const LICENSE_TYPES: LicenseType[] = [
 
 export const LICENSE_TYPE_LABELS_ES: Record<LicenseType, string> = {
   BETA: 'Beta',
+  TRIAL: 'Pruebas',
   FREE: 'Gratis',
   BASIC: 'Básica',
   PRO: 'Pro',
@@ -20,6 +22,7 @@ export const LICENSE_TYPE_LABELS_ES: Record<LicenseType, string> = {
 
 export const LICENSE_TYPE_LABELS_EN: Record<LicenseType, string> = {
   BETA: 'Beta',
+  TRIAL: 'Pruebas',
   FREE: 'Free',
   BASIC: 'Basic',
   PRO: 'Pro',

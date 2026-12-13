@@ -2867,6 +2867,7 @@
   "MatchDetail": {
     "loadingMatch": "Loading match...",
     "errorNotFound": "Match not found",
+	"liveStreamBAD": "Live Stream",
     "errorAccess": "You don't have access to this match",
     "errorLoad": "Error loading match",
     "back": "← Back",
@@ -3247,6 +3248,7 @@
     },
     "basketballStats": {
       "loading": "Loading stats...",
+	  "processing": "Processing...",
       "errorLoad": "Could not load stats",
       "results": {
         "win": "🏆 Win",
@@ -3256,29 +3258,29 @@
       },
       "summaryTitle": "📊 Match stats",
 	  "unsavedCount": "{n, plural, one {# unsaved row} other {# unsaved rows}}",
-"saveChanges": "💾 Save changes",
-"savingProgress": "Saving {done}/{total}…",
-"discardChanges": "Discard",
-"discardConfirm": "Discard {n} edited row(s)? Unsaved changes will be lost.",
-"unsavedGuard": "You have {n} unsaved row(s). Continuing will discard them. Continue?",
+		"saveChanges": "💾 Save changes",
+		"savingProgress": "Saving {done}/{total}…",
+		"discardChanges": "Discard",
+		"discardConfirm": "Discard {n} edited row(s)? Unsaved changes will be lost.",
+		"unsavedGuard": "You have {n} unsaved row(s). Continuing will discard them. Continue?",
       "importButton": "📥 Import from session",
 	  "sessionOpponentsTitle": "🔴 Opponents ({count})",
-"sessionOpponentsEmpty": "No opponents yet.",
-"sessionOpponentsAddButton": "+ Add opponents",
-"sessionOpponentsAddTitle": "Add opponents",
-"sessionOpponentsAddHint": "Add opponents with their number, name and position. Max 15 opponents per session.",
-"sessionOpponentsHowMany": "How many opponents?",
-"sessionOpponentsNamePlaceholder": "Name (optional)",
-"sessionOpponentsPositionPlaceholder": "Pos.",
-"sessionOpponentsAdding": "Adding...",
-"sessionOpponentsSave": "Save {n} opponents",
-"sessionOpponentsPlayer": "Opponent player",
-"sessionOpponentsRemove": "Delete opponent",
-"sessionOpponentsRemoveConfirm": "Delete {name} from the session?\n\nTheir stats will also be removed.",
-"sessionOpponentsRemoveError": "Error deleting opponent",
-"sessionOpponentsAddError": "Error adding opponents",
-"sessionOpponentsSaveError": "Error saving opponent",
-"sessionOpponentsNeedOne": "You need at least one opponent with a valid number",
+		"sessionOpponentsEmpty": "No opponents yet.",
+		"sessionOpponentsAddButton": "+ Add opponents",
+		"sessionOpponentsAddTitle": "Add opponents",
+		"sessionOpponentsAddHint": "Add opponents with their number, name and position. Max 15 opponents per session.",
+		"sessionOpponentsHowMany": "How many opponents?",
+		"sessionOpponentsNamePlaceholder": "Name (optional)",
+		"sessionOpponentsPositionPlaceholder": "Pos.",
+		"sessionOpponentsAdding": "Adding...",
+		"sessionOpponentsSave": "Save {n} opponents",
+		"sessionOpponentsPlayer": "Opponent player",
+		"sessionOpponentsRemove": "Delete opponent",
+		"sessionOpponentsRemoveConfirm": "Delete {name} from the session?\n\nTheir stats will also be removed.",
+		"sessionOpponentsRemoveError": "Error deleting opponent",
+		"sessionOpponentsAddError": "Error adding opponents",
+		"sessionOpponentsSaveError": "Error saving opponent",
+		"sessionOpponentsNeedOne": "You need at least one opponent with a valid number",
       "editMatch": "✏️ Edit match",
       "closeMatch": "✅ Close match",
       "closedBanner": "🔒 Match closed. Stats are in globals. Press \"✏️ Edit match\" to edit again.",
@@ -3392,6 +3394,16 @@
   "payments": "💰 Payments",
   "myPayments": "💰 Payments"
 },
+"Pricing": {
+  "title": "Plans & pricing",
+  "subtitle": "Choose the plan that fits your club.",
+  "pendingPrice": "Coming soon",
+  "plans": {
+    "BASIC": "Basic", "BASICDesc": "For teams getting started.",
+    "PRO": "Pro", "PRODesc": "Advanced stats and more.",
+    "ENTERPRISE": "Enterprise", "ENTERPRISEDesc": "Clubs with multiple teams."
+  }
+},
   "Licenses": {
     "label": "License",
     "onlySuperAdmin": "Only a super admin can change the license",
@@ -3400,14 +3412,23 @@
     "updateError": "Could not update the license",
 	"sportLabel": "License sport",
     "sportHint": "Applies only to Beta license",
+	"trialExpiry": "Trial expiry",
+	"trialExpiryHint": "Date when the trial period ends",
     "types": {
       "BETA": "Beta",
       "FREE": "Free",
       "BASIC": "Basic",
       "PRO": "Pro",
-      "ENTERPRISE": "Enterprise"
+      "ENTERPRISE": "Enterprise",
+	  "TRIAL": "Trial"
+	  
     }
   },
+  "TrialExpired": {
+  "title": "Your trial period has ended",
+  "body": "Your 6-month trial has finished. To keep using JoinSport, choose a license plan.",
+  "cta": "View plans & pricing"
+},
     "Attendance": {
     "report": {
       "loading": "Loading report...",

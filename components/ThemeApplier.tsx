@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
 
+const DEFAULT_PRIMARY = '#00E676'
 const DEFAULT_SECONDARY = '#0A0A0A'
 
-// Ajustar luminosidad de un color hex (factor: 0-2, donde 1 = original)
 function adjustBrightness(hex: string, factor: number): string {
   const clean = hex.replace('#', '')
   const r = parseInt(clean.substring(0, 2), 16)
@@ -19,7 +19,6 @@ function adjustBrightness(hex: string, factor: number): string {
   return `#${nr.toString(16).padStart(2, '0')}${ng.toString(16).padStart(2, '0')}${nb.toString(16).padStart(2, '0')}`
 }
 
-// Calcular luminosidad relativa (0-1)
 function getLuminance(hex: string): number {
   const clean = hex.replace('#', '')
   const r = parseInt(clean.substring(0, 2), 16) / 255
@@ -35,6 +34,7 @@ function getLuminance(hex: string): number {
 
 export default function ThemeApplier({ children }: { children: React.ReactNode }) {
   const { activeTeam } = useActiveTeam()
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     const secondary =
@@ -45,28 +45,31 @@ export default function ThemeApplier({ children }: { children: React.ReactNode }
     const root = document.documentElement
     const luminance = getLuminance(secondary)
 
-    // Actualizar color secundario base
     root.style.setProperty('--brand-secondary', secondary)
     root.style.setProperty('--bg-base', secondary)
 
-    // Ajustar superficies según la luminosidad del secundario
     if (luminance < 0.15) {
-      // Secundario muy oscuro → aclarar superficies
       root.style.setProperty('--surface', adjustBrightness(secondary, 1.5))
       root.style.setProperty('--surface-elevated', adjustBrightness(secondary, 2.0))
       root.style.setProperty('--border-subtle', adjustBrightness(secondary, 2.5))
     } else if (luminance > 0.7) {
-      // Secundario muy claro → oscurecer superficies
       root.style.setProperty('--surface', adjustBrightness(secondary, 0.85))
       root.style.setProperty('--surface-elevated', adjustBrightness(secondary, 0.75))
       root.style.setProperty('--border-subtle', adjustBrightness(secondary, 0.65))
     } else {
-      // Secundario medio → usar tonos cercanos
       root.style.setProperty('--surface', adjustBrightness(secondary, 0.9))
       root.style.setProperty('--surface-elevated', adjustBrightness(secondary, 0.8))
       root.style.setProperty('--border-subtle', adjustBrightness(secondary, 0.7))
     }
-  }, [activeTeam?.secondaryColor, activeTeam?.club?.secondaryColor])
+  }, [activeTeam?.secondaryColor, activeTeam?.club?.secondaryColor, version])
+
+  // Exponer método para forzar actualización
+  useEffect(() => {
+    (window as any).__forceThemeUpdate = () => setVersion((v) => v + 1)
+    return () => {
+      delete (window as any).__forceThemeUpdate
+    }
+  }, [])
 
   return <>{children}</>
 }

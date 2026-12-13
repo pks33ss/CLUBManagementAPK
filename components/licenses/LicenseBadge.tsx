@@ -21,6 +21,10 @@ const COLORS: Record<
     solid: 'bg-neutral-600 text-white',
     outline: 'border border-neutral-500 text-neutral-300 bg-transparent',
   },
+  TRIAL: {
+  solid: 'bg-warning text-bg-base',
+  outline: 'border-warning/50 text-warning',
+},
   FREE: {
     solid: 'bg-sky-600 text-white',
     outline: 'border border-sky-500 text-sky-300 bg-transparent',

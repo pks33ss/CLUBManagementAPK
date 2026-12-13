@@ -99,22 +99,59 @@ export default function MatchRotations({
   saving?: boolean
 }) {
   const t = useTranslations('MatchRotations')
-  const [format, setFormat] = useState<RotationFormat>(initial?.format ?? 'FIBA')
-  const [periodMinutes, setPeriodMinutes] = useState(
-    initial?.periodMinutes ?? FORMAT_CONF[initial?.format ?? 'FIBA'].minutes,
-  )
-  const [periods, setPeriods] = useState<RotationPeriod[]>(() =>
-    buildPeriods(initial, initial?.format ?? 'FIBA', initial?.periodMinutes ?? 10),
-  )
-  const [active, setActive] = useState(0)
-  const [editor, setEditor] = useState<EditorState | null>(null)
-  const [copySource, setCopySource] = useState('')
+const [format, setFormat] = useState<RotationFormat>(initial?.format ?? 'FIBA')
+const [periodMinutes, setPeriodMinutes] = useState(
+  initial?.periodMinutes ?? FORMAT_CONF[initial?.format ?? 'FIBA'].minutes,
+)
+const [periods, setPeriods] = useState<RotationPeriod[]>(() =>
+  buildPeriods(initial, initial?.format ?? 'FIBA', initial?.periodMinutes ?? 10),
+)
+const [active, setActive] = useState(0)
+const [editor, setEditor] = useState<EditorState | null>(null)
+const [copySource, setCopySource] = useState('')
+const onChangeRef = useRef(onChange)
+onChangeRef.current = onChange
 
-    const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
-  useEffect(() => {
-    onChangeRef.current?.({ format, periodMinutes, periods })
-  }, [format, periodMinutes, periods])
+// ── Hidratación desde `initial` ─────────────────────────────
+// Si `initial` cambia (llega el lineup del servidor tras un fetch,
+// o tras guardar), sincronizamos el estado interno. Sin esto la
+// gráfica se queda vacía aunque `lineup.rotations` tenga datos.
+const signature = useMemo(
+  () => (initial ? JSON.stringify(initial) : 'null'),
+  [initial],
+)
+const hydratedRef = useRef(signature)
+const skipEmitRef = useRef(false)
+const lastEmittedRef = useRef<string | null>(null)
+
+useEffect(() => {
+  if (signature === hydratedRef.current) return
+  // Eco de nuestro propio onChange: no re-hidratar.
+  // Evita el bucle y que la pestaña activa salte al 1er cuarto.
+  if (signature === lastEmittedRef.current) {
+    hydratedRef.current = signature
+    return
+  }
+  hydratedRef.current = signature
+  const fmt = initial?.format ?? 'FIBA'
+  const mins = initial?.periodMinutes ?? FORMAT_CONF[fmt].minutes
+  skipEmitRef.current = true
+  setFormat(fmt)
+  setPeriodMinutes(mins)
+  setPeriods(buildPeriods(initial, fmt, mins))
+  setActive(0)
+  setCopySource('')
+}, [signature, initial])
+
+useEffect(() => {
+  if (skipEmitRef.current) {
+    skipEmitRef.current = false
+    return
+  }
+  const r = { format, periodMinutes, periods }
+  lastEmittedRef.current = JSON.stringify(r)
+  onChangeRef.current?.(r)
+}, [format, periodMinutes, periods])
 
   const playerById = useMemo(
     () => new Map(players.map((p) => [p.userId, p])),

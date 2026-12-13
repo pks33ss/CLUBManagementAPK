@@ -26,6 +26,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   const tSidebar = useTranslations('Navbar.sidebar')
   const tAuth = useTranslations('Auth')
   const tRoles = useTranslations('Roles')
+  const tTrial = useTranslations('TrialExpired')
 
   const {
     activeTeam,
@@ -243,6 +244,40 @@ useEffect(() => {
       </div>
     )
   }
+
+  const trialExpired =
+  userMe?.role !== 'SUPER_ADMIN' &&
+  userMe?.licenseType === 'TRIAL' &&
+  !!userMe?.licenseExpiresAt &&
+  new Date(userMe.licenseExpiresAt).getTime() < Date.now()
+
+if (trialExpired) {
+  return (
+    <div className="min-h-screen bg-bg-base flex items-center justify-center px-4">
+      <div className="max-w-md w-full bg-surface border border-border-subtle rounded-2xl p-8 text-center space-y-4">
+        <div className="text-4xl">⏳</div>
+        <h1 className="text-xl font-bold text-text-primary">
+          {tTrial('title')}
+        </h1>
+        <p className="text-sm text-text-secondary">{tTrial('body')}</p>
+<a
+  href="https://joinsportapp.com/#planes"
+  target="_blank"
+  rel="noopener noreferrer"
+  className="block w-full bg-brand-primary text-bg-base font-semibold rounded-lg px-4 py-3 hover:bg-brand-primary/90 transition"
+>
+  {tTrial('cta')}
+</a>
+        <button
+          onClick={handleLogout}
+          className="text-sm text-text-muted hover:text-text-primary underline"
+        >
+          {tAuth('logout')}
+        </button>
+      </div>
+    </div>
+  )
+}
 
   const teamId = activeTeam?.id ?? ''
   const clubId = activeTeam?.club?.id ?? null

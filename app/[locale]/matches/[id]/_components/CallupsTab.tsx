@@ -105,6 +105,8 @@ export default function CallupsTab({ match, onUpdate }: Props) {
     return tPositions.has(pos) ? tPositions(pos) : pos
   }
 
+const callupsSignature = JSON.stringify(match.callups)
+
   useEffect(() => {
     const newFlags: Record<string, CallupFlags> = {}
 
@@ -132,7 +134,7 @@ export default function CallupsTab({ match, onUpdate }: Props) {
 
     setLocalFlags(newFlags)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [match.id])
+ }, [match.id, callupsSignature]) 
 
   const buildRows = (): PlayerRow[] => {
     const rows: PlayerRow[] = []
@@ -205,9 +207,8 @@ rows.push({
     }))
 
     try {
-      await api.put(`/matches/${match.id}/callups/${userId}`, {
-        [key]: newStatus,
-      })
+  await api.put(`/matches/${match.id}/callups/${userId}`, { [key]: newStatus })
+  onUpdate() 
     } catch (err: any) {
       console.error('❌ Error al guardar en backend:', err.response?.data || err)
       setLocalFlags((prev) => ({

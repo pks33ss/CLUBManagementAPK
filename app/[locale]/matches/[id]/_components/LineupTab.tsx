@@ -1,7 +1,7 @@
 // frontend-web/app/[locale]/matches/[id]/_components/LineupTab.tsx
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import api from '@/lib/api'
 import { getSportConfig } from '@/lib/sport'
@@ -78,6 +78,39 @@ const emptyLineup = (): Lineup => ({
   rotations: null,
 })
 
+const lineupFromMatch = (
+  match: MatchDetail,
+  players: EligiblePlayer[],
+): Lineup => {
+  if (match.lineup) {
+    return {
+      starters: match.lineup.starters || ['', '', '', '', ''],
+      quarters: {
+        Q1: match.lineup.quarters?.Q1 || [],
+        Q2: match.lineup.quarters?.Q2 || [],
+        Q3: match.lineup.quarters?.Q3 || [],
+        Q4: match.lineup.quarters?.Q4 || [],
+        OT: match.lineup.quarters?.OT || [],
+      },
+      plannedMinutes: match.lineup.plannedMinutes || {},
+      notes: match.lineup.notes || '',
+      rotations: (match.lineup as any).rotations ?? null,
+    }
+  }
+  const autoStarters = ['', '', '', '', '']
+  players.slice(0, 5).forEach((p, i) => {
+    autoStarters[i] = p.userId
+  })
+  return {
+    ...emptyLineup(),
+    starters: autoStarters,
+    quarters: {
+      ...emptyLineup().quarters,
+      Q1: [...autoStarters.filter(Boolean)],
+    },
+  }
+}
+
 export default function LineupTab({ match, onUpdate }: Props) {
   const t = useTranslations('MatchDetail.lineup')
   const tPositions = useTranslations('Positions')
@@ -91,43 +124,27 @@ export default function LineupTab({ match, onUpdate }: Props) {
     }))
   }, [tPositions])
 
-  const [lineup, setLineup] = useState<Lineup>(emptyLineup())
+  const [lineup, setLineup] = useState<Lineup>(() =>
+  lineupFromMatch(match, eligiblePlayers),
+)
   const [saving, setSaving] = useState(false)
   const [savingRotations, setSavingRotations] = useState(false)
   const [dirty, setDirty] = useState(false)
 
-  useEffect(() => {
-    if (match.lineup) {
-      setLineup({
-        starters: match.lineup.starters || ['', '', '', '', ''],
-        quarters: {
-          Q1: match.lineup.quarters?.Q1 || [],
-          Q2: match.lineup.quarters?.Q2 || [],
-          Q3: match.lineup.quarters?.Q3 || [],
-          Q4: match.lineup.quarters?.Q4 || [],
-          OT: match.lineup.quarters?.OT || [],
-        },
-        plannedMinutes: match.lineup.plannedMinutes || {},
-        notes: match.lineup.notes || '',
-        rotations: (match.lineup as any).rotations ?? null,
-      })
-    } else {
-      const autoStarters = ['', '', '', '', '']
-      eligiblePlayers.slice(0, 5).forEach((p, i) => {
-        autoStarters[i] = p.userId
-      })
-      setLineup({
-        ...emptyLineup(),
-        starters: autoStarters,
-        quarters: {
-          ...emptyLineup().quarters,
-          Q1: [...autoStarters.filter(Boolean)],
-        },
-      })
-    }
-    setDirty(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [match.id])
+// Firma del lineup para detectar cambios reales (no solo match.id)
+const lineupSignature = match.lineup ? JSON.stringify(match.lineup) : 'null'
+const callupsSignature = JSON.stringify(match.callups)
+const loadedSignatureRef = useRef(`${lineupSignature}|${callupsSignature}`)
+
+useEffect(() => {
+  const sig = `${lineupSignature}|${callupsSignature}`
+  if (loadedSignatureRef.current === sig) return
+  if (dirty) return                    // opcional, para no pisar cambios
+  loadedSignatureRef.current = sig
+  setLineup(lineupFromMatch(match, eligiblePlayers))
+  setDirty(false)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [match.id, lineupSignature, callupsSignature, dirty])
 
   const getPlayer = (userId: string) =>
     eligiblePlayers.find((p) => p.userId === userId)
@@ -147,16 +164,23 @@ export default function LineupTab({ match, onUpdate }: Props) {
     setDirty(true)
   }
 
-  const persist = async (next: Lineup) => {
-    const clean: Lineup = {
-      ...next,
-      starters: next.starters.filter(Boolean),
-    }
+const persist = async (next: Lineup) => {
+  const clean: Lineup = {
+    ...next,
+    starters: next.starters.filter(Boolean),
+  }
+  console.log('🔵 Guardando lineup:', clean)
+  try {
     await api.put(`/matches/${match.id}/lineup`, { lineup: clean })
+    console.log('✅ Lineup guardado correctamente')
     setLineup(clean)
     setDirty(false)
     onUpdate()
+  } catch (err) {
+    console.error('❌ Error guardando lineup:', err)
+    throw err
   }
+}
 
   const handleSave = async () => {
     setSaving(true)
