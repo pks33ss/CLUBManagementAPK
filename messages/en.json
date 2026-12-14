@@ -3422,7 +3422,32 @@
       "ENTERPRISE": "Enterprise",
 	  "TRIAL": "Trial"
 	  
-    }
+    },
+	"accountTitle": "Your license",
+"expiresOn": "Expires on",
+"noExpiry": "No expiry date",
+"expired": "Expired",
+"active": "Active",
+"daysRemaining": "{n, plural, =1{# day left} other{# days left}}",
+"trialHint": "Trial license: full access for 6 months from registration. When it expires, choose a plan to keep using JoinSport.",
+"periodHint": "Validity period of your license.",
+"msgTrialActiveTitle": "Trial in progress",
+"msgTrialActiveBody": "You have full access to JoinSport until {date}. {n} trial days left.",
+"msgTrialSoonTitle": "Your trial expires soon",
+"msgTrialSoonBody": "Only {n} days left. Choose a plan before {date} to keep your access.",
+"msgTrialExpiredTitle": "Your trial period has ended",
+"msgTrialExpiredBody": "Your trial expired on {date}. App access is blocked until you choose a plan. Your data is kept intact.",
+"msgTrialNoExpiryTitle": "Trial with no end date",
+"msgTrialNoExpiryBody": "Your administrator has enabled a trial with no expiry.",
+"msgBetaTitle": "Beta license",
+"msgBetaBody": "Beta license limited to a single sport. No expiry date.",
+"msgActiveTitle": "License active",
+"msgActiveBody": "Your {type} license is active and has no expiry date.",
+"msgActiveWithExpiryBody": "Your {type} license is active until {date}.",
+"viewPlans": "View plans & pricing",
+"contactSupport": "Contact support",
+"startedOn": "Started",
+"daysLeftLabel": "Days left"
   },
   "TrialExpired": {
   "title": "Your trial period has ended",

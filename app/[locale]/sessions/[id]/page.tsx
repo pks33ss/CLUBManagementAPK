@@ -6,7 +6,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { Link } from '@/navigation'
 import { useTranslations } from 'next-intl'
-import api from '@/lib/api'
+import api, { invalidateCache } from '@/lib/api'
 import TacticalBoard from '@/components/tactical/TacticalBoard'
 import { getSportIcon, getSportConfig } from '@/lib/sport'
 import { Button, Card, CardBody, Badge, Input, Textarea, Select, Modal } from '@/components/ui'
@@ -217,37 +217,38 @@ const [expandedExercises, setExpandedExercises] = useState<Record<string, boolea
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId])
 
-  const fetchSession = async () => {
-    try {
-      const response = await api.get(`/sessions/${sessionId}`)
-      setSession(response.data)
-
-      const memberships = (response.data.team.memberships || []).filter(
-        (m: any) => m.status === 'ACTIVE' && hasRole(m, 'PLAYER'),
+const fetchSession = async () => {
+  try {
+    console.log('🔵 [fetchSession] Llamando GET /sessions/', sessionId)
+    const response = await api.get(`/sessions/${sessionId}`)
+    console.log('🟢 [fetchSession] Respuesta recibida. Exercises:', response.data.exercises?.length)
+    console.log('🟢 [fetchSession] Exercises:', response.data.exercises?.map((e: any) => e.name))
+    setSession(response.data)
+    const memberships = (response.data.team.memberships || []).filter(
+      (m: any) => m.status === 'ACTIVE' && hasRole(m, 'PLAYER'),
+    )
+    const playersList = memberships.map((m: any) => {
+      const attendance = response.data.attendances?.find(
+        (a: any) => a.userId === m.user.id
       )
-
-      const playersList = memberships.map((m: any) => {
-        const attendance = response.data.attendances?.find(
-          (a: any) => a.userId === m.user.id
-        )
-        return {
-          id: m.user.id,
-          name: m.user.name,
-          lastName: m.user.lastName,
-          number: m.jerseyNumber,
-          status: attendance?.status || 'PENDING',
-          notes: attendance?.notes || '',
-          attendanceId: attendance?.id || null,
-        }
-      })
-
-      setPlayers(playersList)
-    } catch (error) {
-      console.error('Error:', error)
-    } finally {
-      setLoading(false)
-    }
+      return {
+        id: m.user.id,
+        name: m.user.name,
+        lastName: m.user.lastName,
+        number: m.jerseyNumber,
+        status: attendance?.status || 'PENDING',
+        notes: attendance?.notes || '',
+        attendanceId: attendance?.id || null,
+      }
+    })
+    setPlayers(playersList)
+  } catch (error: any) {
+    console.error('Error fetching session:', error)
+    alert(t('loadError') || 'Error cargando la sesión')
+  } finally {
+    setLoading(false)
   }
+}
 
   const openEditModal = () => {
     if (session) {
@@ -456,38 +457,57 @@ if (failedCount > 0) {
         }
       }
 
-      setShowExerciseModal(false)
-      setNewExercise({
-        name: '',
-        description: '',
-        category: '',
-        duration: 10,
-        difficulty: '',
+    // ✅ Actualizar estado local inmediatamente con la respuesta del POST
+    if (session && response.data) {
+      setSession({
+        ...session,
+        exercises: [...(session.exercises || []), response.data],
       })
-      setBoardImage(null)
-      setUploadedImages([])
-      setExerciseLinks([])
-      setNewLink({ url: '', title: '' })
-      fetchSession()
-    } catch (error) {
-      console.error('Error adding exercise:', error)
-      alert(tExForm('addError'))
-    } finally {
-      setAddingExercise(false)
     }
+
+    // ✅ Y también recargar del servidor para sincronizar (imágenes, links, etc.)
+ 
+    // Invalidar caché de esta sesión antes de recargar
+  invalidateCache(`/sessions/${sessionId}`)
+  
+    // 1. Recargar PRIMERO (con await)
+  console.log('🔵 [addExercise] Llamando fetchSession()')
+  await fetchSession()
+  console.log('🟢 [addSession] fetchSession() completado')
+  
+  // 2. Cerrar modal y limpiar DESPUÉS
+  setShowExerciseModal(false)
+  setNewExercise({
+    name: '',
+    description: '',
+    category: '',
+    duration: 10,
+    difficulty: '',
+  })
+  setBoardImage(null)
+  setUploadedImages([])
+  setExerciseLinks([])
+  setNewLink({ url: '', title: '' })
+} catch (error: any) {
+  console.error('❌ [addExercise] Error:', error)
+  alert(error.response?.data?.message || tExForm('addError'))
+}
   }
 
-  const removeExercise = async (exerciseId: string) => {
-    if (!confirm(tEx('deleteConfirm'))) return
-
-    try {
-      await api.delete(`/sessions/exercises/${exerciseId}`)
-      fetchSession()
-    } catch (error) {
-      console.error('Error removing exercise:', error)
-      alert(tEx('deleteError'))
-    }
-  }
+const removeExercise = async (exerciseId: string) => {
+if (!confirm(tEx('deleteConfirm'))) return
+try {
+  console.log('🔵 [removeExercise] Borrando ejercicio', exerciseId)
+  await api.delete(`/sessions/exercises/${exerciseId}`)
+  console.log('🟢 [removeExercise] Ejercicio borrado. Llamando fetchSession()')
+  invalidateCache(`/sessions/${sessionId}`)
+  await fetchSession()
+  console.log('🟢 [removeExercise] fetchSession() completado')
+} catch (error: any) {
+  console.error('❌ [removeExercise] Error:', error)
+  alert(error.response?.data?.message || tEx('deleteError'))
+}
+}
 
   const moveExercise = async (exerciseId: string, direction: 'up' | 'down') => {
     if (!session) return
@@ -515,16 +535,19 @@ if (failedCount > 0) {
       exercises: updatedExercises,
     })
 
-    try {
-      await api.put(`/sessions/${sessionId}/reorder`, {
-        exerciseIds: newOrder.map(e => e.id),
-      })
-    } catch (error) {
-      console.error('Error reordering:', error)
-      fetchSession()
-      alert(tEx('reorderError'))
-    }
-  }
+ try {
+   await api.put(`/sessions/${sessionId}/reorder`, {
+     exerciseIds: newOrder.map(e => e.id),
+   })
+   // ✅ No necesitamos fetchSession aquí porque ya actualizamos el estado local
+   // Pero si quieres forzar recarga desde servidor:
+   // await fetchSession()
+ } catch (error) {
+   console.error('Error reordering:', error)
+   await fetchSession() // ✅ Recargar si falla el reorder
+   alert(tEx('reorderError'))
+ }
+}
 
   const openEditExerciseModal = (exercise: any) => {
     const boardMedia = (exercise.media || []).find(
@@ -735,16 +758,20 @@ if (failedCount > 0) {
         }
       }
 
-         const hasNewImage = !!(isNewBoardImage || editingUploadedImages.length > 0)
+      const hasNewImage = !!(isNewBoardImage || editingUploadedImages.length > 0)
+  invalidateCache(`/sessions/${sessionId}`)
+      // 1. Recargar PRIMERO (con await)
+      console.log('🔵 [updateExercise] Llamando fetchSession()')
+      await fetchSession()
+      console.log('🟢 [updateExercise] fetchSession() completado')
 
-
+      // 2. Cerrar modal y limpiar DESPUÉS
       setShowEditExerciseModal(false)
       setEditingExercise(null)
       setEditingLinks([])
       setEditingBoardImage(null)
          setEditingUploadedImages([])
       setEditingExistingImages([])
-      fetchSession()
       alert(tEx('updateSuccess'))
     } catch (error: any) {
       console.error('Error:', error)

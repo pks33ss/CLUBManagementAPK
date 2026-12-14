@@ -16,6 +16,8 @@ import RegisterServiceWorker from '@/components/RegisterServiceWorker'
 import InstallPrompt from '@/components/InstallPrompt'
 import CookieBanner from '@/components/CookieBanner'
 import ThemeApplier from '@/components/ThemeApplier'
+import LicenseBadge from '@/components/licenses/LicenseBadge'
+import type { LicenseType } from '@/types/license'
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -50,6 +52,17 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
   const [pendingInvitations, setPendingInvitations] = useState(0)
   const [isAnyClubAdmin, setIsAnyClubAdmin] = useState(false)
+
+  const tLicenses = useTranslations('Licenses')
+
+const licenseForBadge = (userMe?.licenseType ??
+  currentUser?.licenseType) as LicenseType | undefined
+const licenseExpiry =
+  userMe?.licenseExpiresAt ?? currentUser?.licenseExpiresAt ?? null
+const licenseTooltip = licenseExpiry
+  ? `${tLicenses('expiresOn')} ${new Date(licenseExpiry).toLocaleDateString(locale)}`
+  : tLicenses('noExpiry')
+
 
   const authRoutes = ['/login', '/register']
 
@@ -390,9 +403,16 @@ return (
                     </div>
                   )}
                   <div className="text-right hidden md:block">
-                    <p className="text-sm font-medium text-text-primary leading-tight">
-                      {currentUser.name} {currentUser.lastName}
-                    </p>
+                    <div className="flex items-center justify-end gap-2">
+                      <p className="text-sm font-medium text-text-primary leading-tight">
+                        {currentUser.name} {currentUser.lastName}
+                      </p>
+                      {licenseForBadge && (
+                        <span title={licenseTooltip} className="shrink-0">
+                          <LicenseBadge value={licenseForBadge} variant="outline" />
+                        </span>
+                      )}
+                    </div>
                     <RoleChips />
                   </div>
                 </Link>

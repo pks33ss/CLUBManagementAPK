@@ -9,6 +9,7 @@ import { usersApi } from '@/lib/api/users'
 import { Button, Card, CardBody, Input, Textarea } from '@/components/ui'
 import type { UserMe } from '@/types/user'
 import LicenseBadge from '@/components/licenses/LicenseBadge'
+import LicenseAccountSummary from '@/components/licenses/LicenseAccountSummary'
 
 interface Props {
   userMe: UserMe
@@ -142,6 +143,7 @@ export default function ProfileAccountTab({ userMe, onUpdate }: Props) {
   }
 
   return (
+
     <div className="space-y-6">
       {error && (
         <div className="bg-danger/10 text-danger border border-danger/20 p-4 rounded-lg">
@@ -153,7 +155,7 @@ export default function ProfileAccountTab({ userMe, onUpdate }: Props) {
           {success}
         </div>
       )}
-
+    <LicenseAccountSummary />
       <Card>
         <CardBody>
           <div className="flex justify-between items-start mb-4 flex-wrap gap-2">
