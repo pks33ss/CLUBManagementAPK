@@ -30,6 +30,8 @@ import type {
   StatsFiltersValue,
 } from '@/components/StatsFilters'
 import { EMPTY_FILTERS } from '@/components/StatsFilters'
+import TeamRivalsLink from '@/components/teams/TeamRivalsLink'
+import TeamStatsNav from '@/components/teams/TeamStatsNav'
 
 interface TeamLite {
   id: string
@@ -315,14 +317,21 @@ const handleNewSessionCreated = (sessionId: string) => {
   loadSessions()
 }
 
-  const handleNewCustomSessionCreated = () => {
-    setShowNewCustomSessionModal(false)
-    setMode('custom')
-    setSelectedSessionId(null)
-    loadCustomSessions()
-  }
+const handleNewCustomSessionCreated = async () => {
+  // 1. Invalidar caché (la URL real es /stat-sessions, no /custom-stat-sessions)
+  invalidateCache(`/teams/${teamId}/stat-sessions`)
+  
+  // 2. Recargar PRIMERO (con await)
+  await loadCustomSessions()
+  
+  // 3. Cerrar modal DESPUÉS
+  setShowNewCustomSessionModal(false)
+  setMode('custom')
+  setSelectedSessionId(null)
+}
 
 const handleSessionDeleted = () => {
+  
   setSelectedSessionId(null)
   invalidateCache(`/teams/${teamId}/stat-sessions`)
   loadSessions()
@@ -338,10 +347,16 @@ const handleSessionDeleted = () => {
     loadSessions()
   }
 
-  const backToCustomList = () => {
-    setSelectedSessionId(null)
-    loadCustomSessions()
-  }
+const backToCustomList = async () => {
+  // 1. Invalidar caché (misma URL que usa customStatSessionsApi.list)
+  invalidateCache(`/teams/${teamId}/stat-sessions`)
+  
+  // 2. Recargar PRIMERO (con await)
+  await loadCustomSessions()
+  
+  // 3. Volver a la lista DESPUÉS
+  setSelectedSessionId(null)
+}
 
   if (permissionsLoading) {
     return (
@@ -373,7 +388,9 @@ const handleSessionDeleted = () => {
           className="text-brand-primary hover:underline"
         >
           {t('backToTeam')}
+        
         </Link>
+        
       </div>
     )
   }
@@ -400,6 +417,7 @@ const handleSessionDeleted = () => {
         >
           {t('backToTeam')}
         </Link>
+
       </div>
     )
   }
@@ -410,13 +428,8 @@ const handleSessionDeleted = () => {
 
   return (
     <div>
-      <Link
-        href={`/teams/${teamId}`}
-        className="text-brand-primary hover:underline inline-block mb-6"
-      >
-        {t('backToTeam')}
-      </Link>
 
+ <TeamStatsNav mode="stats" userLicenseType={userMe?.licenseType} />
       <Card className="mb-6">
         <CardBody>
           <div className="flex justify-between items-start flex-wrap gap-3">

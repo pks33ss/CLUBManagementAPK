@@ -1,7 +1,7 @@
-// archivo: frontend-web/app/[locale]/sessions/page.tsx
+// frontend-web/app/[locale]/sessions/page.tsx
 // Lote 9.2 — Gating alineado a la guía:
 //   - Botón "+ New Session" → session:create (con doble lectura event:create legacy)
-//   - Click en entrenamiento → session:view (con doble lectura event:view legacy)
+//   - Listado de entrenamientos → session:view (con doble lectura event:view legacy)
 // La doble lectura se mantiene hasta que todos los roles migren a session:*.
 
 'use client'
@@ -9,16 +9,11 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from '@/navigation'
 import { Link } from '@/navigation'
-import { useTranslations, useLocale } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import api from '@/lib/api'
-import { getSportConfig } from '@/lib/sport'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
 import { usePermissionsContext } from '@/lib/permissions/permissions-provider'
-import {
-  summarizeAttendance,
-  attendanceBadgeClass,
-  attendanceBadgeLabel,
-} from '@/lib/attendance'
+import TrainingSessionsPanel from '@/components/sessions/TrainingSessionsPanel'
 
 interface Session {
   id: string
@@ -44,7 +39,6 @@ interface Session {
 export default function SessionsPage() {
   const t = useTranslations('Sessions.list')
   const tCommon = useTranslations('Common')
-  const locale = useLocale()
   const router = useRouter()
   const { activeTeam, loading: loadingTeams } = useActiveTeam()
 
@@ -110,23 +104,6 @@ export default function SessionsPage() {
     }
   }
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    const datePart = date.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    })
-    const weekdayPart = date.toLocaleDateString(locale === 'es' ? 'es-ES' : 'en-US', {
-      weekday: 'long',
-    })
-    const timePart = date.toLocaleTimeString(locale === 'es' ? 'es-ES' : 'en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-    return `${datePart} (${weekdayPart}), ${timePart}`
-  }
-
   if (permissionsLoading) {
     return <div className="text-center py-12 text-text-muted">{tCommon('loading')}</div>
   }
@@ -146,9 +123,7 @@ export default function SessionsPage() {
         <h3 className="text-xl font-semibold text-text-primary mb-2">
           {t('selectTeamTitle')}
         </h3>
-        <p className="text-text-secondary mb-6">
-          {t('selectTeamDesc')}
-        </p>
+        <p className="text-text-secondary mb-6">{t('selectTeamDesc')}</p>
       </div>
     )
   }
@@ -167,11 +142,9 @@ export default function SessionsPage() {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-text-primary">
-            {t('title')}
-          </h1>
+          <h1 className="text-2xl font-bold text-text-primary">{t('title')}</h1>
           <p className="text-text-secondary">
             {activeTeam.name} · {activeTeam.club?.name}
           </p>
@@ -201,67 +174,7 @@ export default function SessionsPage() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {sessions.map((session) => {
-            const attendanceSummary = summarizeAttendance(session.attendances)
-            const sessionSport = getSportConfig(
-              session.team?.sport ?? activeTeam?.sport,
-            )
-
-            const cardInner = (
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xl">{sessionSport.icon}</span>
-                  <h3 className="text-lg font-semibold text-text-primary">
-                    {session.title}
-                  </h3>
-                </div>
-                <p className="text-sm text-text-secondary mt-1">
-                  {formatDate(session.date)}
-                </p>
-                <p className="text-sm text-text-secondary">
-                  ⏱️ {session.duration} {t('min')}
-                </p>
-                {session.location && (
-                  <p className="text-sm text-text-muted">📍 {session.location}</p>
-                )}
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  <span className="bg-brand-primary/10 text-brand-primary text-xs px-2 py-1 rounded-full font-medium">
-                    🏋️ {t('exercisesCount', { count: session.exercises?.length || 0 })}
-                  </span>
-                  <span
-                    className={`${attendanceBadgeClass(
-                      attendanceSummary.rate,
-                    )} text-xs px-2 py-1 rounded-full`}
-                  >
-                    {attendanceBadgeLabel(attendanceSummary)}
-                  </span>
-                </div>
-              </div>
-            )
-
-            // Con session:view (o event:view legacy) → Link. Sin él → div no clickeable.
-            // (Aunque la página ya no se muestra sin canViewSessions, dejamos la
-            //  estructura preparada para el futuro cuando session:view y event:view
-            //  se separen de verdad.)
-            return canViewSessions ? (
-              <Link
-                key={session.id}
-                href={`/sessions/${session.id}`}
-                className="bg-surface rounded-xl shadow-md hover:shadow-lg transition p-6 border border-border-subtle hover:border-brand-primary/50"
-              >
-                {cardInner}
-              </Link>
-            ) : (
-              <div
-                key={session.id}
-                className="bg-surface rounded-xl shadow-md p-6 border border-border-subtle"
-              >
-                {cardInner}
-              </div>
-            )
-          })}
-        </div>
+        <TrainingSessionsPanel teamId={activeTeam.id} />
       )}
     </div>
   )

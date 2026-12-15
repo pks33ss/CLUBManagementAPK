@@ -21,6 +21,7 @@ import LicenseSportSelector from '@/components/licenses/LicenseSportSelector'
 import type { LicenseType, Sport } from '@/types/license'
 import api, { cachedGet, invalidateCache } from '@/lib/api'
 import TeamAccessGate from '@/components/permissions/TeamAccessGate'
+import TeamRivalsLink from '@/components/teams/TeamRivalsLink'
 
 
 type MembershipRole = 'PLAYER' | 'COACH' | 'ASSISTANT' | 'ADMIN_TEAM'
@@ -375,6 +376,7 @@ const sportInDevelopment = team ? isSportInDevelopment(team.sport) : false
 
         return (
           <div>
+            <TeamRivalsLink />
             <Link href="/teams" className="text-brand-primary hover:underline inline-block mb-6">
               {t('backToTeams')}
              </Link>

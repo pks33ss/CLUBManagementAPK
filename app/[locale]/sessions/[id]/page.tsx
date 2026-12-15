@@ -289,8 +289,12 @@ const fetchSession = async () => {
         location: editForm.location || undefined,
       })
 
+      // 1. Invalidar caché y recargar PRIMERO
+      invalidateCache(`/sessions/${sessionId}`)
+      await fetchSession()
+
+      // 2. Cerrar modal DESPUÉS
       setShowEditModal(false)
-      fetchSession()
       alert(t('updateSuccess'))
     } catch (error: any) {
       console.error('Error:', error)
@@ -303,7 +307,13 @@ const fetchSession = async () => {
   const handleDelete = async () => {
     setDeleting(true)
     try {
+      const teamId = session?.team?.id
       await api.delete(`/sessions/${sessionId}`)
+
+      // Invalidar la caché de la sesión individual Y del listado del equipo
+      invalidateCache(`/sessions/${sessionId}`)
+      if (teamId) invalidateCache(`/sessions/team/${teamId}`)
+
       router.push('/sessions')
     } catch (err) {
       console.error(err)

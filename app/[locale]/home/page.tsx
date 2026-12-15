@@ -19,6 +19,7 @@ import AttendanceCard from './_components/AttendanceCard'
 import TopPlayersCard from './_components/TopPlayersCard'
 import PendingCallupsCard from './_components/PendingCallupsCard'
 import MatchBalanceCard from './_components/MatchBalanceCard'
+import TrainingInsightsCard from '@/components/home/TrainingInsightsCard'
 
 interface DashboardData {
   attendance: any
@@ -264,6 +265,10 @@ export default function HomePage() {
           session:view / match:view (ver WeeklyPlanCard.tsx). */}
       <div id="tour-weekly-plan">
         <WeeklyPlanCard externalSelectedTeamIds={selectedTeamIds} />
+        <TrainingInsightsCard
+  key={selectedTeamIds.join(',')}
+  teamIds={selectedTeamIds}
+/>
       </div>
 
       {/* Dashboard: se muestra solo si canViewDashboard y hay data */}
@@ -272,17 +277,19 @@ export default function HomePage() {
           <div className="flex justify-center items-center h-40 text-text-muted">{t('loadingDashboard')}</div>
         ) : (
           data && (
+            
             <div id="tour-dashboard-cards" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* Asistencia: attendance:view */}
+             
+              {/* Asistencia: attendance:view *
               <Can resource="attendance" action="view" clubId={clubId} teamId={teamId}>
                 <AttendanceCard attendance={data.attendance} />
-              </Can>
+                </Can> 
 
-              {/* Convocatorias: match:view */}
+              {/* Convocatorias: match:view *
               <Can resource="match" action="view" clubId={clubId} teamId={teamId}>
                 <PendingCallupsCard callups={data.pendingCallups} />
               </Can>
-
+/}
               {/* Estadísticas de jugadores: stats:view */}
               <Can resource="stats" action="view" clubId={clubId} teamId={teamId}>
                 <TopPlayersCard players={data.topPlayers} metrics={data.topPlayersMetrics ?? []} defaultMetric={data.defaultTopPlayersMetric ?? 'matchesPlayed'} />
@@ -293,9 +300,11 @@ export default function HomePage() {
                 <MatchBalanceCard balance={data.matchBalance} />
               </Can>
             </div>
+            
           )
         )
       )}
+       
     </div>
   )
 }

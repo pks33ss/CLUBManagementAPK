@@ -2082,6 +2082,19 @@
 "startedOn": "Inicio",
 "daysLeftLabel": "Días restantes"
   },
+  "Rivals": {
+  "sessionsTab": "Sesiones",
+  "aggregatesTab": "Agregados",
+  "newSession": "Nueva Sesión",
+  "opponentName": "Nombre del Rival",
+  "category": "Categoría",
+  "date": "Fecha",
+  "type": "Tipo",
+  "addPlayer": "Añadir Jugador",
+  "number": "Dorsal",
+  "position": "Posición",
+  "name": "Nombre"
+},
  "MenuTabs": {
     "home": "🏠 Inicio",
     "team": "🏆 Equipo",
