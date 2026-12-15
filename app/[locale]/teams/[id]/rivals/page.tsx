@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
+import { useTranslations } from 'next-intl' // ✅ AÑADIDO
 import { Button, Card, CardBody, Input, Select, Modal, Badge } from '@/components/ui'
 import MultiSelectFilter, { type MultiOption } from '@/components/ui/MultiSelectFilter'
 import TeamStatsNav from '@/components/teams/TeamStatsNav'
@@ -16,6 +17,8 @@ import {
   type RivalAggregateRow,
 } from '@/lib/api/rivals'
 import { sessionToXlsx, xlsxToRows, xlsxTemplate, downloadXlsx } from '@/lib/rivalsExcel'
+import { RivalImageImportModal } from '@/components/rivals/RivalImageImportModal'
+import { useActiveTeam } from '@/lib/ActiveTeamContext'
 
 const pct = (m: number, a: number) => (a > 0 ? Math.round((m / a) * 1000) / 10 : 0)
 
@@ -572,8 +575,13 @@ function SessionFields({
 }
 
 export default function RivalsPage() {
+  const t = useTranslations('Rivals') // ✅ AÑADIDO
   const params = useParams()
   const teamId = params.id as string
+
+  const { userMe } = useActiveTeam()
+  const [imageImportOpen, setImageImportOpen] = useState(false)
+  const canUseImageImport = userMe?.licenseType === 'PRO' || userMe?.licenseType === 'ENTERPRISE'
 
   const [tab, setTab] = useState<'sessions' | 'aggregates'>('sessions')
   const [sessions, setSessions] = useState<RivalSession[]>([])
@@ -617,6 +625,12 @@ export default function RivalsPage() {
     playerKeys: string[] | null
   }>({ rivalNames: null, versusNames: null, categories: null, playerKeys: null })
 
+  const [showRosters, setShowRosters] = useState(false)
+  const [rosters, setRosters] = useState<any[]>([])
+  const [selectedRoster, setSelectedRoster] = useState<any>(null)
+  const [rosterPlayers, setRosterPlayers] = useState<{ number: number; name: string }[]>([])
+  const [rosterSide, setRosterSide] = useState<RivalSide>('RIVAL')
+
   useEffect(() => {
     void loadAll()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -635,8 +649,7 @@ export default function RivalsPage() {
       setKnown(k)
       setError(null)
     } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ?? err?.message ?? 'No se pudieron cargar los datos'
+      const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudieron cargar los datos'
       setError(Array.isArray(msg) ? msg.join(', ') : String(msg))
     } finally {
       setLoading(false)
@@ -654,63 +667,75 @@ export default function RivalsPage() {
     return () => clearTimeout(t)
   }, [tab, filters, teamId])
 
-  const rivalOptions: MultiOption[] = useMemo(() => {
+  const allTeamNames: string[] = useMemo(() => {
     const set = new Set<string>()
-    for (const s of sessions) set.add(s.opponentName)
+    for (const s of sessions) {
+      if (s.opponentName) set.add(s.opponentName)
+      if (s.versusName) set.add(s.versusName)
+    }
     for (const k of known) set.add(k.name)
-    return Array.from(set)
-      .filter((v) => v) // quitar vacíos
-      .sort((a, b) => a.localeCompare(b))
-      .map((v) => ({ value: v, label: v }))
+    return Array.from(set).filter((v) => v).sort((a, b) => a.localeCompare(b))
   }, [sessions, known])
+
+  const rivalOptions: MultiOption[] = useMemo(() => {
+    const excluded = new Set(filters.versusNames ?? [])
+    return allTeamNames
+      .filter((v) => !excluded.has(v))
+      .map((v) => ({ value: v, label: v }))
+  }, [allTeamNames, filters.versusNames])
 
   const versusOptions: MultiOption[] = useMemo(() => {
-    const set = new Set<string>()
-    for (const s of sessions) set.add(s.versusName ?? '')
-    for (const k of known) set.add(k.name)
-    return Array.from(set)
-      .filter((v) => v) // quitar vacíos
+    const selectedRivals = new Set(filters.rivalNames ?? [])
+    const excluded = new Set(filters.rivalNames ?? [])
+
+    if (selectedRivals.size === 0) {
+      return allTeamNames
+        .filter((v) => !excluded.has(v))
+        .map((v) => ({ value: v, label: v }))
+    }
+
+    const opponents = new Set<string>()
+    for (const s of sessions) {
+      if (selectedRivals.has(s.opponentName) && s.versusName) {
+        opponents.add(s.versusName)
+      }
+      if (s.versusName && selectedRivals.has(s.versusName)) {
+        opponents.add(s.opponentName)
+      }
+    }
+    return Array.from(opponents)
+      .filter((v) => v && !excluded.has(v))
       .sort((a, b) => a.localeCompare(b))
       .map((v) => ({ value: v, label: v }))
-  }, [sessions, known])
-
-  // Filtrar opciones: si hay rival seleccionado, quitarlo de contrincante y viceversa
-  const filteredRivalOptions = useMemo(() => {
-    const excluded = new Set(filters.versusNames ?? [])
-    return rivalOptions.filter((o) => !excluded.has(o.value))
-  }, [rivalOptions, filters.versusNames])
-
-  const filteredVersusOptions = useMemo(() => {
-    const excluded = new Set(filters.rivalNames ?? [])
-    return versusOptions.filter((o) => !excluded.has(o.value))
-  }, [versusOptions, filters.rivalNames])
+  }, [allTeamNames, sessions, filters.rivalNames])
 
   const categoryOptions: MultiOption[] = useMemo(() => {
-    const map = new Map<string, string>()
-    map.set('', '')
-    for (const c of categories) {
-      const label = (c ?? '').trim()
-      if (!label) continue
-      const k = normKey(label)
-      if (!map.has(k)) map.set(k, label)
-    }
+    const set = new Set<string>()
     for (const s of sessions) {
-      const label = (s.category ?? '').trim()
-      if (!label) continue
-      const k = normKey(label)
-      if (!map.has(k)) map.set(k, label)
+      const c = (s.category ?? '').trim()
+      if (c) set.add(c)
     }
-    return Array.from(map.values())
-      .sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)))
-      .map((v) => ({ value: v, label: v || 'Sin categoría' }))
+    for (const c of categories) {
+      if (c) set.add(c)
+    }
+    return Array.from(set)
+      .sort((a, b) => a.localeCompare(b))
+      .map((v) => ({ value: v, label: v }))
   }, [categories, sessions])
 
   const playerOptions: MultiOption[] = useMemo(() => {
+    const selectedRivals = new Set(filters.rivalNames ?? [])
     const map = new Map<string, { number: number; name: string }>()
+
     for (const s of sessions) {
       for (const p of s.players ?? []) {
+        const playerTeamName = p.side === 'RIVAL' ? s.opponentName : (s.versusName ?? '')
+        if (selectedRivals.size > 0 && !selectedRivals.has(playerTeamName)) continue
+
         const key = `${p.number}||${p.name ?? ''}`
-        if (!map.has(key)) map.set(key, { number: p.number, name: p.name ?? '' })
+        if (!map.has(key)) {
+          map.set(key, { number: p.number, name: p.name ?? '' })
+        }
       }
     }
     return Array.from(map.entries())
@@ -719,7 +744,7 @@ export default function RivalsPage() {
         value,
         label: `#${p.number} ${p.name || 'Sin nombre'}`,
       }))
-  }, [sessions])
+  }, [sessions, filters.rivalNames])
 
   const noSelection =
     filters.rivalNames?.length === 0 ||
@@ -928,6 +953,66 @@ export default function RivalsPage() {
     downloadXlsx(name, sessionToXlsx(selected))
   }
 
+  const openRosters = async () => {
+    setShowRosters(true)
+    try {
+      const data = await rivalsApi.getRosters(teamId)
+      setRosters(data)
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Error cargando las plantillas')
+    }
+  }
+
+  const openRoster = (roster: any) => {
+    setSelectedRoster(roster)
+    setRosterSide(roster.side)
+    setRosterPlayers(roster.players.map((p: any) => ({ number: p.number, name: p.name ?? '' })))
+  }
+
+  const handleSaveRoster = async () => {
+    if (!selectedRoster) return
+    setBusy(true)
+    try {
+      await rivalsApi.saveRoster(teamId, selectedRoster.opponentName, rosterSide, rosterPlayers)
+      const data = await rivalsApi.getRosters(teamId)
+      setRosters(data)
+      setKnown(await rivalsApi.getKnownRivals(teamId))
+      setSelectedRoster(null)
+      setRosterPlayers([])
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Error guardando la plantilla')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleDeleteRoster = async (opponentName: string, side: string) => {
+    if (!confirm(`¿Eliminar la plantilla de "${opponentName}" (${side})?`)) return
+    try {
+      await rivalsApi.deleteRoster(teamId, opponentName, side)
+      const data = await rivalsApi.getRosters(teamId)
+      setRosters(data)
+      setKnown(await rivalsApi.getKnownRivals(teamId))
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Error eliminando la plantilla')
+    }
+  }
+
+  const addRosterPlayer = () => {
+    const maxNumber = rosterPlayers.length > 0 ? Math.max(...rosterPlayers.map((p) => p.number)) : 0
+    setRosterPlayers([...rosterPlayers, { number: maxNumber + 1, name: '' }])
+  }
+
+  const updateRosterPlayer = (index: number, field: 'number' | 'name', value: any) => {
+    const updated = [...rosterPlayers]
+    updated[index] = { ...updated[index], [field]: value }
+    setRosterPlayers(updated)
+  }
+
+  const removeRosterPlayer = (index: number) => {
+    setRosterPlayers(rosterPlayers.filter((_, i) => i !== index))
+  }
+
   const handleImportFile = async (file: File) => {
     if (!selected) return
     setBusy(true)
@@ -938,9 +1023,7 @@ export default function RivalsPage() {
         alert('El archivo no contiene filas válidas. Usa la plantilla exportada.')
         return
       }
-      // 1. Borrar todos los jugadores existentes de la sesión
       await rivalsApi.clearSessionPlayers(selected.id)
-      // 2. Importar los nuevos
       await rivalsApi.importRows(selected.id, rows)
       const fresh = await rivalsApi.getSession(selected.id)
       setSelected(fresh)
@@ -953,6 +1036,27 @@ export default function RivalsPage() {
       setBusy(false)
       if (fileRef.current) fileRef.current.value = ''
     }
+  }
+
+  // ✅ Handler corregido para usar las variables reales del componente
+  const handleImageImportConfirm = async (
+    players: Array<{ number: number; name: string }>,
+    side: RivalSide,
+    opponentName?: string,
+  ) => {
+    if (!selected) return
+
+    if (opponentName && !selected.opponentName) {
+      await rivalsApi.updateSession(selected.id, { opponentName })
+    }
+
+    await rivalsApi.addPlayers(
+      selected.id,
+      side,
+      players.map((p) => ({ number: p.number, name: p.name || undefined })),
+    )
+
+    await loadAll() // ✅ Usamos loadAll en lugar de fetchSessions
   }
 
   const rivalPlayers = (selected?.players ?? []).filter((p) => p.side === 'RIVAL')
@@ -1086,9 +1190,14 @@ export default function RivalsPage() {
               <h2 className="text-xl font-semibold text-text-primary">
                 Sesiones <span className="text-text-muted font-normal">({sessions.length})</span>
               </h2>
-              <Button size="sm" onClick={openCreate}>
-                + Nueva sesión
-              </Button>
+              <div className="flex gap-2">
+                <Button size="sm" variant="secondary" onClick={openRosters}>
+                  👥 Lista de Rivales
+                </Button>
+                <Button size="sm" onClick={openCreate}>
+                  + Nueva sesión
+                </Button>
+              </div>
             </div>
             {sessions.length === 0 ? (
               <p className="text-text-muted text-center py-8">
@@ -1134,7 +1243,7 @@ export default function RivalsPage() {
         <>
           <Card>
             <CardBody>
-              <div className="flex justify-between items-start gap-3 flex-wrap">
+                            <div className="flex justify-between items-start gap-3 flex-wrap">
                 <div>
                   <button
                     onClick={() => setSelected(null)}
@@ -1154,12 +1263,25 @@ export default function RivalsPage() {
                     {selected.category ? ` · ${selected.category}` : ''}
                   </p>
                 </div>
+                
+                {/* Grupo de botones de acción */}
                 <div className="flex gap-2 flex-wrap">
                   <Button size="sm" onClick={openEdit}>
                     ✏️ Editar sesión
                   </Button>
+
+                  {/* ✅ Botón de IA: siempre visible, con tooltip si no tiene licencia */}
+                  <Button
+                    variant="secondary"
+                    onClick={() => setImageImportOpen(true)}
+                    title={canUseImageImport ? undefined : t('imageImport.lockedTooltip')}
+                  >
+                    📷 {t('imageImport.button')}
+                    {!canUseImageImport && <span className="ml-1 text-xs">🔒</span>}
+                  </Button>
+
                   <Button size="sm" variant="secondary" onClick={handleExport}>
-                    ⬇ Exportar Excel (CSV)
+                    ⬇ Exportar Excel
                   </Button>
                   <Button
                     size="sm"
@@ -1179,7 +1301,8 @@ export default function RivalsPage() {
                   <Button size="sm" variant="danger" onClick={handleDeleteSession} disabled={busy}>
                     🗑 Eliminar sesión
                   </Button>
-                                    <input
+                  
+                  <input
                     ref={fileRef}
                     type="file"
                     accept=".xlsx,.xls"
@@ -1223,8 +1346,8 @@ export default function RivalsPage() {
           <CardBody>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
               <MultiSelectFilter
-                label="Equipo (rival)"
-                options={filteredRivalOptions}
+                label="Equipo"
+                options={rivalOptions}
                 value={filters.rivalNames}
                 onChange={(v) => setFilters((f) => ({ ...f, rivalNames: v }))}
               />
@@ -1236,7 +1359,7 @@ export default function RivalsPage() {
               />
               <MultiSelectFilter
                 label="Partido (contrincante)"
-                options={filteredVersusOptions}
+                options={versusOptions}
                 value={filters.versusNames}
                 onChange={(v) => setFilters((f) => ({ ...f, versusNames: v }))}
               />
@@ -1276,19 +1399,19 @@ export default function RivalsPage() {
                 <table className="w-full min-w-max text-xs">
                   <thead className="bg-surface-elevated">
                     <tr>
-                      <th className="px-2 py-2 text-left text-[10px] font-medium text-text-muted uppercase sticky left-0 bg-surface-elevated z-20">
+                      <th className="sticky left-0 z-20 bg-surface-elevated px-2 py-2 text-left text-[10px] font-bold uppercase text-text-muted">
                         Jugador
                       </th>
-                      <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
+                      <th className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted">
                         Equipo
                       </th>
-                      <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
+                      <th className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted">
                         PJ
                       </th>
                       {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
                         <th
                           key={c}
-                          className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase whitespace-nowrap"
+                          className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted whitespace-nowrap"
                         >
                           {COL_LABEL[c] ?? c}
                         </th>
@@ -1298,32 +1421,25 @@ export default function RivalsPage() {
                   <tbody className="divide-y divide-border-subtle">
                     {aggRows.map(({ a, avg, der }) => (
                       <tr
-                        key={`${a.rivalName}-${a.side}-${a.number}-${a.name ?? ''}`}
-                        className="hover:bg-surface-elevated transition"
+                        key={`${a.teamName}-${a.number}-${a.name ?? ''}`}
+                        className="transition hover:bg-surface-elevated"
                       >
-                        <td className="px-2 py-2 font-medium text-text-primary whitespace-nowrap sticky left-0 bg-bg-base z-10">
-                          <span className="text-text-muted mr-1">#{a.number}</span>
+                        <td className="sticky left-0 z-10 whitespace-nowrap bg-bg-base px-2 py-2 font-medium text-text-primary">
+                          <span className="mr-1 text-text-muted">#{a.number}</span>
                           {a.name || 'Sin nombre'}
-                          <span
-                            className={`ml-2 text-[10px] px-1.5 py-0.5 rounded-full ${
-                              a.side === 'RIVAL'
-                                ? 'bg-brand-primary/10 text-brand-primary'
-                                : 'bg-warning/10 text-warning'
-                            }`}
-                          >
-                            {a.side === 'RIVAL' ? 'Rival' : 'Contrinc.'}
-                          </span>
                         </td>
-                        <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
-                          {a.rivalName}
+                        <td className="whitespace-nowrap px-2 py-2 text-center text-text-secondary">
+                          {a.teamName}
                         </td>
-                        <td className="px-2 py-2 text-center text-text-secondary">{a.games}</td>
+                        <td className="px-2 py-2 text-center tabular-nums text-text-secondary">
+                          {a.games}
+                        </td>
                         {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
                           <td
                             key={c}
-                            className={`px-2 py-2 text-center whitespace-nowrap ${
+                            className={`whitespace-nowrap px-2 py-2 text-center tabular-nums ${
                               c === 'PTS' || c === 'VAL'
-                                ? 'text-text-primary font-bold'
+                                ? 'font-bold text-text-primary'
                                 : 'text-text-secondary'
                             }`}
                           >
@@ -1334,24 +1450,19 @@ export default function RivalsPage() {
                     ))}
                   </tbody>
                   {aggTotals && (
-                    <tfoot className="bg-brand-primary/5 border-t-2 border-brand-primary/30">
-                      <tr className="font-semibold">
-                        <td className="px-2 py-2 text-left sticky left-0 bg-surface-elevated z-10">
-                          <span className="text-[10px] uppercase tracking-wide text-brand-primary">
-                            Total · por partido
-                          </span>
+                    <tfoot className="border-t-2 border-brand-primary/30 bg-brand-primary/5">
+                      <tr className="font-bold">
+                        <td className="sticky left-0 z-10 bg-surface-elevated px-2 py-2 text-[10px] uppercase tracking-wide text-brand-primary">
+                          Total · por partido
                         </td>
-                        <td className="px-2 py-2 text-center text-text-muted text-[10px] uppercase">
+                        <td className="px-2 py-2 text-center text-[10px] uppercase text-text-muted">
                           Equipo
                         </td>
                         <td className="px-2 py-2 text-center text-text-primary">
                           {aggTotals.teamGames}
                         </td>
                         {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
-                          <td
-                            key={c}
-                            className="px-2 py-2 text-center text-text-primary whitespace-nowrap"
-                          >
+                          <td key={c} className="whitespace-nowrap px-2 py-2 text-center text-text-primary">
                             {aggValue(c, aggTotals.avg, aggTotals.der)}
                           </td>
                         ))}
@@ -1365,12 +1476,7 @@ export default function RivalsPage() {
         </Card>
       )}
 
-      <Modal
-        isOpen={showCreate}
-        onClose={() => setShowCreate(false)}
-        title="Nueva sesión de scouting"
-        size="md"
-      >
+      <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="Nueva sesión de scouting" size="md">
         <form onSubmit={handleCreate} className="space-y-4">
           <SessionFields
             value={form}
@@ -1396,12 +1502,7 @@ export default function RivalsPage() {
         </form>
       </Modal>
 
-      <Modal
-        isOpen={showEdit}
-        onClose={() => setShowEdit(false)}
-        title="Editar datos de la sesión"
-        size="md"
-      >
+      <Modal isOpen={showEdit} onClose={() => setShowEdit(false)} title="Editar datos de la sesión" size="md">
         <form onSubmit={handleEdit} className="space-y-4">
           <SessionFields
             value={editForm}
@@ -1482,6 +1583,134 @@ export default function RivalsPage() {
           </div>
         </div>
       </Modal>
+
+      <Modal
+        isOpen={showRosters}
+        onClose={() => {
+          setShowRosters(false)
+          setSelectedRoster(null)
+          setRosterPlayers([])
+        }}
+        title="Lista de Rivales"
+        size="lg"
+      >
+        {!selectedRoster ? (
+          <div className="space-y-4">
+            <p className="text-sm text-text-muted">
+              Selecciona un rival para editar su plantilla de jugadores.
+            </p>
+            {rosters.length === 0 ? (
+              <p className="text-center py-8 text-text-muted">
+                No hay plantillas guardadas. Crea una sesión con jugadores para empezar.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {rosters.map((r) => (
+                  <div
+                    key={`${r.opponentName}-${r.side}`}
+                    className="flex justify-between items-center gap-3 p-3 bg-surface-elevated rounded-lg border border-border-subtle"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-text-primary truncate">
+                        {r.opponentName}
+                        <span
+                          className={`ml-2 text-xs px-2 py-0.5 rounded-full ${
+                            r.side === 'RIVAL'
+                              ? 'bg-brand-primary/10 text-brand-primary'
+                              : 'bg-warning/10 text-warning'
+                          }`}
+                        >
+                          {r.side === 'RIVAL' ? 'Rival' : 'Contrincante'}
+                        </span>
+                      </p>
+                      <p className="text-xs text-text-muted mt-0.5">{r.players.length} jugadores</p>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <Button size="sm" variant="secondary" onClick={() => openRoster(r)}>
+                        ✏️ Editar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => handleDeleteRoster(r.opponentName, r.side)}
+                      >
+                        🗑
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-semibold text-text-primary">{selectedRoster.opponentName}</h3>
+                <p className="text-sm text-text-muted">{selectedRoster.players.length} jugadores</p>
+              </div>
+              <Button size="sm" variant="secondary" onClick={() => setSelectedRoster(null)}>
+                ← Volver
+              </Button>
+            </div>
+
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {rosterPlayers.map((p, idx) => (
+                <div key={idx} className="flex gap-2 items-center">
+                  <input
+                    type="number"
+                    min={0}
+                    max={999}
+                    value={p.number}
+                    onChange={(e) => updateRosterPlayer(idx, 'number', Number(e.target.value))}
+                    className="w-20 px-2 py-1.5 text-sm bg-surface border border-border-subtle text-text-primary rounded text-center"
+                    placeholder="#"
+                  />
+                  <input
+                    type="text"
+                    value={p.name}
+                    onChange={(e) => updateRosterPlayer(idx, 'name', e.target.value)}
+                    placeholder="Nombre del jugador"
+                    className="flex-1 px-2 py-1.5 text-sm bg-surface border border-border-subtle text-text-primary rounded"
+                  />
+                  <button
+                    onClick={() => removeRosterPlayer(idx)}
+                    className="text-danger hover:text-danger/80 p-1.5"
+                    title="Eliminar jugador"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <Button size="sm" variant="secondary" onClick={addRosterPlayer} className="w-full">
+              + Añadir jugador
+            </Button>
+
+            <div className="flex gap-3 pt-2">
+              <Button
+                variant="secondary"
+                onClick={() => setSelectedRoster(null)}
+                className="flex-1"
+                disabled={busy}
+              >
+                Cancelar
+              </Button>
+              <Button onClick={handleSaveRoster} loading={busy} disabled={busy} className="flex-1">
+                Guardar plantilla
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+            {/* ✅ Modal de Importación por IA */}
+      <RivalImageImportModal
+        open={imageImportOpen}
+        onClose={() => setImageImportOpen(false)}
+        onConfirm={handleImageImportConfirm}
+        enabled={canUseImageImport}
+      />
     </div>
   )
 }

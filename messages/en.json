@@ -3404,6 +3404,45 @@
     "ENTERPRISE": "Enterprise", "ENTERPRISEDesc": "Clubs with multiple teams."
   }
 },
+"Rivals": {
+    "imageImport": {
+  "button": "Import image (AI)",
+      "title": "Import players from image",
+      "loadingModel": "Loading AI model for the first time...",
+      "firstTimeNote": "Only downloaded once. Works offline afterwards.",
+      "side": "Side",
+      "sideRival": "Rival",
+      "sideVersus": "Opponent",
+      "opponentName": "Opponent name",
+      "opponentNamePlaceholder": "E.g.: CB Villalba",
+      "dropzone": "Drop an image or click to select",
+      "dropzoneHint": "Photo of the scoresheet or screenshot (JPG, PNG)",
+      "selectFile": "Select image",
+      "tipsTitle": "Tips for best results",
+      "tip1": "Clear, well-lit photo",
+      "tip2": "Avoid glare and shadows on the paper",
+      "tip3": "Make sure jersey numbers are readable",
+      "detectedPlayers": "Detected players",
+      "addPlayer": "Add",
+      "noPlayers": "No players detected. Try another image.",
+      "namePlaceholder": "LASTNAME, NAME",
+      "remove": "Remove",
+      "retry": "Try again",
+      "confirm": "Import {count, plural, =0 {0 players} one {1 player} other {{count} players}}",
+
+      "lockedTitle": "Premium Feature",
+      "lockedSubtitle": "AI image import is available on PRO and ENTERPRISE plans",
+      "lockedTooltip": "Available on PRO and ENTERPRISE plans",
+      "lockedFooter": "No commitment · Cancel anytime",
+      "upgradeBenefitsTitle": "With the PRO plan you also get:",
+      "benefit1": "Import scoresheets with a single photo from your phone",
+      "benefit2": "Runs 100% offline in your browser (total privacy)",
+      "benefit3": "No per-image cost, unlimited",
+      "benefit4": "Advanced rival data and full aggregates",
+      "upgradeCta": "Upgrade to PRO",
+      "maybeLater": "Maybe later"
+    }
+  },
   "Licenses": {
     "label": "License",
     "onlySuperAdmin": "Only a super admin can change the license",

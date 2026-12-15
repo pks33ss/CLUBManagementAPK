@@ -53,9 +53,7 @@ export interface KnownRival {
 }
 
 export interface RivalAggregateRow {
-  rivalName: string
-  category: string | null
-  side: RivalSide
+  teamName: string
   number: number
   name: string | null
   games: number
@@ -188,4 +186,19 @@ export const rivalsApi = {
       [],
       'getAggregates',
     ),
+
+      getRosters: (teamId: string) =>
+    api.get(`/rivals/team/${teamId}/rosters`).then((r) => r.data),
+
+  saveRoster: (teamId: string, opponentName: string, side: string, players: any[]) =>
+    api.post(`/rivals/team/${teamId}/rosters`, { opponentName, side, players }).then((r) => {
+      bust()
+      return r.data
+    }),
+
+  deleteRoster: (teamId: string, opponentName: string, side: string) =>
+    api.delete(`/rivals/team/${teamId}/rosters`, { params: { opponentName, side } }).then((r) => {
+      bust()
+      return r.data
+    }),
 }
