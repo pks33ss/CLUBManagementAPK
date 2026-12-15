@@ -106,6 +106,12 @@ export const rivalsApi = {
       'getSessions',
     ),
 
+      clearSessionPlayers: (sessionId: string) =>
+    api.delete(`/rivals/sessions/${sessionId}/players`).then((r) => {
+      bust()
+      return r.data
+    }),
+
   createSession: (teamId: string, dto: any) =>
     api.post<RivalSession>(`/rivals/team/${teamId}/sessions`, dto).then((r) => {
       bust()

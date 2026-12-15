@@ -15,7 +15,7 @@ import {
   type KnownRival,
   type RivalAggregateRow,
 } from '@/lib/api/rivals'
-import { sessionToCsv, csvToRows, csvTemplate, downloadCsv } from '@/lib/rivalsCsv'
+import { sessionToXlsx, xlsxToRows, xlsxTemplate, downloadXlsx } from '@/lib/rivalsExcel'
 
 const pct = (m: number, a: number) => (a > 0 ? Math.round((m / a) * 1000) / 10 : 0)
 
@@ -409,7 +409,7 @@ function StatsTable({
                     <td className="px-2 py-2 text-center">
                       <button
                         onClick={() => onDelete(r.p)}
-                        className="text-xs bg-danger/10 hover:bg-danger/20 text-danger px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition"
+                        className="text-xs bg-danger/10 hover:bg-danger/20 text-danger px-2 py-1 rounded transition"
                         title="Quitar jugador"
                       >
                         🗑️
@@ -659,6 +659,7 @@ export default function RivalsPage() {
     for (const s of sessions) set.add(s.opponentName)
     for (const k of known) set.add(k.name)
     return Array.from(set)
+      .filter((v) => v) // quitar vacíos
       .sort((a, b) => a.localeCompare(b))
       .map((v) => ({ value: v, label: v }))
   }, [sessions, known])
@@ -668,9 +669,21 @@ export default function RivalsPage() {
     for (const s of sessions) set.add(s.versusName ?? '')
     for (const k of known) set.add(k.name)
     return Array.from(set)
+      .filter((v) => v) // quitar vacíos
       .sort((a, b) => a.localeCompare(b))
-      .map((v) => ({ value: v, label: v || 'Sin contrincante' }))
+      .map((v) => ({ value: v, label: v }))
   }, [sessions, known])
+
+  // Filtrar opciones: si hay rival seleccionado, quitarlo de contrincante y viceversa
+  const filteredRivalOptions = useMemo(() => {
+    const excluded = new Set(filters.versusNames ?? [])
+    return rivalOptions.filter((o) => !excluded.has(o.value))
+  }, [rivalOptions, filters.versusNames])
+
+  const filteredVersusOptions = useMemo(() => {
+    const excluded = new Set(filters.rivalNames ?? [])
+    return versusOptions.filter((o) => !excluded.has(o.value))
+  }, [versusOptions, filters.rivalNames])
 
   const categoryOptions: MultiOption[] = useMemo(() => {
     const map = new Map<string, string>()
@@ -909,29 +922,31 @@ export default function RivalsPage() {
   const handleExport = () => {
     if (!selected) return
     const safe = (s: string) => s.replace(/[^\w\-]+/g, '_').slice(0, 30)
-    downloadCsv(
-      `scouting_${safe(selected.opponentName)}${
-        selected.versusName ? `_vs_${safe(selected.versusName)}` : ''
-      }_${selected.date.slice(0, 10)}.csv`,
-      sessionToCsv(selected),
-    )
+    const name = `scouting_${safe(selected.opponentName)}${
+      selected.versusName ? `_vs_${safe(selected.versusName)}` : ''
+    }_${selected.date.slice(0, 10)}.xlsx`
+    downloadXlsx(name, sessionToXlsx(selected))
   }
 
   const handleImportFile = async (file: File) => {
     if (!selected) return
     setBusy(true)
     try {
-      const rows = csvToRows(await file.text())
+      const buffer = await file.arrayBuffer()
+      const rows = xlsxToRows(buffer)
       if (!rows.length) {
         alert('El archivo no contiene filas válidas. Usa la plantilla exportada.')
         return
       }
+      // 1. Borrar todos los jugadores existentes de la sesión
+      await rivalsApi.clearSessionPlayers(selected.id)
+      // 2. Importar los nuevos
       await rivalsApi.importRows(selected.id, rows)
       const fresh = await rivalsApi.getSession(selected.id)
       setSelected(fresh)
       setSessions((prev) => prev.map((s) => (s.id === fresh.id ? fresh : s)))
       setDraft({})
-      alert(`Importadas ${rows.length} filas correctamente.`)
+      alert(`Importadas ${rows.length} filas correctamente. Los datos anteriores han sido reemplazados.`)
     } catch (err: any) {
       alert(err.response?.data?.message || 'Error importando el archivo')
     } finally {
@@ -1157,17 +1172,17 @@ export default function RivalsPage() {
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => downloadCsv('plantilla_scouting.csv', csvTemplate())}
+                    onClick={() => downloadXlsx('plantilla_scouting.xlsx', xlsxTemplate())}
                   >
                     Plantilla
                   </Button>
                   <Button size="sm" variant="danger" onClick={handleDeleteSession} disabled={busy}>
                     🗑 Eliminar sesión
                   </Button>
-                  <input
+                                    <input
                     ref={fileRef}
                     type="file"
-                    accept=".csv,text/csv"
+                    accept=".xlsx,.xls"
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0]
@@ -1209,7 +1224,7 @@ export default function RivalsPage() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
               <MultiSelectFilter
                 label="Equipo (rival)"
-                options={rivalOptions}
+                options={filteredRivalOptions}
                 value={filters.rivalNames}
                 onChange={(v) => setFilters((f) => ({ ...f, rivalNames: v }))}
               />
@@ -1221,7 +1236,7 @@ export default function RivalsPage() {
               />
               <MultiSelectFilter
                 label="Partido (contrincante)"
-                options={versusOptions}
+                options={filteredVersusOptions}
                 value={filters.versusNames}
                 onChange={(v) => setFilters((f) => ({ ...f, versusNames: v }))}
               />
