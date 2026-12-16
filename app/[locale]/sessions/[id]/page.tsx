@@ -501,6 +501,8 @@ if (failedCount > 0) {
 } catch (error: any) {
   console.error('❌ [addExercise] Error:', error)
   alert(error.response?.data?.message || tExForm('addError'))
+} finally {
+  setAddingExercise(false)
 }
   }
 
