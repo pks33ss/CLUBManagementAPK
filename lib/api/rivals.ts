@@ -96,6 +96,45 @@ async function safeRead<T>(promise: Promise<T>, fallback: T, label: string): Pro
   }
 }
 
+export interface MappingTemplateGeometry {
+  rowTolerance: number
+  colGap: number
+  alignColumns: boolean
+  alignTolerance: number
+}
+
+export interface MappingTemplateConfig {
+  mapping: string[]
+  preset: string
+  delimiter: string
+  keepEmpty: boolean
+  skipHeaders: boolean
+  firstColNumber: boolean
+  geometry: MappingTemplateGeometry
+}
+
+export interface RivalMappingTemplate {
+  id: string
+  teamId: string
+  name: string
+  config: MappingTemplateConfig
+  isDefault: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface MappingTemplatePayload {
+  name: string
+  mapping: string[]
+  preset?: string
+  delimiter?: string
+  keepEmpty?: boolean
+  skipHeaders?: boolean
+  firstColNumber?: boolean
+  geometry?: Partial<MappingTemplateGeometry>
+  isDefault?: boolean
+}
+
 export const rivalsApi = {
   getSessions: (teamId: string) =>
     safeRead(
@@ -201,4 +240,27 @@ export const rivalsApi = {
       bust()
       return r.data
     }),
+getMappingTemplates: (teamId: string) =>
+  safeRead(
+    api
+      .get<RivalMappingTemplate[]>(`/rivals/team/${teamId}/mapping-templates`)
+      .then((r) => r.data ?? []),
+    [],
+    'getMappingTemplates',
+  ),
+
+saveMappingTemplate: (teamId: string, payload: MappingTemplatePayload) =>
+  api
+    .post<RivalMappingTemplate>(`/rivals/team/${teamId}/mapping-templates`, payload)
+    .then((r) => {
+      bust()
+      return r.data
+    }),
+
+deleteMappingTemplate: (teamId: string, templateId: string) =>
+  api.delete(`/rivals/team/${teamId}/mapping-templates/${templateId}`).then((r) => {
+    bust()
+    return r.data
+  }),
+    
 }

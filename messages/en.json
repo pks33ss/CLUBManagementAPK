@@ -3440,7 +3440,20 @@
       "benefit3": "No per-image cost, unlimited",
       "benefit4": "Advanced rival data and full aggregates",
       "upgradeCta": "Upgrade to PRO",
-      "maybeLater": "Maybe later"
+      "maybeLater": "Maybe later",
+	  "templatesPanel": "Column templates",
+		"templatesHint": "Save how to read a scoresheet type and reuse it with one click.",
+		"templateNamePh": "Name (e.g. FEB Junior sheet)",
+		"saveTemplate": "Save",
+		"savingTemplate": "Saving…",
+		"applyTemplate": "Apply",
+		"appliedTemplate": "Applied",
+		"overwriteTemplate": "Overwrite with current settings",
+		"setDefault": "Default",
+		"deleteTemplate": "Delete template",
+		"noTemplates": "No templates yet. Configure the columns and save the first one.",
+		"templateSaved": "Template saved.",
+		"templateDefaultMark": "★"
     }
   },
   "Licenses": {

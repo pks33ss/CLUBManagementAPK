@@ -1039,24 +1039,22 @@ export default function RivalsPage() {
   }
 
   // ✅ Handler corregido para usar las variables reales del componente
-  const handleImageImportConfirm = async (
-    players: Array<{ number: number; name: string }>,
-    side: RivalSide,
-    opponentName?: string,
+  const handleImageImported = async (
+    session: RivalSession,
+    outcome: { created: number; updated: number; statsWritten: number },
   ) => {
-    if (!selected) return
-
-    if (opponentName && !selected.opponentName) {
-      await rivalsApi.updateSession(selected.id, { opponentName })
+    setSelected(session)
+    setSessions((prev) => prev.map((s) => (s.id === session.id ? session : s)))
+    setDraft({})
+    const [cats, knownList] = await Promise.all([
+      rivalsApi.getCategories(teamId),
+      rivalsApi.getKnownRivals(teamId),
+    ])
+    setCategories(uniqueLabels(cats))
+    setKnown(knownList)
+    if (outcome.created + outcome.updated === 0) {
+      alert('No se importó ningún jugador: todos los dorsales ya existían en este bando.')
     }
-
-    await rivalsApi.addPlayers(
-      selected.id,
-      side,
-      players.map((p) => ({ number: p.number, name: p.name || undefined })),
-    )
-
-    await loadAll() // ✅ Usamos loadAll en lugar de fetchSessions
   }
 
   const rivalPlayers = (selected?.players ?? []).filter((p) => p.side === 'RIVAL')
@@ -1708,8 +1706,16 @@ export default function RivalsPage() {
       <RivalImageImportModal
         open={imageImportOpen}
         onClose={() => setImageImportOpen(false)}
-        onConfirm={handleImageImportConfirm}
         enabled={canUseImageImport}
+        sessionId={selected?.id ?? ''}
+        teamId={teamId}
+        initialSide="RIVAL"
+        opponentName={selected?.opponentName ?? ''}
+        existingBySide={{
+          RIVAL: rivalPlayers.map((p) => p.number),
+          VERSUS: versusPlayers.map((p) => p.number),
+        }}
+        onImported={handleImageImported}
       />
     </div>
   )

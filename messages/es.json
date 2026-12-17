@@ -2129,7 +2129,24 @@
       "benefit3": "Sin coste por imagen, ilimitado",
       "benefit4": "Datos de rivales avanzados y agregados completos",
       "upgradeCta": "Mejorar a PRO",
-      "maybeLater": "Quizás más tarde"
+      "maybeLater": "Quizás más tarde",
+	  
+		"templatesPanel": "Plantillas de columnas",
+		"templatesHint": "Guarda cómo leer un tipo de acta y reutilízalo con un clic.",
+		"templateNamePh": "Nombre (ej. Acta FEB Júnior)",
+		"saveTemplate": "Guardar",
+		"savingTemplate": "Guardando…",
+		"applyTemplate": "Aplicar",
+		"appliedTemplate": "Aplicada",
+		"overwriteTemplate": "Sobrescribir con la configuración actual",
+		"setDefault": "Predeterminada",
+		"deleteTemplate": "Eliminar plantilla",
+		"noTemplates": "Aún no hay plantillas. Configura las columnas y guarda la primera.",
+		"templateSaved": "Plantilla guardada.",
+		"templateDefaultMark": "★"
+
+	  
+	  
     }
 },
  "MenuTabs": {
