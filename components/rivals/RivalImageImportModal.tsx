@@ -61,6 +61,17 @@ import {
   type RivalMappingTemplate,
 } from '@/lib/api/rivals'
 import { invalidateCache } from '@/lib/api'
+import {
+  detectKind,
+  validateFile,
+  extractFromPdf,
+  extractFromXlsx,
+  capWords,
+  DEFAULT_LIMITS,
+  type SourceKind,
+  type SourceLimits,
+  type SourceMeta,
+} from '@/lib/rivals/fileSources'
 
 interface Props {
   open: boolean
@@ -281,6 +292,22 @@ const ES = {
   noTemplates: 'Aún no hay plantillas. Configura las columnas y guarda la primera.',
   templateDefaultMark: '★',
     useImage: 'Usar imagen',
+  srcPanel: 'Fuente del documento',
+  srcImage: 'Imagen',
+  srcExcel: 'Excel / CSV',
+  srcPdf: 'PDF',
+  srcChars: 'caracteres',
+  srcPages: 'páginas',
+  srcRows: 'filas',
+  srcWords: 'palabras',
+  srcTruncated: 'Archivo grande: se analizó solo una parte. Sube los límites y pulsa Releer.',
+  maxChars: 'Máx. caracteres (miles)',
+  maxPages: 'Máx. páginas PDF',
+  badType: 'Tipo de archivo no admitido. Usa imagen, Excel/CSV o PDF.',
+  tooBig: 'El archivo supera el tamaño máximo permitido',
+  readingSource: 'Leyendo archivo…',
+  releerSource: 'Releer archivo',
+
 }
 
 const EN: Record<keyof typeof ES, string> = {
@@ -294,9 +321,9 @@ const EN: Record<keyof typeof ES, string> = {
   b4: 'Rival data, aggregates and full scouting',
   upgrade: 'Upgrade to PRO',
   later: 'Not now',
-  side: 'Side',
-  sideRival: 'Rival',
-  sideVersus: 'Opponent',
+  side: 'Team',
+  sideRival: 'Home',
+  sideVersus: 'Away',
   lang: 'Language',
   langBoth: 'Spanish + English',
   langSpa: 'Spanish',
@@ -409,7 +436,7 @@ const EN: Record<keyof typeof ES, string> = {
   exportCsv: 'Export CSV',
   resetTweaks: 'Discard tweaks',
   restoreHidden: 'Restore hidden',
-  opponent: 'Opponent name',
+  opponent: 'Team name',
   opponentPh: 'E.g. CB Sant Josep',
   namePh: 'LASTNAME, NAME',
   empty: 'No players. Adjust the reconstruction or add rows manually.',
@@ -431,17 +458,17 @@ const EN: Record<keyof typeof ES, string> = {
   mode: 'Mode',
   modeAdd: 'Add new only',
   modeUpsert: 'Add and update existing',
-  modeReplace: 'Replace the whole side roster',
-  modeAddHint: 'Numbers already on this side are skipped.',
+  modeReplace: 'Replace the whole team roster',
+  modeAddHint: 'Numbers already on this team are skipped.',
   modeUpsertHint: 'Existing numbers are updated with the read data.',
-  modeReplaceHint: 'Current players on this side are deleted before importing.',
+  modeReplaceHint: 'Current players on this team are deleted before importing.',
   planNew: 'New',
   planUpdate: 'Updates',
   planSkip: 'Skips',
   planDelete: 'Deletes',
   planStats: 'With stats',
-  nothingToWrite: 'Nothing to write: every number already exists on this side. Switch to «Update» or «Replace».',
-  replaceWarn: '{n} players on this side will be deleted. This cannot be undone.',
+  nothingToWrite: 'Nothing to write: every number already exists on this team. Switch to «Update» or «Replace».',
+  replaceWarn: '{n} players on this team will be deleted. This cannot be undone.',
   replaceConfirm: 'Yes, replace',
   replaceCancel: 'Cancel',
   doneTitle: 'Import complete',
@@ -454,7 +481,7 @@ const EN: Record<keyof typeof ES, string> = {
   viewSession: 'View session',
   importAnother: 'Import another',
   importError: 'Players could not be saved.',
-  importNothing: 'The server registered no players. Check the side and the import mode.',
+  importNothing: 'The server registered no players. Check the team and the import mode.',
   sessionMissing: 'No active session. Open a scouting session before importing.',
   cancelled: 'Reading cancelled.',
   shortcut: 'Ctrl + Enter to import',
@@ -471,6 +498,22 @@ const EN: Record<keyof typeof ES, string> = {
   noTemplates: 'No templates yet. Configure the columns and save the first one.',
   templateDefaultMark: '★',
     useImage: 'Use image',
+    // EN
+  srcPanel: 'Document source',
+  srcImage: 'Image',
+  srcExcel: 'Excel / CSV',
+  srcPdf: 'PDF',
+  srcChars: 'chars',
+  srcPages: 'pages',
+  srcRows: 'rows',
+  srcWords: 'words',
+  srcTruncated: 'Large file: only part of it was analysed. Raise the limits and press Re-read.',
+  maxChars: 'Max chars (thousands)',
+  maxPages: 'Max PDF pages',
+  badType: 'Unsupported file type. Use image, Excel/CSV or PDF.',
+  tooBig: 'File exceeds the maximum allowed size',
+  readingSource: 'Reading file…',
+  releerSource: 'Re-read file',
 }
 
 const TPL_ES: Record<string, string> = {
@@ -626,6 +669,14 @@ export function RivalImageImportModal({
   const [targetSize, setTargetSize] = useState(2000)
   const [lastRun, setLastRun] = useState('')
 
+    const [limits, setLimits] = useState<SourceLimits>(DEFAULT_LIMITS)
+  const [sourceKind, setSourceKind] = useState<SourceKind | null>(null)
+  const [sourceMeta, setSourceMeta] = useState<SourceMeta | null>(null)
+  const [sourceError, setSourceError] = useState<string | null>(null)
+  const [readingSource, setReadingSource] = useState(false)
+  const xlsxRef = useRef<HTMLInputElement>(null)
+  const pdfRef = useRef<HTMLInputElement>(null)
+
   const [ocrWords, setOcrWords] = useState<OcrWord[]>([])
   const [plainText, setPlainText] = useState('')
   const [rowTolerance, setRowTolerance] = useState(0.55)
@@ -763,7 +814,9 @@ export function RivalImageImportModal({
     setMapping([]); setFocus(null); setActiveLine(1); setConfidence(null)
     setNotice(null); setQuery(''); setOnlyValid(false); setSortMode('number')
     setLocalError(null); setCommitting(false); setConfirmReplace(false)
-    setOutcome(null); setDragging(false); setTextLocked(false); setLastRun(''); setInputMode('ocr')
+    setOutcome(null); setDragging(false); setTextLocked(false); setLastRun('')
+    setSourceKind(null); setSourceMeta(null); setSourceError(null); setReadingSource(false)
+    setLimits(DEFAULT_LIMITS)
     lastFileRef.current = null; setPreviewUrl(null); reset()
   }, [reset, setPreviewUrl])
 
@@ -1119,6 +1172,68 @@ export function RivalImageImportModal({
     }
   }, [extractFromImage, lang, layout, enhance, binarize, threshold, targetSize, delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence, parseOpts, setPreviewUrl, opponentName, L, templates, applyTemplate])
 
+  const runAnySource = useCallback(async (file: File) => {
+    setSourceError(null)
+    setLocalError(null)
+    const kind = detectKind(file)
+    if (!kind) { setSourceError(L.badType); return }
+    if (!validateFile(file, kind, limits)) {
+      setSourceError(`${L.tooBig} (${(file.size / 1048576).toFixed(1)} MB)`)
+      return
+    }
+    lastFileRef.current = file
+
+    if (kind === 'image') {
+      setSourceKind('image')
+      setSourceMeta({ kind: 'image', fileName: file.name, analyzedChars: 0, rawChars: 0, pages: null, rows: null, words: 0, truncated: false })
+      await runExtraction(file)
+      return
+    }
+
+    setReadingSource(true)
+    setStep('processing')
+    try {
+      if (kind === 'pdf') {
+        const res = await extractFromPdf(file, limits)
+        const capped = capWords(res.words, limits.maxChars, limits.maxWords)
+        setOcrWords(capped.words)
+        setPlainText('')
+        setHistory([]); setOverrides({}); setHidden([]); setExtras([])
+        setFocus(null); setActiveLine(1); setTextLocked(false)
+        const built = rebuildText(capped.words, { delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence }).text
+        setDraftText(built)
+        setSourceKind('pdf')
+        setSourceMeta({ kind: 'pdf', fileName: file.name, analyzedChars: built.length, rawChars: res.rawChars, pages: res.pages, rows: null, words: capped.words.length, truncated: capped.truncated || res.truncated })
+        const firstPlayers = parseRosterText(built, parseOpts).players
+        const dTpl = templates.find((t: RivalMappingTemplate) => t.isDefault)
+        if (dTpl) applyTemplate(dTpl); else setPreset(detectPreset(firstPlayers))
+        setNotice(firstPlayers.length === 0 ? L.noneDetected : null)
+        setInputMode('ocr')
+        setStep('review')
+      } else {
+        const res = await extractFromXlsx(file, limits, delimiter)
+        setOcrWords([])
+        setPlainText(res.text)
+        setHistory([]); setOverrides({}); setHidden([]); setExtras([])
+        setFocus(null); setActiveLine(1); setTextLocked(true)
+        setDraftText(res.text)
+        setSourceKind('xlsx')
+        setSourceMeta({ kind: 'xlsx', fileName: file.name, analyzedChars: res.analyzedChars, rawChars: res.rawChars, pages: null, rows: res.rows, words: 0, truncated: res.truncated })
+        setInputMode('text')
+        const firstPlayers = parseRosterText(res.text, parseOpts).players
+        const dTpl = templates.find((t: RivalMappingTemplate) => t.isDefault)
+        if (dTpl) applyTemplate(dTpl); else setPreset(detectPreset(firstPlayers))
+        setNotice(firstPlayers.length === 0 ? L.noneDetected : null)
+        setStep('review')
+      }
+    } catch (err: any) {
+      setSourceError(err?.message ?? 'No se pudo leer el archivo')
+      setStep('upload')
+    } finally {
+      setReadingSource(false)
+    }
+  }, [L, limits, runExtraction, delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence, parseOpts, templates, applyTemplate])
+
   const doCommit = useCallback(async () => {
     if (committing) return
     if (!sessionId) { setLocalError(L.sessionMissing); return }
@@ -1146,9 +1261,9 @@ export function RivalImageImportModal({
     window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
   }, [open, maximized, step, enabled, doCommit])
 
-  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void runExtraction(file) }
-  const onDrop = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); setDragging(false); const file = e.dataTransfer.files?.[0]; if (file && file.type.startsWith('image/')) void runExtraction(file) }
-
+   const onPick = (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void runAnySource(file) }
+  const onDrop = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); setDragging(false); const file = e.dataTransfer.files?.[0]; if (file) void runAnySource(file) }
+  
   const activeDiag = diagnostics.find((d: LineDiagnostic) => d.lineNo === activeLine) ?? diagnostics.find((d: LineDiagnostic) => d.reason === 'ok') ?? null
   const unevenLines = useMemo(() => { if (parsed.length < 2) return []; return diagnostics.filter((d: LineDiagnostic) => d.reason === 'ok' && (d.player?.tokens.length ?? 0) !== cols).map((d: LineDiagnostic) => d.lineNo) }, [diagnostics, cols, parsed.length])
   const skippedCount = useMemo(() => diagnostics.filter((d: LineDiagnostic) => d.reason === 'header' || d.reason === 'no-number').length, [diagnostics])
@@ -1225,7 +1340,7 @@ export function RivalImageImportModal({
         {imageDirty && (
           <span className="ocr-rise rounded-full border border-warning/45 bg-warning/12 px-2 py-0.5 text-[10px] font-bold uppercase text-warning">{L.imageDirty}</span>
         )}
-        <Button size="sm" className="ml-auto" variant={imageDirty ? 'primary' : 'secondary'} disabled={busy || !lastFileRef.current} onClick={() => { if (lastFileRef.current) void runExtraction(lastFileRef.current) }}>{L.reprocess}</Button>
+        <Button size="sm" className="ml-auto" variant={imageDirty ? 'primary' : 'secondary'} disabled={busy || !lastFileRef.current}  onClick={() => { if (lastFileRef.current) void runAnySource(lastFileRef.current) }}>{L.reprocess}</Button>
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div><span className="mb-1 block text-[10px] font-bold uppercase text-text-muted">{L.lang}</span>{langSelect}</div>
@@ -1791,18 +1906,29 @@ export function RivalImageImportModal({
         {binarize && stepper(L.threshold, threshold, 60, 220, 10, setThreshold)}
         {stepper(L.targetSize, targetSize, 1000, 3000, 200, setTargetSize)}
       </div>
+            <div className="flex flex-wrap items-center gap-3">
+        {stepper(L.maxChars, Math.round(limits.maxChars / 1000), 20, 500, 20, (n: number) => setLimits((l) => ({ ...l, maxChars: n * 1000 })))}
+        {stepper(L.maxPages, limits.maxPdfPages, 1, 60, 1, (n: number) => setLimits((l) => ({ ...l, maxPdfPages: n })))}
+      </div>
+      {sourceError && (
+        <div className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{sourceError}</div>
+      )}
       <div onDragOver={(e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={onDrop} className={`rounded-xl border-2 border-dashed p-7 text-center transition ${dragging ? 'border-[var(--ocr-court)] bg-[color-mix(in srgb,var(--ocr-court)_10%,transparent)]' : 'border-border-subtle bg-surface-elevated/60 hover:border-[var(--ocr-court)]'}`}>
         <div className="mb-2 text-4xl">📷</div>
         <p className="text-sm font-semibold text-text-primary">{L.drop}</p>
         <p className="mt-1 text-xs text-text-muted">{L.dropHint}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Button size="sm" onClick={() => galleryRef.current?.click()}>{L.file}</Button>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button size="sm" onClick={() => galleryRef.current?.click()}>{L.srcImage}</Button>
           <Button size="sm" variant="secondary" onClick={() => cameraRef.current?.click()}>{L.camera}</Button>
+          <Button size="sm" variant="secondary" onClick={() => xlsxRef.current?.click()}>{L.srcExcel}</Button>
+          <Button size="sm" variant="secondary" onClick={() => pdfRef.current?.click()}>{L.srcPdf}</Button>
           <Button size="sm" variant="secondary" onClick={startPasteMode}>{P.button}</Button>
         </div>
         <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={onPick} />
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPick} />
-      </div>
+        <input ref={xlsxRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onPick} />
+        <input ref={pdfRef} type="file" accept=".pdf,application/pdf" className="hidden" onChange={onPick} />
+         </div>
       {notice && (
         <div className="rounded-lg border border-brand-primary/30 bg-brand-primary/5 px-3 py-2 text-sm text-text-secondary">{notice}</div>
       )}
@@ -1831,9 +1957,9 @@ export function RivalImageImportModal({
         )}
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-text-primary">{L.processing}</p>
-          <p className="mt-0.5 truncate text-xs text-text-muted">{phaseLabel}</p>
+           <p className="mt-0.5 truncate text-xs text-text-muted">{readingSource ? L.readingSource : phaseLabel}</p>
           <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
-            <div className="ocr-sweep relative h-full overflow-hidden rounded-full transition-all duration-300" style={{ width: `${Math.max(4, progress)}%`, background: 'linear-gradient(90deg,var(--ocr-line),var(--ocr-court),var(--ocr-hit))' }} />
+            <div className="ocr-sweep relative h-full overflow-hidden rounded-full transition-all duration-300" style={{width: readingSource ? '100%' : `${Math.max(4, progress)}%`, background: 'linear-gradient(90deg,var(--ocr-line),var(--ocr-court),var(--ocr-hit))' }} />
           </div>
           <p className="mt-1 text-right text-[11px] tabular-nums text-text-muted">{progress}%</p>
         </div>
@@ -1848,18 +1974,41 @@ export function RivalImageImportModal({
       {notice && (
         <div className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-secondary">{notice}</div>
       )}
+      {sourceError && (
+        <div className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{sourceError}</div>
+      )}
       {shownError && (
         <div className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{shownError}</div>
       )}
     </>
   )
-
+  const sourcePanel = sourceMeta ? (
+    <section className="rounded-xl border border-border-subtle bg-surface p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-base">{sourceMeta.kind === 'pdf' ? '📄' : sourceMeta.kind === 'xlsx' ? '📊' : '📷'}</span>
+        <h4 className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-wide text-text-muted">{L.srcPanel}</h4>
+        <Button size="sm" variant="secondary" disabled={readingSource || !lastFileRef.current} onClick={() => { if (lastFileRef.current) void runAnySource(lastFileRef.current) }}>{L.releerSource}</Button>
+      </div>
+      <p className="mt-1 truncate text-xs font-semibold text-text-primary">{sourceMeta.fileName}</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {chip(L.srcChars, sourceMeta.analyzedChars || draftText.length, 'border-[color-mix(in_srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-court)_12%,transparent)] text-[var(--ocr-court)]')}
+        {(sourceMeta.words || ocrWords.length) > 0 && chip(L.srcWords, sourceMeta.words || ocrWords.length, 'border-border-subtle bg-surface text-text-muted')}
+        {sourceMeta.pages !== null && chip(L.srcPages, sourceMeta.pages, 'border-border-subtle bg-surface text-text-muted')}
+        {sourceMeta.rows !== null && chip(L.srcRows, sourceMeta.rows, 'border-[color-mix(in_srgb,var(--ocr-good)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-good)_12%,transparent)] text-[var(--ocr-good)]')}
+      </div>
+      {sourceMeta.truncated && (
+        <p className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning">{L.srcTruncated}</p>
+      )}
+    </section>
+  ) : null
   // Definición ÚNICA de review
   const review = maximized ? (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
       {reviewInner}
+      
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto xl:flex-row xl:overflow-hidden">
         <div className="ocr-scroll flex flex-col gap-3 xl:min-h-0 xl:min-w-0 xl:flex-1 xl:overflow-y-auto xl:pr-1">
+          {sourcePanel}
           {inputMode === 'ocr' && geometryPanel}
           {inputMode === 'ocr' && imagePanel}
           {textPanel}
