@@ -485,13 +485,13 @@ function SessionFields({
       </Select>
 
       <div className="border border-border-subtle rounded-lg p-3 space-y-2">
-        <p className="text-xs font-semibold text-text-muted uppercase">Rival a analizar</p>
+        <p className="text-xs font-semibold text-text-muted uppercase">Equipo local</p>
         <Select
-          label="Rival ya existente"
+          label="Equipo ya existente"
           value={known.some((k) => k.name === value.opponentName) ? value.opponentName : ''}
           onChange={(e) => onChange({ ...value, opponentName: e.target.value })}
         >
-          <option value="">— Nuevo rival —</option>
+          <option value="">— Nuevo equipo —</option>
           {known.map((k) => (
             <option key={k.name} value={k.name}>
               {k.name} ({k.roster.length} jugadores)
@@ -499,7 +499,7 @@ function SessionFields({
           ))}
         </Select>
         <Input
-          label="Nombre del rival"
+          label="Nombre del equipo local"
           value={value.opponentName}
           onChange={(e) => onChange({ ...value, opponentName: e.target.value })}
           required
@@ -519,7 +519,7 @@ function SessionFields({
       </div>
 
       <div className="border border-border-subtle rounded-lg p-3 space-y-2">
-        <p className="text-xs font-semibold text-text-muted uppercase">Contrincante del rival</p>
+        <p className="text-xs font-semibold text-text-muted uppercase">Equipo visitante</p>
         <Select
           label="Equipo ya existente"
           value={versusOptions.includes(value.versusName) ? value.versusName : ''}
@@ -533,7 +533,7 @@ function SessionFields({
           ))}
         </Select>
         <Input
-          label="Nombre del contrincante"
+          label="Nombre del equipo visitante"
           value={value.versusName}
           onChange={(e) => onChange({ ...value, versusName: e.target.value })}
           placeholder="Ej: UE Mataró"
@@ -1139,7 +1139,7 @@ export default function RivalsPage() {
       <div>
         <h1 className="text-2xl font-bold text-text-primary">Datos Rivales</h1>
         <p className="text-sm text-text-muted">
-          Analiza a un rival y al equipo contra el que jugó. Los agregados combinan todos los
+          Analiza un partido completo: equipo local y equipo visitante. Los agregados combinan todos los
           partidos observados.
         </p>
       </div>
@@ -1190,7 +1190,7 @@ export default function RivalsPage() {
               </h2>
               <div className="flex gap-2">
                 <Button size="sm" variant="secondary" onClick={openRosters}>
-                  👥 Lista de Rivales
+                  👥 Equipos conocidos
                 </Button>
                 <Button size="sm" onClick={openCreate}>
                   + Nueva sesión
@@ -1225,8 +1225,8 @@ export default function RivalsPage() {
                         </p>
                       </div>
                       <div className="flex gap-2 shrink-0">
-                        <Badge variant="neutral">{nr} rival</Badge>
-                        <Badge variant="neutral">{nv} contrinc.</Badge>
+                        <Badge variant="neutral">{nr} local</Badge>
+                        <Badge variant="neutral">{nv} visit.</Badge>
                       </div>
                     </div>
                   )
@@ -1287,7 +1287,7 @@ export default function RivalsPage() {
                     onClick={() => fileRef.current?.click()}
                     disabled={busy}
                   >
-                    ⬆ Importar
+                    ⬆ Importar Excel
                   </Button>
                   <Button
                     size="sm"
@@ -1316,7 +1316,7 @@ export default function RivalsPage() {
           </Card>
 
           <StatsTable
-            title={`Rival · ${selected.opponentName}`}
+            title={`Local · ${selected.opponentName}`}
             accent="brand"
             players={rivalPlayers}
             draft={draft}
@@ -1327,7 +1327,7 @@ export default function RivalsPage() {
           />
 
           <StatsTable
-            title={`Contrincante · ${selected.versusName ?? 'sin definir'}`}
+            title={`Visitante · ${selected.versusName ?? 'sin definir'}`}
             accent="warning"
             players={versusPlayers}
             draft={draft}
@@ -1356,7 +1356,7 @@ export default function RivalsPage() {
                 onChange={(v) => setFilters((f) => ({ ...f, playerKeys: v }))}
               />
               <MultiSelectFilter
-                label="Partido (contrincante)"
+                label="Partidos"
                 options={versusOptions}
                 value={filters.versusNames}
                 onChange={(v) => setFilters((f) => ({ ...f, versusNames: v }))}
@@ -1523,7 +1523,7 @@ export default function RivalsPage() {
       <Modal
         isOpen={showAdd}
         onClose={() => setShowAdd(false)}
-        title={addSide === 'RIVAL' ? 'Añadir jugadores del rival' : 'Añadir jugadores del contrincante'}
+        title={addSide === 'RIVAL' ? 'Añadir jugadores del equipo local' : 'Añadir jugadores del equipo visitante'}
         size="md"
       >
         <div className="space-y-3">
@@ -1589,13 +1589,13 @@ export default function RivalsPage() {
           setSelectedRoster(null)
           setRosterPlayers([])
         }}
-        title="Lista de Rivales"
+        title="Equipos conocidos"
         size="lg"
       >
         {!selectedRoster ? (
           <div className="space-y-4">
             <p className="text-sm text-text-muted">
-              Selecciona un rival para editar su plantilla de jugadores.
+              Selecciona un equipo para editar su plantilla de jugadores.
             </p>
             {rosters.length === 0 ? (
               <p className="text-center py-8 text-text-muted">

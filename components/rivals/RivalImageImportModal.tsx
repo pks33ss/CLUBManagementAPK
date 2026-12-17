@@ -104,9 +104,9 @@ const ES = {
   b4: 'Datos de rivales, agregados y scouting completo',
   upgrade: 'Mejorar a PRO',
   later: 'Ahora no',
-  side: 'Bando',
-  sideRival: 'Rival',
-  sideVersus: 'Contrincante',
+  side: 'Equipo',
+  sideRival: 'Local',
+  sideVersus: 'Visitante',
   lang: 'Idioma',
   langBoth: 'Español + Inglés',
   langSpa: 'Español',
@@ -219,7 +219,7 @@ const ES = {
   exportCsv: 'Exportar CSV',
   resetTweaks: 'Descartar retoques',
   restoreHidden: 'Restaurar ocultos',
-  opponent: 'Nombre del rival',
+  opponent: 'Nombre del Equipo',
   opponentPh: 'Ej: CB Sant Josep',
   namePh: 'APELLIDOS, NOMBRE',
   empty: 'Sin jugadores. Ajusta la reconstrucción o añade filas a mano.',
@@ -241,17 +241,17 @@ const ES = {
   mode: 'Modo',
   modeAdd: 'Añadir solo nuevos',
   modeUpsert: 'Añadir y actualizar existentes',
-  modeReplace: 'Reemplazar toda la plantilla del bando',
-  modeAddHint: 'Los dorsales que ya existen en este bando se omiten.',
+  modeReplace: 'Reemplazar toda la plantilla del equipo',
+  modeAddHint: 'Los dorsales que ya existen en este equipo se omiten.',
   modeUpsertHint: 'Los dorsales existentes se actualizan con los datos leídos.',
-  modeReplaceHint: 'Se borran los jugadores actuales de este bando antes de importar.',
+  modeReplaceHint: 'Se borran los jugadores actuales de este equipo antes de importar.',
   planNew: 'Nuevos',
   planUpdate: 'Actualiza',
   planSkip: 'Omite',
   planDelete: 'Borra',
   planStats: 'Con stats',
-  nothingToWrite: 'No hay nada que escribir: todos los dorsales ya existen en este bando. Cambia el modo a «Actualizar» o «Reemplazar».',
-  replaceWarn: 'Se eliminarán {n} jugadores de este bando. Esta acción no se puede deshacer.',
+  nothingToWrite: 'No hay nada que escribir: todos los dorsales ya existen en este equipo. Cambia el modo a «Actualizar» o «Reemplazar».',
+  replaceWarn: 'Se eliminarán {n} jugadores de este equipo. Esta acción no se puede deshacer.',
   replaceConfirm: 'Sí, reemplazar',
   replaceCancel: 'Cancelar',
   doneTitle: 'Importación completada',
@@ -264,11 +264,11 @@ const ES = {
   viewSession: 'Ver sesión',
   importAnother: 'Importar otra',
   importError: 'No se pudieron guardar los jugadores.',
-  importNothing: 'El servidor no registró ningún jugador. Revisa el bando y el modo de importación.',
+  importNothing: 'El servidor no registró ningún jugador. Revisa el equipo y el modo de importación.',
   sessionMissing: 'No hay sesión activa. Abre una sesión de scouting antes de importar.',
   cancelled: 'Lectura cancelada.',
   shortcut: 'Ctrl + Enter para importar',
-templatesPanel: 'Plantillas de columnas',
+  templatesPanel: 'Plantillas de columnas',
   templatesHint: 'Guarda cómo leer un tipo de acta y reutilízalo con un clic.',
   templateNamePh: 'Nombre (ej. Acta FEB Júnior)',
   saveTemplate: 'Guardar',
@@ -280,6 +280,7 @@ templatesPanel: 'Plantillas de columnas',
   deleteTemplate: 'Eliminar plantilla',
   noTemplates: 'Aún no hay plantillas. Configura las columnas y guarda la primera.',
   templateDefaultMark: '★',
+    useImage: 'Usar imagen',
 }
 
 const EN: Record<keyof typeof ES, string> = {
@@ -457,7 +458,7 @@ const EN: Record<keyof typeof ES, string> = {
   sessionMissing: 'No active session. Open a scouting session before importing.',
   cancelled: 'Reading cancelled.',
   shortcut: 'Ctrl + Enter to import',
-    templatesPanel: 'Column templates',
+  templatesPanel: 'Column templates',
   templatesHint: 'Save how to read a scoresheet type and reuse it with one click.',
   templateNamePh: 'Name (e.g. FEB Junior sheet)',
   saveTemplate: 'Save',
@@ -469,14 +470,14 @@ const EN: Record<keyof typeof ES, string> = {
   deleteTemplate: 'Delete template',
   noTemplates: 'No templates yet. Configure the columns and save the first one.',
   templateDefaultMark: '★',
+    useImage: 'Use image',
 }
 
 const TPL_ES: Record<string, string> = {
   panel: 'Plantillas de columnas',
   word: 'plantillas',
   hint: 'Guarda cómo leer un tipo de acta y reutilízalo con un clic. La plantilla guarda el separador, la geometría de filas y la asignación de métricas.',
-  empty:
-    'Aún no hay plantillas guardadas. Configura las columnas como quieras y pulsa Guardar: todo el equipo podrá reutilizar esta lectura.',
+  empty: 'Aún no hay plantillas guardadas. Configura las columnas como quieras y pulsa Guardar: todo el equipo podrá reutilizar esta lectura.',
   namePh: 'Nombre (ej. Acta FEB Júnior)',
   save: 'Guardar',
   saving: 'Guardando…',
@@ -493,8 +494,7 @@ const TPL_EN: Record<string, string> = {
   panel: 'Column templates',
   word: 'templates',
   hint: 'Save how to read a scoresheet type and reuse it with one click. A template stores the separator, the row geometry and the metric mapping.',
-  empty:
-    'No templates saved yet. Configure the columns as you like and press Save: the whole team will be able to reuse this reading.',
+  empty: 'No templates saved yet. Configure the columns as you like and press Save: the whole team will be able to reuse this reading.',
   namePh: 'Name (e.g. FEB Junior sheet)',
   save: 'Save',
   saving: 'Saving…',
@@ -507,11 +507,21 @@ const TPL_EN: Record<string, string> = {
   cols: 'cols',
 }
 
+const PASTE_ES: Record<string, string> = {
+  button: 'Pegar texto',
+  notice: 'Modo texto: pega o escribe aquí el contenido del acta. Marca las columnas con el separador y asigna cada métrica en la parte inferior.',
+}
+
+const PASTE_EN: Record<string, string> = {
+  button: 'Paste text',
+  notice: 'Text mode: paste or type the scoresheet content here. Mark columns with the separator and assign each metric below.',
+}
+
 function titleCase(value: string): string {
   return value
     .toLocaleLowerCase()
     .replace(
-      /(^|[\s,\-’'])(\p{L})/gu,
+      /(^|[\s,\-'''])(\p{L})/gu,
       (_all: string, prefix: string, letter: string) => prefix + letter.toLocaleUpperCase(),
     )
 }
@@ -519,21 +529,12 @@ function titleCase(value: string): string {
 function valuation(s: RivalPlayerStats): number {
   const d = derivedTotals(s)
   return computeValuationFromBreakdown({
-    points: d.points,
-    rebounds: d.rebounds,
-    assists: s.assists,
-    steals: s.steals,
-    blocks: s.blocks,
-    foulsDrawn: s.foulsDrawn,
-    twoPointersMade: s.twoPointersMade,
-    twoPointersAttempted: s.twoPointersAttempted,
-    threePointersMade: s.threePointersMade,
-    threePointersAttempted: s.threePointersAttempted,
-    freeThrowsMade: s.freeThrowsMade,
-    freeThrowsAttempted: s.freeThrowsAttempted,
-    turnovers: s.turnovers,
-    blocksAgainst: s.blocksAgainst,
-    fouls: s.fouls,
+    points: d.points, rebounds: d.rebounds, assists: s.assists,
+    steals: s.steals, blocks: s.blocks, foulsDrawn: s.foulsDrawn,
+    twoPointersMade: s.twoPointersMade, twoPointersAttempted: s.twoPointersAttempted,
+    threePointersMade: s.threePointersMade, threePointersAttempted: s.threePointersAttempted,
+    freeThrowsMade: s.freeThrowsMade, freeThrowsAttempted: s.freeThrowsAttempted,
+    turnovers: s.turnovers, blocksAgainst: s.blocksAgainst, fouls: s.fouls,
   })
 }
 
@@ -561,15 +562,16 @@ const field =
 
 const CSS = `
 .ocrw{--ocr-court:#f0872a;--ocr-line:#2f7dff;--ocr-hit:#ff2d95;--ocr-good:#12b76a;--ocr-warn:#f5b301;--ocr-mute:#8b93a7;}
-.ocr-scroll{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ocr-court) 70%,transparent) color-mix(in srgb,currentColor 8%,transparent);}
-.ocr-scroll::-webkit-scrollbar{width:12px;height:12px;}
-.ocr-scroll::-webkit-scrollbar-track{background:color-mix(in srgb,currentColor 7%,transparent);border-radius:999px;}
-.ocr-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--ocr-court),color-mix(in srgb,var(--ocr-hit) 60%,var(--ocr-court)));border-radius:999px;border:3px solid transparent;background-clip:padding-box;}
-.ocr-scroll::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--ocr-hit),var(--ocr-court));background-clip:padding-box;}
-.ocr-scroll::-webkit-scrollbar-corner{background:transparent;}
+.ocr_scroll{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ocr-court) 70%,transparent) color-mix(in srgb,currentColor 8%,transparent);}
+.ocr_scroll::-webkit-scrollbar{width:12px;height:12px;}
+.ocr_scroll::-webkit-scrollbar-track{background:color-mix(in srgb,currentColor 7%,transparent);border-radius:999px;}
+.ocr_scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--ocr-court),color-mix(in srgb,var(--ocr-hit) 60%,var(--ocr-court)));border-radius:999px;border:3px solid transparent;background-clip:padding-box;}
+.ocr_scroll::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--ocr-hit),var(--ocr-court));background-clip:padding-box;}
+.ocr_scroll::-webkit-scrollbar-corner{background:transparent;}
 .ocr-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-variant-ligatures:none;letter-spacing:0;}
 .ocr-editor{color:transparent;caret-color:var(--ocr-court);background:transparent;}
 .ocr-editor::selection{background:color-mix(in srgb,var(--ocr-line) 45%,transparent);}
+.ocr-editor::placeholder{color:color-mix(in srgb,var(--ocr-court) 62%,var(--ocr-mute));opacity:.95;}
 .ocr-mark{background:linear-gradient(180deg,color-mix(in srgb,var(--ocr-hit) 92%,#fff),var(--ocr-hit));color:#12060f;border-radius:3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ocr-hit) 70%,transparent),0 0 14px color-mix(in srgb,var(--ocr-hit) 55%,transparent);font-weight:700;}
 .ocr-range{-webkit-appearance:none;appearance:none;height:18px;background:transparent;cursor:pointer;width:100%;}
 .ocr-range::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--ocr-line) 55%,transparent),color-mix(in srgb,var(--ocr-court) 75%,transparent));}
@@ -587,23 +589,19 @@ const CSS = `
 .ocr-ping{animation:ocrPing .7s ease-out;}
 @media (prefers-reduced-motion:reduce){.ocr-rise,.ocr-pop,.ocr-ping{animation:none;}.ocr-sweep::after{animation:none;}}
 `
+
 let extraSeq = 0
+
 export function RivalImageImportModal({
-  open,
-  onClose,
-  enabled,
-  sessionId,
-  teamId,
-  existingBySide,
-  initialSide = 'RIVAL',
-  opponentName: initialOpponent = '',
-  onImported,
+  open, onClose, enabled, sessionId, teamId, existingBySide,
+  initialSide = 'RIVAL', opponentName: initialOpponent = '', onImported,
 }: Props) {
   const locale = useLocale()
   const L = locale === 'en' ? EN : ES
   const TL = locale === 'en' ? TARGET_LABEL_EN : TARGET_LABEL_ES
   const KL = locale === 'en' ? KIND_LABEL_EN : KIND_LABEL_ES
-    const T = locale === 'en' ? TPL_EN : TPL_ES
+  const T = locale === 'en' ? TPL_EN : TPL_ES
+  const P = locale === 'en' ? PASTE_EN : PASTE_ES
 
   const { phase, progress, error, busy, extractFromImage, cancel, reset } =
     useRivalImageExtractor()
@@ -613,11 +611,12 @@ export function RivalImageImportModal({
   const [step, setStep] = useState<Step>('upload')
   const [side, setSide] = useState<RivalSide>(initialSide)
   const [dragging, setDragging] = useState(false)
+  const [wantFocus, setWantFocus] = useState(false)
 
   const [templates, setTemplates] = useState<RivalMappingTemplate[]>([])
-const [templateName, setTemplateName] = useState('')
-const [savingTemplate, setSavingTemplate] = useState(false)
-const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null)
+  const [templateName, setTemplateName] = useState('')
+  const [savingTemplate, setSavingTemplate] = useState(false)
+  const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null)
 
   const [lang, setLang] = useState<OcrLang>('spa+eng')
   const [layout, setLayout] = useState<OcrLayout>('block')
@@ -664,9 +663,7 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
   const [activeLine, setActiveLine] = useState(1)
   const [pingKey, setPingKey] = useState(0)
 
-  const [overrides, setOverrides] = useState<
-    Record<number, { number?: number; name?: string }>
-  >({})
+  const [overrides, setOverrides] = useState<Record<number, { number?: number; name?: string }>>({})
   const [hidden, setHidden] = useState<number[]>([])
   const [extras, setExtras] = useState<Row[]>([])
 
@@ -677,6 +674,7 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
   const [sortMode, setSortMode] = useState<SortMode>('number')
   const [onlyValid, setOnlyValid] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
+    const [inputMode, setInputMode] = useState<'ocr' | 'text'>('ocr')
 
   const [preview, setPreview] = useState<string | null>(null)
   const previewRef = useRef<string | null>(null)
@@ -687,17 +685,13 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
   const backdropRef = useRef<HTMLPreElement>(null)
 
   const delimiter =
-    delimChoice === 'tab'
-      ? '\t'
-      : delimChoice === 'custom'
-        ? customDelim || DEFAULT_DELIMITER
-        : delimChoice
+    delimChoice === 'tab' ? '\t'
+    : delimChoice === 'custom' ? customDelim || DEFAULT_DELIMITER
+    : delimChoice
   const visibleDelim = delimiter === '\t' ? '⇥' : delimiter
-
   const lineHeight = Math.round(fontSize * 1.65)
   const editorPad = 12
   const editorHeight = editorRows * lineHeight + editorPad * 2
-
   const imageSignature = `${lang}|${layout}|${enhance}|${binarize}|${threshold}|${targetSize}`
   const imageDirty = lastRun !== '' && lastRun !== imageSignature
 
@@ -708,25 +702,12 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
   const existingSet = useMemo(() => new Set(existingNumbers), [existingNumbers])
 
   const geometry = useMemo(
-    () =>
-      rebuildText(ocrWords, {
-        delimiter,
-        rowTolerance,
-        colGap,
-        alignColumns,
-        alignTolerance,
-        minConfidence,
-      }),
+    () => rebuildText(ocrWords, { delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence }),
     [ocrWords, delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence],
   )
 
   const parseOpts = useMemo(
-    () => ({
-      delimiter,
-      keepEmptyCells: keepEmpty,
-      skipHeaders,
-      firstColIsNumber: firstColNumber,
-    }),
+    () => ({ delimiter, keepEmptyCells: keepEmpty, skipHeaders, firstColIsNumber: firstColNumber }),
     [delimiter, keepEmpty, skipHeaders, firstColNumber],
   )
 
@@ -734,10 +715,7 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
     () => parseRosterText(draftText, parseOpts).players,
     [draftText, parseOpts],
   )
-  const diagnostics = useMemo(
-    () => analyzeLines(draftText, parseOpts),
-    [draftText, parseOpts],
-  )
+  const diagnostics = useMemo(() => analyzeLines(draftText, parseOpts), [draftText, parseOpts])
   const cols = columnCount(parsed)
   const signature = useMemo(() => columnSignature(parsed), [parsed])
 
@@ -748,6 +726,12 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
     setSide(initialSide)
     setOpponentName(initialOpponent)
   }, [open, initialSide, initialOpponent])
+
+  useEffect(() => {
+    if (!wantFocus || step !== 'review') return
+    const t = window.setTimeout(() => { textRef.current?.focus(); setWantFocus(false) }, 80)
+    return () => window.clearTimeout(t)
+  }, [wantFocus, step])
 
   useEffect(() => {
     if (step !== 'review' || textLocked || ocrWords.length === 0) return
@@ -763,69 +747,168 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, preset, lockMapping])
 
-  useEffect(() => {
-    setWithStats(preset !== 'roster')
-  }, [preset])
+  useEffect(() => { setWithStats(preset !== 'roster') }, [preset])
 
   const setPreviewUrl = useCallback((file: File | null) => {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current)
-    if (!file) {
-      previewRef.current = null
-      setPreview(null)
-      return
-    }
+    if (!file) { previewRef.current = null; setPreview(null); return }
     const url = URL.createObjectURL(file)
     previewRef.current = url
     setPreview(url)
   }, [])
 
   const hardReset = useCallback(() => {
-    setStep('upload')
-    setOcrWords([])
-    setPlainText('')
-    setDraftText('')
-    setHistory([])
-    setOverrides({})
-    setHidden([])
-    setExtras([])
-    setMapping([])
-    setFocus(null)
-    setActiveLine(1)
-    setConfidence(null)
-    setNotice(null)
-    setQuery('')
-    setOnlyValid(false)
-    setSortMode('number')
-    setLocalError(null)
-    setCommitting(false)
-    setConfirmReplace(false)
-    setOutcome(null)
-    setDragging(false)
-    setTextLocked(false)
-    setLastRun('')
-    lastFileRef.current = null
-    setPreviewUrl(null)
-    reset()
+    setStep('upload'); setOcrWords([]); setPlainText(''); setDraftText('')
+    setHistory([]); setOverrides({}); setHidden([]); setExtras([])
+    setMapping([]); setFocus(null); setActiveLine(1); setConfidence(null)
+    setNotice(null); setQuery(''); setOnlyValid(false); setSortMode('number')
+    setLocalError(null); setCommitting(false); setConfirmReplace(false)
+    setOutcome(null); setDragging(false); setTextLocked(false); setLastRun(''); setInputMode('ocr')
+    lastFileRef.current = null; setPreviewUrl(null); reset()
   }, [reset, setPreviewUrl])
 
-  useEffect(() => {
-    if (!open) hardReset()
-  }, [open, hardReset])
-
-  useEffect(() => {
-    return () => {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current)
-    }
-  }, [])
-
+  useEffect(() => { if (!open) hardReset() }, [open, hardReset])
+  useEffect(() => { return () => { if (previewRef.current) URL.revokeObjectURL(previewRef.current) } }, [])
   useEffect(() => {
     if (!open || !maximized || !mounted) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-    }
+    return () => { document.body.style.overflow = prev }
   }, [open, maximized, mounted])
+
+  const loadTemplates = useCallback(async () => {
+    if (!teamId) return
+    const data = await rivalsApi.getMappingTemplates(teamId)
+    setTemplates(data)
+  }, [teamId])
+
+  useEffect(() => { if (open) void loadTemplates() }, [open, loadTemplates])
+
+  const applyTemplate = useCallback((tpl: RivalMappingTemplate) => {
+    const cfg = tpl.config
+    setApplyingTemplateId(tpl.id)
+    if (cfg.delimiter === '\t') setDelimChoice('tab')
+    else if (['|', ';', ',', '·'].includes(cfg.delimiter)) setDelimChoice(cfg.delimiter as DelimChoice)
+    else { setDelimChoice('custom'); setCustomDelim(cfg.delimiter) }
+    setKeepEmpty(!!cfg.keepEmpty)
+    setSkipHeaders(cfg.skipHeaders !== false)
+    setFirstColNumber(!!cfg.firstColNumber)
+    if (cfg.geometry) {
+      setRowTolerance(Number(cfg.geometry.rowTolerance ?? 0.55))
+      setColGap(Number(cfg.geometry.colGap ?? 0.9))
+      setAlignColumns(cfg.geometry.alignColumns !== false)
+      setAlignTolerance(Number(cfg.geometry.alignTolerance ?? 0.5))
+    }
+    setPreset((cfg.preset as MappingPreset) || 'feb')
+    setMapping((cfg.mapping ?? []) as MapTarget[])
+    setLockMapping(true)
+    window.setTimeout(() => setApplyingTemplateId(null), 900)
+  }, [])
+
+  const buildCurrentConfig = useCallback(() => ({
+    mapping: mapping as string[], preset, delimiter,
+    keepEmpty, skipHeaders, firstColNumber,
+    geometry: { rowTolerance, colGap, alignColumns, alignTolerance },
+  }), [mapping, preset, delimiter, keepEmpty, skipHeaders, firstColNumber, rowTolerance, colGap, alignColumns, alignTolerance])
+
+  const saveTemplate = useCallback(async () => {
+    const name = templateName.trim()
+    if (!name || !teamId || savingTemplate) return
+    setSavingTemplate(true); setLocalError(null)
+    try {
+      await rivalsApi.saveMappingTemplate(teamId, { name, ...buildCurrentConfig(), isDefault: templates.length === 0 })
+      invalidateCache('/rivals'); await loadTemplates(); setTemplateName('')
+    } catch (err: any) {
+      const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudo guardar la plantilla'
+      setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
+    } finally { setSavingTemplate(false) }
+  }, [templateName, teamId, savingTemplate, buildCurrentConfig, templates.length, loadTemplates])
+
+  const updateTemplate = useCallback(
+    async (tpl: RivalMappingTemplate, patch: { isDefault?: boolean }) => {
+      if (!teamId) return
+      const prev = templates
+      setTemplates((list: RivalMappingTemplate[]) =>
+        list.map((t: RivalMappingTemplate) => {
+          if (patch.isDefault === true) return { ...t, isDefault: t.id === tpl.id }
+          return t.id === tpl.id ? { ...t, ...patch } : t
+        }),
+      )
+      setLocalError(null)
+      try {
+        await rivalsApi.saveMappingTemplate(teamId, {
+          name: tpl.name,
+          mapping: tpl.config.mapping,
+          preset: tpl.config.preset,
+          delimiter: tpl.config.delimiter,
+          keepEmpty: tpl.config.keepEmpty,
+          skipHeaders: tpl.config.skipHeaders,
+          firstColNumber: tpl.config.firstColNumber,
+          geometry: tpl.config.geometry,
+          isDefault: patch.isDefault ?? tpl.isDefault,
+        })
+        invalidateCache('/rivals')
+        await loadTemplates()
+      } catch (err: any) {
+        setTemplates(prev)
+        const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudo actualizar la plantilla'
+        setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
+      }
+    },
+    [teamId, templates, loadTemplates],
+  )
+
+  const overwriteTemplate = useCallback(
+    async (tpl: RivalMappingTemplate) => {
+      if (!teamId) return
+      setLocalError(null)
+      try {
+        await rivalsApi.saveMappingTemplate(teamId, {
+          name: tpl.name,
+          ...buildCurrentConfig(),
+          isDefault: tpl.isDefault,
+        })
+        invalidateCache('/rivals')
+        await loadTemplates()
+      } catch (err: any) {
+        const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudo actualizar la plantilla'
+        setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
+      }
+    },
+    [teamId, buildCurrentConfig, loadTemplates],
+  )
+
+  const deleteTemplate = useCallback(
+    async (tpl: RivalMappingTemplate) => {
+      if (!teamId) return
+      const prev = templates
+      setTemplates((list: RivalMappingTemplate[]) =>
+        list.filter((t: RivalMappingTemplate) => t.id !== tpl.id),
+      )
+      setLocalError(null)
+      try {
+        await rivalsApi.deleteMappingTemplate(teamId, tpl.id)
+        invalidateCache('/rivals')
+        await loadTemplates()
+      } catch (err: any) {
+        setTemplates(prev)
+        const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudo eliminar la plantilla'
+        setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
+      }
+    },
+    [teamId, templates, loadTemplates],
+  )
+
+  const startPasteMode = useCallback(() => {
+    setOcrWords([]); setPlainText(''); setDraftText(''); setHistory([])
+    setOverrides({}); setHidden([]); setExtras([]); setFocus(null)
+    setActiveLine(1); setConfidence(null); setLocalError(null)
+        setTextLocked(false)
+    const defaultTpl = templates.find((t: RivalMappingTemplate) => t.isDefault)
+    if (defaultTpl) applyTemplate(defaultTpl)
+    setInputMode('text')
+    setStep('review'); setWantFocus(true)
+  }, [P.notice, templates, applyTemplate])
 
   const rows: Row[] = useMemo(() => {
     const hiddenSet = new Set(hidden)
@@ -833,15 +916,7 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
     for (const p of parsed) {
       if (hiddenSet.has(p.number)) continue
       const ov = overrides[p.number]
-      out.push({
-        key: `p${p.number}`,
-        sourceNumber: p.number,
-        number: ov?.number ?? p.number,
-        name: ov?.name ?? p.name,
-        tokens: p.tokens,
-        lineNo: p.lineNo,
-        source: p,
-      })
+      out.push({ key: `p${p.number}`, sourceNumber: p.number, number: ov?.number ?? p.number, name: ov?.name ?? p.name, tokens: p.tokens, lineNo: p.lineNo, source: p })
     }
     for (const e of extras) out.push(e)
     return out
@@ -849,31 +924,18 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
 
   const tweaked = Object.keys(overrides).length + hidden.length + extras.length
 
-  const isValid = useCallback(
-    (r: Row): boolean => Number.isFinite(r.number) && r.number >= 0 && r.number <= 999,
-    [],
-  )
+  const isValid = useCallback((r: Row): boolean => Number.isFinite(r.number) && r.number >= 0 && r.number <= 999, [])
 
   const counts = useMemo(() => {
     const m = new Map<number, number>()
-    for (const r of rows) {
-      if (!Number.isFinite(r.number)) continue
-      m.set(r.number, (m.get(r.number) ?? 0) + 1)
-    }
+    for (const r of rows) { if (!Number.isFinite(r.number)) continue; m.set(r.number, (m.get(r.number) ?? 0) + 1) }
     return m
   }, [rows])
 
   const statsByKey = useMemo(() => {
     const m = new Map<string, RivalPlayerStats | undefined>()
     for (const r of rows) {
-      const src: ExtractedPlayer = r.source ?? {
-        number: r.number,
-        name: r.name,
-        tokens: r.tokens,
-        lineNo: r.lineNo,
-        numberRange: null,
-        nameRange: null,
-      }
+      const src: ExtractedPlayer = r.source ?? { number: r.number, name: r.name, tokens: r.tokens, lineNo: r.lineNo, numberRange: null, nameRange: null }
       m.set(r.key, withStats ? buildStats(src, mapping, clamp) : undefined)
     }
     return m
@@ -883,62 +945,34 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
     const q = query.trim().toLowerCase()
     let list = rows
     if (onlyValid) list = list.filter((r: Row) => isValid(r))
-    if (q) {
-      list = list.filter(
-        (r: Row) => String(r.number).includes(q) || r.name.toLowerCase().includes(q),
-      )
-    }
+    if (q) list = list.filter((r: Row) => String(r.number).includes(q) || r.name.toLowerCase().includes(q))
     if (sortMode === 'number') list = list.slice().sort((a: Row, b: Row) => a.number - b.number)
     else list = list.slice().sort((a: Row, b: Row) => a.lineNo - b.lineNo)
     return list
   }, [rows, query, onlyValid, sortMode, isValid])
 
   const payload = useMemo(() => {
-    const seen = new Set<number>()
-    const out: ImportPlayer[] = []
-    for (const r of rows) {
-      if (!isValid(r)) continue
-      if (seen.has(r.number)) continue
-      seen.add(r.number)
-      out.push({ number: r.number, name: r.name.trim(), stats: statsByKey.get(r.key) })
-    }
+    const seen = new Set<number>(); const out: ImportPlayer[] = []
+    for (const r of rows) { if (!isValid(r)) continue; if (seen.has(r.number)) continue; seen.add(r.number); out.push({ number: r.number, name: r.name.trim(), stats: statsByKey.get(r.key) }) }
     return out.sort((a: ImportPlayer, b: ImportPlayer) => a.number - b.number)
   }, [rows, isValid, statsByKey])
 
-  const plan = useMemo(
-    () => planImport(payload, existingNumbers, mode),
-    [payload, existingNumbers, mode],
-  )
-
+  const plan = useMemo(() => planImport(payload, existingNumbers, mode), [payload, existingNumbers, mode])
   const badCount = useMemo(() => rows.filter((r: Row) => !isValid(r)).length, [rows, isValid])
-  const dupCount = useMemo(() => {
-    let n = 0
-    for (const r of rows) if ((counts.get(r.number) ?? 0) > 1) n += 1
-    return n
-  }, [rows, counts])
+  const dupCount = useMemo(() => { let n = 0; for (const r of rows) if ((counts.get(r.number) ?? 0) > 1) n += 1; return n }, [rows, counts])
 
   const totals = useMemo(() => {
     const acc = emptyStats()
     for (const p of payload) {
-      const s = p.stats
-      if (!s) continue
-      acc.minutes = (acc.minutes ?? 0) + (s.minutes ?? 0)
-      acc.seconds = (acc.seconds ?? 0) + (s.seconds ?? 0)
-      acc.twoPointersMade += s.twoPointersMade
-      acc.twoPointersAttempted += s.twoPointersAttempted
-      acc.threePointersMade += s.threePointersMade
-      acc.threePointersAttempted += s.threePointersAttempted
-      acc.freeThrowsMade += s.freeThrowsMade
-      acc.freeThrowsAttempted += s.freeThrowsAttempted
-      acc.reboundsOff += s.reboundsOff
-      acc.reboundsDef += s.reboundsDef
-      acc.assists += s.assists
-      acc.steals += s.steals
-      acc.blocks += s.blocks
-      acc.turnovers += s.turnovers
-      acc.fouls += s.fouls
-      acc.blocksAgainst += s.blocksAgainst
-      acc.foulsDrawn += s.foulsDrawn
+      const s = p.stats; if (!s) continue
+      acc.minutes = (acc.minutes ?? 0) + (s.minutes ?? 0); acc.seconds = (acc.seconds ?? 0) + (s.seconds ?? 0)
+      acc.twoPointersMade += s.twoPointersMade; acc.twoPointersAttempted += s.twoPointersAttempted
+      acc.threePointersMade += s.threePointersMade; acc.threePointersAttempted += s.threePointersAttempted
+      acc.freeThrowsMade += s.freeThrowsMade; acc.freeThrowsAttempted += s.freeThrowsAttempted
+      acc.reboundsOff += s.reboundsOff; acc.reboundsDef += s.reboundsDef
+      acc.assists += s.assists; acc.steals += s.steals; acc.blocks += s.blocks
+      acc.turnovers += s.turnovers; acc.fouls += s.fouls
+      acc.blocksAgainst += s.blocksAgainst; acc.foulsDrawn += s.foulsDrawn
       acc.plusMinus = (acc.plusMinus ?? 0) + (s.plusMinus ?? 0)
     }
     acc.minutes = (acc.minutes ?? 0) + Math.floor((acc.seconds ?? 0) / 60)
@@ -951,680 +985,203 @@ const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null
     if (!focus) return []
     const out: SourceRange[] = []
     for (const p of parsed) {
-      if (focus.kind === 'numbers') {
-        if (p.numberRange) out.push(p.numberRange)
-      } else if (focus.kind === 'names') {
-        if (p.nameRange && p.nameRange.end > p.nameRange.start) out.push(p.nameRange)
-      } else {
-        const t = p.tokens[focus.index]
-        if (t && t.kind !== 'empty' && t.range.end > t.range.start) out.push(t.range)
-      }
+      if (focus.kind === 'numbers') { if (p.numberRange) out.push(p.numberRange) }
+      else if (focus.kind === 'names') { if (p.nameRange && p.nameRange.end > p.nameRange.start) out.push(p.nameRange) }
+      else { const t = p.tokens[focus.index]; if (t && t.kind !== 'empty' && t.range.end > t.range.start) out.push(t.range) }
     }
     return out.sort((a: SourceRange, b: SourceRange) => a.start - b.start)
   }, [focus, parsed])
 
-  const segments = useMemo(
-    () => buildSegments(draftText, highlightRanges),
-    [draftText, highlightRanges],
-  )
+  const segments = useMemo(() => buildSegments(draftText, highlightRanges), [draftText, highlightRanges])
 
   const syncScroll = useCallback(() => {
-    const ta = textRef.current
-    const bd = backdropRef.current
-    if (!ta || !bd) return
-    bd.scrollTop = ta.scrollTop
-    bd.scrollLeft = ta.scrollLeft
+    const ta = textRef.current; const bd = backdropRef.current
+    if (!ta || !bd) return; bd.scrollTop = ta.scrollTop; bd.scrollLeft = ta.scrollLeft
   }, [])
 
-  useLayoutEffect(() => {
-    syncScroll()
-  }, [draftText, fontSize, editorRows, wrap, segments, syncScroll])
+  useLayoutEffect(() => { syncScroll() }, [draftText, fontSize, editorRows, wrap, segments, syncScroll])
 
-  const locate = useCallback(
-    (range: SourceRange | null) => {
-      if (!range) return
-      const ta = textRef.current
-      if (!ta) return
-      const before = draftText.slice(0, range.start)
-      const lineIdx = before.split('\n').length - 1
-      const charOffset = before.length - (before.lastIndexOf('\n') + 1)
-      ta.scrollTop = Math.max(0, lineIdx * lineHeight - lineHeight * 2)
-      ta.scrollLeft = Math.max(0, charOffset * fontSize * 0.6 - ta.clientWidth / 3)
-      syncScroll()
-      setActiveLine(lineIdx + 1)
-      setPingKey((k: number) => k + 1)
-    },
-    [draftText, fontSize, lineHeight, syncScroll],
-  )
+  const locate = useCallback((range: SourceRange | null) => {
+    if (!range) return; const ta = textRef.current; if (!ta) return
+    const before = draftText.slice(0, range.start)
+    const lineIdx = before.split('\n').length - 1
+    const charOffset = before.length - (before.lastIndexOf('\n') + 1)
+    ta.scrollTop = Math.max(0, lineIdx * lineHeight - lineHeight * 2)
+    ta.scrollLeft = Math.max(0, charOffset * fontSize * 0.6 - ta.clientWidth / 3)
+    syncScroll(); setActiveLine(lineIdx + 1); setPingKey((k: number) => k + 1)
+  }, [draftText, fontSize, lineHeight, syncScroll])
 
   const focusColumn = (index: number) => {
     setFocus({ kind: 'column', index })
-    const first = parsed.find((p: ExtractedPlayer) => {
-      const t = p.tokens[index]
-      return t && t.kind !== 'empty'
-    })
+    const first = parsed.find((p: ExtractedPlayer) => { const t = p.tokens[index]; return t && t.kind !== 'empty' })
     locate(first?.tokens[index]?.range ?? null)
   }
 
-  const pushText = useCallback(
-    (next: string) => {
-      setHistory((h: string[]) => [...h.slice(-24), draftText])
-      setDraftText(next)
-      setTextLocked(true)
-    },
-    [draftText],
-  )
+  const pushText = useCallback((next: string) => {
+    setHistory((h: string[]) => [...h.slice(-24), draftText]); setDraftText(next); setTextLocked(true)
+  }, [draftText])
 
   const undoText = () => {
-    setHistory((h: string[]) => {
-      if (h.length === 0) return h
-      setDraftText(h[h.length - 1])
-      return h.slice(0, -1)
-    })
+    setHistory((h: string[]) => { if (h.length === 0) return h; setDraftText(h[h.length - 1]); return h.slice(0, -1) })
     setTextLocked(true)
   }
 
-  const spacesToDelim = () =>
-    pushText(draftText.replace(new RegExp(`[ \\t]{${minSpaces},}`, 'g'), delimiter))
+  const spacesToDelim = () => pushText(draftText.replace(new RegExp(`[ \\t]{${minSpaces},}`, 'g'), delimiter))
   const tabsToDelim = () => pushText(draftText.replace(/\t+/g, delimiter))
   const stripDelim = () => pushText(draftText.split(delimiter).join('  '))
 
   const splitLeadingNumber = () => {
     const out = splitLinesWithOffsets(draftText).map((line) => {
-      const cells = line.raw.split(delimiter)
-      const m = cells[0]?.match(/^\s*#?(\d{1,3})\s+(\S.*)$/)
-      if (!m) return line.raw
-      cells[0] = m[1]
-      cells.splice(1, 0, m[2].trim())
-      return cells.join(delimiter)
+      const cells = line.raw.split(delimiter); const m = cells[0]?.match(/^\s*#?(\d{1,3})\s+(\S.*)$/)
+      if (!m) return line.raw; cells[0] = m[1]; cells.splice(1, 0, m[2].trim()); return cells.join(delimiter)
     })
     pushText(out.join('\n'))
   }
 
   const insertAtCursor = () => {
     const el = textRef.current
-    if (!el) {
-      pushText(draftText + delimiter)
-      return
-    }
-    const start = el.selectionStart ?? draftText.length
-    const end = el.selectionEnd ?? start
+    if (!el) { pushText(draftText + delimiter); return }
+    const start = el.selectionStart ?? draftText.length; const end = el.selectionEnd ?? start
     pushText(draftText.slice(0, start) + delimiter + draftText.slice(end))
-    requestAnimationFrame(() => {
-      el.focus()
-      const pos = start + delimiter.length
-      el.setSelectionRange(pos, pos)
-      syncScroll()
-    })
+    requestAnimationFrame(() => { el.focus(); const pos = start + delimiter.length; el.setSelectionRange(pos, pos); syncScroll() })
   }
 
   const setColumn = (index: number, target: MapTarget) =>
-    setMapping((prev: MapTarget[]) => {
-      const next = prev.slice()
-      while (next.length <= index) next.push('IGNORE')
-      next[index] = target
-      return next
-    })
+    setMapping((prev: MapTarget[]) => { const next = prev.slice(); while (next.length <= index) next.push('IGNORE'); next[index] = target; return next })
 
   const shift = (direction: -1 | 1) =>
-    setMapping((prev: MapTarget[]) =>
-      shiftTargets(prev.length === cols ? prev : guessMapping(parsed, preset), cols, direction),
-    )
+    setMapping((prev: MapTarget[]) => shiftTargets(prev.length === cols ? prev : guessMapping(parsed, preset), cols, direction))
 
   const setRowNumber = (r: Row, value: number) => {
-    if (r.sourceNumber === null) {
-      setExtras((prev: Row[]) =>
-        prev.map((x: Row) => (x.key === r.key ? { ...x, number: value } : x)),
-      )
-      return
-    }
-    const src = r.sourceNumber
-    setOverrides((prev) => ({ ...prev, [src]: { ...prev[src], number: value } }))
+    if (r.sourceNumber === null) { setExtras((prev: Row[]) => prev.map((x: Row) => (x.key === r.key ? { ...x, number: value } : x))); return }
+    const src = r.sourceNumber; setOverrides((prev) => ({ ...prev, [src]: { ...prev[src], number: value } }))
   }
 
   const setRowName = (r: Row, value: string) => {
-    if (r.sourceNumber === null) {
-      setExtras((prev: Row[]) =>
-        prev.map((x: Row) => (x.key === r.key ? { ...x, name: value } : x)),
-      )
-      return
-    }
-    const src = r.sourceNumber
-    setOverrides((prev) => ({ ...prev, [src]: { ...prev[src], name: value } }))
+    if (r.sourceNumber === null) { setExtras((prev: Row[]) => prev.map((x: Row) => (x.key === r.key ? { ...x, name: value } : x))); return }
+    const src = r.sourceNumber; setOverrides((prev) => ({ ...prev, [src]: { ...prev[src], name: value } }))
   }
 
   const removeRow = (r: Row) => {
-    if (r.sourceNumber === null) {
-      setExtras((prev: Row[]) => prev.filter((x: Row) => x.key !== r.key))
-      return
-    }
-    const src = r.sourceNumber
-    setHidden((prev: number[]) => (prev.includes(src) ? prev : [...prev, src]))
+    if (r.sourceNumber === null) { setExtras((prev: Row[]) => prev.filter((x: Row) => x.key !== r.key)); return }
+    const src = r.sourceNumber; setHidden((prev: number[]) => (prev.includes(src) ? prev : [...prev, src]))
   }
 
   const addRow = () => {
-    let max = 3
-    for (const r of rows) if (Number.isFinite(r.number)) max = Math.max(max, r.number)
-    setExtras((prev: Row[]) => [
-      ...prev,
-      {
-        key: `x${++extraSeq}`,
-        sourceNumber: null,
-        number: max + 1,
-        name: '',
-        tokens: [],
-        lineNo: 9999 + extraSeq,
-        source: null,
-      },
-    ])
+    let max = 3; for (const r of rows) if (Number.isFinite(r.number)) max = Math.max(max, r.number)
+    setExtras((prev: Row[]) => [...prev, { key: `x${++extraSeq}`, sourceNumber: null, number: max + 1, name: '', tokens: [], lineNo: 9999 + extraSeq, source: null }])
   }
 
   const dedupe = () => {
-    const seen = new Set<number>()
-    const nextHidden: number[] = []
-    for (const r of rows) {
-      if (!Number.isFinite(r.number)) continue
-      if (seen.has(r.number)) {
-        if (r.sourceNumber !== null) nextHidden.push(r.sourceNumber)
-      } else seen.add(r.number)
-    }
+    const seen = new Set<number>(); const nextHidden: number[] = []
+    for (const r of rows) { if (!Number.isFinite(r.number)) continue; if (seen.has(r.number)) { if (r.sourceNumber !== null) nextHidden.push(r.sourceNumber) } else seen.add(r.number) }
     setHidden((prev: number[]) => Array.from(new Set([...prev, ...nextHidden])))
   }
 
   const capitalize = () => {
     const next: Record<number, { number?: number; name?: string }> = { ...overrides }
-    for (const r of rows) {
-      if (r.sourceNumber === null) continue
-      next[r.sourceNumber] = { ...next[r.sourceNumber], name: titleCase(r.name) }
-    }
-    setOverrides(next)
-    setExtras((prev: Row[]) => prev.map((x: Row) => ({ ...x, name: titleCase(x.name) })))
+    for (const r of rows) { if (r.sourceNumber === null) continue; next[r.sourceNumber] = { ...next[r.sourceNumber], name: titleCase(r.name) } }
+    setOverrides(next); setExtras((prev: Row[]) => prev.map((x: Row) => ({ ...x, name: titleCase(x.name) })))
   }
 
   const exportCsv = () => {
-    const head = [
-      'side', 'number', 'name', 'MIN', 'PTS', '2PM', '2PA', '3PM', '3PA', 'FTM', 'FTA',
-      'REB_DEF', 'REB_OFF', 'AST', 'STL', 'TO', 'BLK', 'BLK_AG', 'FOULS', 'FOULS_DRAWN', 'PM', 'VAL',
-    ]
+    const head = ['side', 'number', 'name', 'MIN', 'PTS', '2PM', '2PA', '3PM', '3PA', 'FTM', 'FTA', 'REB_DEF', 'REB_OFF', 'AST', 'STL', 'TO', 'BLK', 'BLK_AG', 'FOULS', 'FOULS_DRAWN', 'PM', 'VAL']
     const lines = [head.join(',')]
     for (const p of payload) {
-      const s = p.stats ?? emptyStats()
-      const d = derivedTotals(s)
-      lines.push(
-        [
-          side, p.number, `"${p.name.replace(/"/g, '""')}"`, mmss(s), d.points,
-          s.twoPointersMade, s.twoPointersAttempted, s.threePointersMade, s.threePointersAttempted,
-          s.freeThrowsMade, s.freeThrowsAttempted, s.reboundsDef, s.reboundsOff, s.assists,
-          s.steals, s.turnovers, s.blocks, s.blocksAgainst, s.fouls, s.foulsDrawn,
-          s.plusMinus ?? 0, valuation(s),
-        ].join(','),
-      )
+      const s = p.stats ?? emptyStats(); const d = derivedTotals(s)
+      lines.push([side, p.number, `"${p.name.replace(/"/g, '""')}"`, mmss(s), d.points, s.twoPointersMade, s.twoPointersAttempted, s.threePointersMade, s.threePointersAttempted, s.freeThrowsMade, s.freeThrowsAttempted, s.reboundsDef, s.reboundsOff, s.assists, s.steals, s.turnovers, s.blocks, s.blocksAgainst, s.fouls, s.foulsDrawn, s.plusMinus ?? 0, valuation(s)].join(','))
     }
     const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `scouting_${side.toLowerCase()}_ocr.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `scouting_${side.toLowerCase()}_ocr.csv`; a.click(); URL.revokeObjectURL(url)
   }
 
-  const runExtraction = useCallback(
-    async (file: File) => {
-      lastFileRef.current = file
-      setPreviewUrl(file)
-      setStep('processing')
-      setNotice(null)
-      setLocalError(null)
-      setOutcome(null)
-      setTextLocked(false)
-      try {
-        const result = await extractFromImage(file, {
-          lang, layout, enhance, binarize, threshold, targetSize,
-        })
-        setLastRun(`${lang}|${layout}|${enhance}|${binarize}|${threshold}|${targetSize}`)
-        setOcrWords(result.words)
-        setPlainText(result.plainText)
-        setHistory([])
-        setOverrides({})
-        setHidden([])
-        setExtras([])
-        setFocus(null)
-        setActiveLine(1)
-        setConfidence(result.confidence)
-        if (result.opponentName && !opponentName) setOpponentName(result.opponentName)
-
-        const built =
-          result.words.length > 0
-            ? rebuildText(result.words, {
-                delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence,
-              }).text
-            : result.plainText
-        setDraftText(built)
-
-        const first = parseRosterText(built, parseOpts).players
-        const defaultTpl = templates.find((t: RivalMappingTemplate) => t.isDefault)
-        if (defaultTpl) {
-          applyTemplate(defaultTpl)
-        } else {
-          setPreset(detectPreset(first))
-        }
-        setNotice(first.length === 0 ? L.noneDetected : null)
-        setStep('review')
-      } catch (err: any) {
-        if (String(err?.message) === 'CANCELLED') {
-          setStep('upload')
-          setNotice(L.cancelled)
-          return
-        }
-        setNotice(L.noneDetected)
-        setStep('review')
-      }
-    },
-    [
-      extractFromImage, lang, layout, enhance, binarize, threshold, targetSize,
-      delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence,
-      parseOpts, setPreviewUrl, opponentName, L,
-    ],
-  )
-  const loadTemplates = useCallback(async () => {
-  if (!teamId) return
-  const data = await rivalsApi.getMappingTemplates(teamId)
-  setTemplates(data)
-}, [teamId])
-
-useEffect(() => {
-  if (open) void loadTemplates()
-}, [open, loadTemplates])
-
-const applyTemplate = useCallback((tpl: RivalMappingTemplate) => {
-  const cfg = tpl.config
-  setApplyingTemplateId(tpl.id)
-
-  if (cfg.delimiter === '\t') setDelimChoice('tab')
-  else if (['|', ';', ',', '·'].includes(cfg.delimiter)) setDelimChoice(cfg.delimiter as DelimChoice)
-  else {
-    setDelimChoice('custom')
-    setCustomDelim(cfg.delimiter)
-  }
-
-  setKeepEmpty(!!cfg.keepEmpty)
-  setSkipHeaders(cfg.skipHeaders !== false)
-  setFirstColNumber(!!cfg.firstColNumber)
-
-  if (cfg.geometry) {
-    setRowTolerance(Number(cfg.geometry.rowTolerance ?? 0.55))
-    setColGap(Number(cfg.geometry.colGap ?? 0.9))
-    setAlignColumns(cfg.geometry.alignColumns !== false)
-    setAlignTolerance(Number(cfg.geometry.alignTolerance ?? 0.5))
-  }
-
-  setPreset((cfg.preset as MappingPreset) || 'feb')
-  setMapping((cfg.mapping ?? []) as MapTarget[])
-  setLockMapping(true)
-
-  window.setTimeout(() => setApplyingTemplateId(null), 900)
-}, [])
-
-const buildCurrentConfig = useCallback(() => {
-  return {
-    mapping: mapping as string[],
-    preset,
-    delimiter,
-    keepEmpty,
-    skipHeaders,
-    firstColNumber,
-    geometry: { rowTolerance, colGap, alignColumns, alignTolerance },
-  }
-}, [mapping, preset, delimiter, keepEmpty, skipHeaders, firstColNumber, rowTolerance, colGap, alignColumns, alignTolerance])
-
-const saveTemplate = useCallback(async () => {
-  const name = templateName.trim()
-  if (!name || !teamId || savingTemplate) return
-  setSavingTemplate(true)
-  setLocalError(null)
-  try {
-    await rivalsApi.saveMappingTemplate(teamId, {
-      name,
-      ...buildCurrentConfig(),
-      isDefault: templates.length === 0,
-    })
-    invalidateCache('/rivals')
-    await loadTemplates()
-    setTemplateName('')
-  } catch (err: any) {
-    const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudo guardar la plantilla'
-    setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
-  } finally {
-    setSavingTemplate(false)
-  }
-}, [templateName, teamId, savingTemplate, buildCurrentConfig, templates.length, loadTemplates])
-
-const updateTemplate = useCallback(
-  async (tpl: RivalMappingTemplate, patch: { isDefault?: boolean }) => {
-    if (!teamId) return
-    setLocalError(null)
+  const runExtraction = useCallback(async (file: File) => {
+    lastFileRef.current = file; setPreviewUrl(file); setStep('processing')
+    setNotice(null); setLocalError(null); setOutcome(null); setTextLocked(false)
     try {
-      await rivalsApi.saveMappingTemplate(teamId, {
-        name: tpl.name,
-        ...tpl.config,
-        mapping: tpl.config.mapping,
-        isDefault: patch.isDefault ?? tpl.isDefault,
-      })
-      invalidateCache('/rivals')
-      await loadTemplates()
+      const result = await extractFromImage(file, { lang, layout, enhance, binarize, threshold, targetSize })
+      setLastRun(`${lang}|${layout}|${enhance}|${binarize}|${threshold}|${targetSize}`)
+      setOcrWords(result.words); setPlainText(result.plainText)
+      setHistory([]); setOverrides({}); setHidden([]); setExtras([])
+      setFocus(null); setActiveLine(1); setConfidence(result.confidence)
+      if (result.opponentName && !opponentName) setOpponentName(result.opponentName)
+      const built = result.words.length > 0
+        ? rebuildText(result.words, { delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence }).text
+        : result.plainText
+      setDraftText(built)
+      const first = parseRosterText(built, parseOpts).players
+      const defaultTpl = templates.find((t: RivalMappingTemplate) => t.isDefault)
+      if (defaultTpl) applyTemplate(defaultTpl); else setPreset(detectPreset(first))
+      setNotice(first.length === 0 ? L.noneDetected : null); setStep('review')
     } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudo actualizar la plantilla'
-      setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
+      if (String(err?.message) === 'CANCELLED') { setStep('upload'); setNotice(L.cancelled); return }
+      setNotice(L.noneDetected); setInputMode('ocr'); setStep('review')
     }
-  },
-  [teamId, loadTemplates],
-)
-  
-  const templatesPanel = (
-    <section className="rounded-xl border border-[color-mix(in_srgb,var(--ocr-good)_30%,transparent)] bg-[linear-gradient(150deg,color-mix(in_srgb,var(--ocr-good)_8%,transparent),transparent_60%)] p-3">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-good)]">
-          {T.panel}
-        </h4>
-        <span className="rounded-full border border-border-subtle bg-surface px-2 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">
-          {templates.length} {T.word}
-        </span>
-      </div>
-
-      <p className="mb-2 text-xs text-text-muted">{T.hint}</p>
-
-      {templates.length === 0 ? (
-        <p className="rounded-md border border-dashed border-[color-mix(in_srgb,var(--ocr-good)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-good)_6%,transparent)] px-2.5 py-2 text-xs text-text-secondary">
-          {T.empty}
-        </p>
-      ) : (
-        <div className="space-y-1.5">
-          {templates.map((tpl: RivalMappingTemplate) => {
-            const isApplying = applyingTemplateId === tpl.id
-            const mappedCols = (tpl.config?.mapping ?? []).filter(
-              (t: string) => t !== 'IGNORE',
-            ).length
-            return (
-              <div
-                key={tpl.id}
-                className={`flex items-center gap-1.5 rounded-lg border p-1.5 transition ${
-                  isApplying
-                    ? 'border-[var(--ocr-good)] bg-[color-mix(in_srgb,var(--ocr-good)_14%,transparent)]'
-                    : 'border-border-subtle bg-surface hover:border-[var(--ocr-good)]'
-                }`}
-              >
-                <button
-                  onClick={() => applyTemplate(tpl)}
-                  title={T.apply}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                >
-                  <span
-                    className={`shrink-0 text-sm ${
-                      tpl.isDefault ? 'text-[var(--ocr-court)]' : 'text-text-muted'
-                    }`}
-                  >
-                    {tpl.isDefault ? T.defaultMark : '○'}
-                  </span>
-                  <span className="truncate text-xs font-semibold text-text-primary">
-                    {tpl.name}
-                  </span>
-                  <span className="shrink-0 text-[10px] tabular-nums text-text-muted">
-                    {mappedCols} {T.cols}
-                  </span>
-                </button>
-
-                {isApplying ? (
-                  <span className="shrink-0 rounded bg-[color-mix(in_srgb,var(--ocr-good)_18%,transparent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--ocr-good)]">
-                    {T.applied}
-                  </span>
-                ) : (
-                  <div className="flex shrink-0 items-center gap-1">
-                    {!tpl.isDefault && (
-                      <button
-                        onClick={() => updateTemplate(tpl, { isDefault: true })}
-                        title={T.setDefault}
-                        className="rounded px-1.5 py-1 text-[11px] text-text-muted transition hover:bg-[color-mix(in_srgb,var(--ocr-court)_12%,transparent)] hover:text-[var(--ocr-court)]"
-                      >
-                        {T.defaultMark}
-                      </button>
-                    )}
-                    <button
-                      onClick={() => overwriteTemplate(tpl)}
-                      title={T.overwrite}
-                      className="rounded px-1.5 py-1 text-[11px] text-text-muted transition hover:bg-brand-primary/10 hover:text-brand-primary"
-                    >
-                      ↓
-                    </button>
-                    <button
-                      onClick={() => deleteTemplate(tpl)}
-                      title={T.remove}
-                      className="rounded px-1.5 py-1 text-[11px] text-danger transition hover:bg-danger/10"
-                    >
-                      🗑
-                    </button>
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      <div className="mt-2 flex gap-1.5">
-        <input
-          value={templateName}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTemplateName(e.target.value)}
-          onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-            if (e.key === 'Enter') void saveTemplate()
-          }}
-          placeholder={T.namePh}
-          className={`${field} min-w-0 flex-1`}
-        />
-        <Button
-          size="sm"
-          onClick={saveTemplate}
-          loading={savingTemplate}
-          disabled={savingTemplate || !templateName.trim() || cols === 0}
-        >
-          {savingTemplate ? T.saving : T.save}
-        </Button>
-      </div>
-    </section>
-  )
+  }, [extractFromImage, lang, layout, enhance, binarize, threshold, targetSize, delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence, parseOpts, setPreviewUrl, opponentName, L, templates, applyTemplate])
 
   const doCommit = useCallback(async () => {
     if (committing) return
-    if (!sessionId) {
-      setLocalError(L.sessionMissing)
-      return
-    }
-    if (plan.total === 0) {
-      setLocalError(L.nothingToWrite)
-      return
-    }
-    if (mode === 'replace' && plan.delete > 0 && !confirmReplace) {
-      setConfirmReplace(true)
-      return
-    }
-    setConfirmReplace(false)
-    setCommitting(true)
-    setLocalError(null)
+    if (!sessionId) { setLocalError(L.sessionMissing); return }
+    if (plan.total === 0) { setLocalError(L.nothingToWrite); return }
+    if (mode === 'replace' && plan.delete > 0 && !confirmReplace) { setConfirmReplace(true); return }
+    setConfirmReplace(false); setCommitting(true); setLocalError(null)
     try {
-      const result = await commitImport({
-        sessionId,
-        side,
-        players: payload,
-        mode,
-        opponentName: opponentName.trim() || undefined,
-      })
-      if (result.outcome.landed === 0) {
-        setLocalError(L.importNothing)
-        setCommitting(false)
-        return
-      }
-      setOutcome(result.outcome)
-      setStep('done')
-      setCommitting(false)
+      const result = await commitImport({ sessionId, side, players: payload, mode, opponentName: opponentName.trim() || undefined })
+      if (result.outcome.landed === 0) { setLocalError(L.importNothing); setCommitting(false); return }
+      setOutcome(result.outcome); setStep('done'); setCommitting(false)
       void onImported(result.session, result.outcome)
     } catch (err: any) {
       const msg = err?.response?.data?.message ?? err?.message ?? L.importError
-      setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
-      setCommitting(false)
+      setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg)); setCommitting(false)
     }
-  }, [
-    committing, sessionId, plan, mode, confirmReplace, side, payload,
-    opponentName, onImported, L,
-  ])
+  }, [committing, sessionId, plan, mode, confirmReplace, side, payload, opponentName, onImported, L])
 
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && maximized) {
-        e.preventDefault()
-        setMaximized(false)
-        return
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && step === 'review' && enabled) {
-        e.preventDefault()
-        void doCommit()
-      }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
-        e.preventDefault()
-        setMaximized((v: boolean) => !v)
-      }
+      if (e.key === 'Escape' && maximized) { e.preventDefault(); setMaximized(false); return }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && step === 'review' && enabled) { e.preventDefault(); void doCommit() }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') { e.preventDefault(); setMaximized((v: boolean) => !v) }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
   }, [open, maximized, step, enabled, doCommit])
 
-  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (file) void runExtraction(file)
-  }
+  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void runExtraction(file) }
+  const onDrop = (e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); setDragging(false); const file = e.dataTransfer.files?.[0]; if (file && file.type.startsWith('image/')) void runExtraction(file) }
 
-  const onDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    setDragging(false)
-    const file = e.dataTransfer.files?.[0]
-    if (file && file.type.startsWith('image/')) void runExtraction(file)
-  }
-
-  const activeDiag =
-    diagnostics.find((d: LineDiagnostic) => d.lineNo === activeLine) ??
-    diagnostics.find((d: LineDiagnostic) => d.reason === 'ok') ??
-    null
-
-  const unevenLines = useMemo(() => {
-    if (parsed.length < 2) return []
-    return diagnostics
-      .filter((d: LineDiagnostic) => d.reason === 'ok' && (d.player?.tokens.length ?? 0) !== cols)
-      .map((d: LineDiagnostic) => d.lineNo)
-  }, [diagnostics, cols, parsed.length])
-
-  const skippedCount = useMemo(
-    () =>
-      diagnostics.filter(
-        (d: LineDiagnostic) => d.reason === 'header' || d.reason === 'no-number',
-      ).length,
-    [diagnostics],
-  )
-
-  const reasonLabel: Record<string, string> = {
-    ok: L.reasonOk,
-    header: L.reasonHeader,
-    'no-number': L.reasonNoNumber,
-    empty: L.reasonEmpty,
-  }
-
-  const phaseLabel =
-    phase === 'preparing' ? L.phPreparing : phase === 'recognizing' ? L.phRecognizing : L.phLoading
+  const activeDiag = diagnostics.find((d: LineDiagnostic) => d.lineNo === activeLine) ?? diagnostics.find((d: LineDiagnostic) => d.reason === 'ok') ?? null
+  const unevenLines = useMemo(() => { if (parsed.length < 2) return []; return diagnostics.filter((d: LineDiagnostic) => d.reason === 'ok' && (d.player?.tokens.length ?? 0) !== cols).map((d: LineDiagnostic) => d.lineNo) }, [diagnostics, cols, parsed.length])
+  const skippedCount = useMemo(() => diagnostics.filter((d: LineDiagnostic) => d.reason === 'header' || d.reason === 'no-number').length, [diagnostics])
+  const reasonLabel: Record<string, string> = { ok: L.reasonOk, header: L.reasonHeader, 'no-number': L.reasonNoNumber, empty: L.reasonEmpty }
+  const phaseLabel = phase === 'preparing' ? L.phPreparing : phase === 'recognizing' ? L.phRecognizing : L.phLoading
   const shownError = localError ?? error
   const rowCount = geometry.rowCount || draftText.split(/\r?\n/).length
 
   const chip = (label: string, value: number | string, tone: string) => (
-    <span
-      key={label}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tone}`}
-    >
-      <span className="opacity-70">{label}</span>
-      <span className="tabular-nums">{value}</span>
+    <span key={label} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tone}`}>
+      <span className="opacity-70">{label}</span><span className="tabular-nums">{value}</span>
     </span>
   )
 
-  const stepper = (
-    label: string,
-    value: number,
-    min: number,
-    max: number,
-    step: number,
-    onChange: (n: number) => void,
-  ) => (
+  const stepper = (label: string, value: number, min: number, max: number, stepVal: number, onChange: (n: number) => void) => (
     <div className="flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-1.5 py-1">
       <span className="text-[10px] font-semibold uppercase text-text-muted">{label}</span>
-      <button
-        onClick={() => onChange(Math.max(min, value - step))}
-        disabled={value <= min}
-        className="h-5 w-5 rounded text-xs font-bold text-brand-primary transition hover:bg-brand-primary/10 disabled:opacity-30"
-        aria-label={`${label} −`}
-      >
-        −
-      </button>
+      <button onClick={() => onChange(Math.max(min, value - stepVal))} disabled={value <= min} className="h-5 w-5 rounded text-xs font-bold text-brand-primary transition hover:bg-brand-primary/10 disabled:opacity-30" aria-label={`${label} −`}>−</button>
       <span className="w-10 text-center text-xs font-bold tabular-nums text-text-primary">{value}</span>
-      <button
-        onClick={() => onChange(Math.min(max, value + step))}
-        disabled={value >= max}
-        className="h-5 w-5 rounded text-xs font-bold text-brand-primary transition hover:bg-brand-primary/10 disabled:opacity-30"
-        aria-label={`${label} +`}
-      >
-        +
-      </button>
+      <button onClick={() => onChange(Math.min(max, value + stepVal))} disabled={value >= max} className="h-5 w-5 rounded text-xs font-bold text-brand-primary transition hover:bg-brand-primary/10 disabled:opacity-30" aria-label={`${label} +`}>+</button>
     </div>
   )
 
-  const slider = (
-    label: string,
-    value: number,
-    min: number,
-    max: number,
-    step: number,
-    onChange: (n: number) => void,
-    suffix = '',
-  ) => (
+  const slider = (label: string, value: number, min: number, max: number, stepVal: number, onChange: (n: number) => void, suffix = '') => (
     <label className="block min-w-[9.5rem] flex-1">
-      <span className="mb-0.5 flex items-baseline justify-between text-[10px] font-bold uppercase text-text-muted">
-        {label}
-        <span className="tabular-nums text-[var(--ocr-court)]">
-          {value.toFixed(2)}{suffix}
-        </span>
-      </span>
-      <input
-        type="range"
-        className="ocr-range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(Number(e.target.value))}
-      />
+      <span className="mb-0.5 flex items-baseline justify-between text-[10px] font-bold uppercase text-text-muted">{label}<span className="tabular-nums text-[var(--ocr-court)]">{value.toFixed(2)}{suffix}</span></span>
+      <input type="range" className="ocr-range" min={min} max={max} step={stepVal} value={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(Number(e.target.value))} />
     </label>
   )
 
-  const toggle = (
-    label: string,
-    value: boolean,
-    set: (v: boolean) => void,
-    accent = 'accent-brand-primary',
-  ) => (
+  const toggle = (label: string, value: boolean, set: (v: boolean) => void, accent = 'accent-brand-primary') => (
     <label key={label} className="flex cursor-pointer items-center gap-1.5 text-xs text-text-secondary">
-      <input
-        type="checkbox"
-        checked={value}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => set(e.target.checked)}
-        className={`h-3.5 w-3.5 ${accent}`}
-      />
-      {label}
+      <input type="checkbox" checked={value} onChange={(e: React.ChangeEvent<HTMLInputElement>) => set(e.target.checked)} className={`h-3.5 w-3.5 ${accent}`} />{label}
     </label>
   )
 
@@ -1640,78 +1197,39 @@ const updateTemplate = useCallback(
     </button>
   )
 
-  const langSelect = (
-    <select
-      value={lang}
-      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setLang(e.target.value as OcrLang)}
-      className={field}
-      aria-label={L.lang}
-    >
-      <option value="spa+eng">{L.langBoth}</option>
-      <option value="spa">{L.langSpa}</option>
-      <option value="eng">{L.langEng}</option>
-    </select>
-  )
+  // Solo se muestra dentro del contenido cuando NO estamos maximizados
+  // (en maximizado ya existe el de la barra superior del portal).
+  const inlineMaximizeButton = maximized ? null : maximizeButton
 
-  const layoutSelect = (
-    <select
-      value={layout}
-      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setLayout(e.target.value as OcrLayout)}
-      className={field}
-      aria-label={L.layout}
-    >
-      <option value="block">{L.layoutBlock}</option>
-      <option value="auto">{L.layoutAuto}</option>
-      <option value="column">{L.layoutColumn}</option>
-      <option value="line">{L.layoutLine}</option>
-      <option value="sparse">{L.layoutSparse}</option>
-    </select>
-  )
+  const langSelect = (<select value={lang} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setLang(e.target.value as OcrLang)} className={field} aria-label={L.lang}><option value="spa+eng">{L.langBoth}</option><option value="spa">{L.langSpa}</option><option value="eng">{L.langEng}</option></select>)
+  const layoutSelect = (<select value={layout} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setLayout(e.target.value as OcrLayout)} className={field} aria-label={L.layout}><option value="block">{L.layoutBlock}</option><option value="auto">{L.layoutAuto}</option><option value="column">{L.layoutColumn}</option><option value="line">{L.layoutLine}</option><option value="sparse">{L.layoutSparse}</option></select>)
 
-  const editorStyle: React.CSSProperties = {
-    fontSize: `${fontSize}px`,
-    lineHeight: `${lineHeight}px`,
-    padding: `${editorPad}px`,
-    tabSize: 4,
-    whiteSpace: wrap ? 'pre-wrap' : 'pre',
-    overflowWrap: wrap ? 'break-word' : 'normal',
-    margin: 0,
-    border: 0,
-    boxSizing: 'border-box',
-  }
+  const editorStyle: React.CSSProperties = { fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px`, padding: `${editorPad}px`, tabSize: 4, whiteSpace: wrap ? 'pre-wrap' : 'pre', overflowWrap: wrap ? 'break-word' : 'normal', margin: 0, border: 0, boxSizing: 'border-box' }
+
+  // Definición ÚNICA de extraCols
+  const extraCols: Array<{ key: string; label: string; get: (s: RivalPlayerStats) => string | number }> = [
+    { key: '2P', label: '2P', get: (s) => `${s.twoPointersMade}/${s.twoPointersAttempted}` },
+    { key: '3P', label: '3P', get: (s) => `${s.threePointersMade}/${s.threePointersAttempted}` },
+    { key: 'FT', label: 'TL', get: (s) => `${s.freeThrowsMade}/${s.freeThrowsAttempted}` },
+    { key: 'STL', label: 'ROB', get: (s) => s.steals },
+    { key: 'TO', label: 'PER', get: (s) => s.turnovers },
+    { key: 'BLK', label: 'TAP', get: (s) => s.blocks },
+    { key: 'FOULS', label: 'FAL', get: (s) => s.fouls },
+    { key: 'PM', label: '+/-', get: (s) => s.plusMinus ?? 0 },
+  ]
 
   const imagePanel = (
     <section className="rounded-xl border border-border-subtle bg-surface p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-text-muted">
-          {L.imagePanel}
-        </h4>
+        <h4 className="text-[11px] font-bold uppercase tracking-wide text-text-muted">{L.imagePanel}</h4>
         {imageDirty && (
-          <span className="ocr-rise rounded-full border border-warning/45 bg-warning/12 px-2 py-0.5 text-[10px] font-bold uppercase text-warning">
-            {L.imageDirty}
-          </span>
+          <span className="ocr-rise rounded-full border border-warning/45 bg-warning/12 px-2 py-0.5 text-[10px] font-bold uppercase text-warning">{L.imageDirty}</span>
         )}
-        <Button
-          size="sm"
-          className="ml-auto"
-          variant={imageDirty ? 'primary' : 'secondary'}
-          disabled={busy || !lastFileRef.current}
-          onClick={() => {
-            if (lastFileRef.current) void runExtraction(lastFileRef.current)
-          }}
-        >
-          {L.reprocess}
-        </Button>
+        <Button size="sm" className="ml-auto" variant={imageDirty ? 'primary' : 'secondary'} disabled={busy || !lastFileRef.current} onClick={() => { if (lastFileRef.current) void runExtraction(lastFileRef.current) }}>{L.reprocess}</Button>
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <div>
-          <span className="mb-1 block text-[10px] font-bold uppercase text-text-muted">{L.lang}</span>
-          {langSelect}
-        </div>
-        <div className="min-w-[13rem] flex-1">
-          <span className="mb-1 block text-[10px] font-bold uppercase text-text-muted">{L.layout}</span>
-          {layoutSelect}
-        </div>
+        <div><span className="mb-1 block text-[10px] font-bold uppercase text-text-muted">{L.lang}</span>{langSelect}</div>
+        <div className="min-w-[13rem] flex-1"><span className="mb-1 block text-[10px] font-bold uppercase text-text-muted">{L.layout}</span>{layoutSelect}</div>
         {stepper(L.targetSize, targetSize, 1000, 3000, 200, setTargetSize)}
         {binarize && stepper(L.threshold, threshold, 60, 220, 10, setThreshold)}
       </div>
@@ -1723,34 +1241,17 @@ const updateTemplate = useCallback(
   )
 
   const geometryPanel = (
-    <section className="rounded-xl border border-[color-mix(in_srgb,var(--ocr-line)_38%,transparent)] bg-[linear-gradient(150deg,color-mix(in_srgb,var(--ocr-line)_10%,transparent),transparent_60%)] p-3">
+    <section className="rounded-xl border border-[color-mix(in srgb,var(--ocr-line)_38%,transparent)] bg-[linear-gradient(150deg,color-mix(in srgb,var(--ocr-line)_10%,transparent),transparent_60%)] p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-line)]">
-          {L.geometry}
-        </h4>
-        {chip(L.rows, rowCount, 'border-[color-mix(in_srgb,var(--ocr-line)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-line)_12%,transparent)] text-[var(--ocr-line)]')}
-        {chip(L.diagCols, geometry.columnCount, 'border-[color-mix(in_srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-court)_12%,transparent)] text-[var(--ocr-court)]')}
+        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-line)]">{L.geometry}</h4>
+        {chip(L.rows, rowCount, 'border-[color-mix(in srgb,var(--ocr-line)_45%,transparent)] bg-[color-mix(in srgb,var(--ocr-line)_12%,transparent)] text-[var(--ocr-line)]')}
+        {chip(L.diagCols, geometry.columnCount, 'border-[color-mix(in srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in srgb,var(--ocr-court)_12%,transparent)] text-[var(--ocr-court)]')}
         {chip(L.words, geometry.wordCount, 'border-border-subtle bg-surface text-text-muted')}
-        <Button
-          size="sm"
-          variant="secondary"
-          className="ml-auto"
-          disabled={ocrWords.length === 0}
-          onClick={() => {
-            setTextLocked(false)
-            setDraftText(geometry.text)
-          }}
-        >
-          {L.rebuild}
-        </Button>
+        <Button size="sm" variant="secondary" className="ml-auto" disabled={ocrWords.length === 0} onClick={() => { setTextLocked(false); setDraftText(geometry.text) }}>{L.rebuild}</Button>
       </div>
-
       <p className="mb-2 text-xs text-text-muted">{L.geometryHint}</p>
-
       {ocrWords.length === 0 ? (
-        <p className="rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning">
-          {L.noGeometry}
-        </p>
+        <p className="rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning">{L.noGeometry}</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-3">
@@ -1764,9 +1265,7 @@ const updateTemplate = useCallback(
             {toggle(L.lockText, textLocked, setTextLocked, 'accent-[var(--ocr-hit)]')}
           </div>
           {rowCount > 45 && (
-            <p className="mt-2 rounded-md border border-danger/40 bg-danger/10 px-2.5 py-1.5 text-xs text-danger">
-              {L.tooManyRows}
-            </p>
+            <p className="mt-2 rounded-md border border-danger/40 bg-danger/10 px-2.5 py-1.5 text-xs text-danger">{L.tooManyRows}</p>
           )}
         </>
       )}
@@ -1774,62 +1273,30 @@ const updateTemplate = useCallback(
   )
 
   const textPanel = (
-    <section className="flex min-h-0 flex-col rounded-xl border border-[color-mix(in_srgb,var(--ocr-court)_38%,transparent)] bg-[linear-gradient(150deg,color-mix(in_srgb,var(--ocr-court)_9%,transparent),transparent_55%,color-mix(in_srgb,var(--ocr-hit)_7%,transparent))] p-3">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-court)]">
-          {L.textPanel}
-        </h4>
-        <span className="ocr-mono rounded-md border border-[color-mix(in_srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-court)_14%,transparent)] px-2 py-0.5 text-xs font-bold text-[var(--ocr-court)]">
-          {visibleDelim}
-        </span>
+        <section className="flex flex-none flex-col overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--ocr-court)_38%,transparent)] bg-[linear-gradient(150deg,color-mix(in_srgb,var(--ocr-court)_9%,transparent),transparent_55%,color-mix(in_srgb,var(--ocr-hit)_7%,transparent))] p-3">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-court)]">{L.textPanel}</h4>
+        <span className="ocr-mono rounded-md border border-[color-mix(in srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in srgb,var(--ocr-court)_14%,transparent)] px-2 py-0.5 text-xs font-bold text-[var(--ocr-court)]">{visibleDelim}</span>
         {focus && (
-          <span
-            key={pingKey}
-            className="ocr-ping rounded-full bg-[var(--ocr-hit)] px-2 py-0.5 text-[10px] font-bold text-[#12060f]"
-          >
-            {highlightRanges.length} {L.hlCount}
-          </span>
+          <span key={pingKey} className="ocr-ping rounded-full bg-[var(--ocr-hit)] px-2 py-0.5 text-[10px] font-bold text-[#12060f]">{highlightRanges.length} {L.hlCount}</span>
         )}
         <div className="ml-auto flex gap-1.5">
-          <button
-            onClick={() => {
-              setFocus({ kind: 'numbers' })
-              locate(parsed.find((p: ExtractedPlayer) => p.numberRange)?.numberRange ?? null)
-            }}
-            className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-semibold text-text-secondary transition hover:border-[var(--ocr-hit)] hover:text-[var(--ocr-hit)]"
-          >
-            {L.hlNumbers}
-          </button>
-          <button
-            onClick={() => {
-              setFocus({ kind: 'names' })
-              locate(parsed.find((p: ExtractedPlayer) => p.nameRange)?.nameRange ?? null)
-            }}
-            className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-semibold text-text-secondary transition hover:border-[var(--ocr-hit)] hover:text-[var(--ocr-hit)]"
-          >
-            {L.hlNames}
-          </button>
-          <button
-            onClick={() => setFocus(null)}
-            disabled={!focus}
-            className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-semibold text-text-secondary transition hover:border-danger hover:text-danger disabled:opacity-35"
-          >
-            {L.hlClear}
-          </button>
+          <button onClick={() => { setFocus({ kind: 'numbers' }); locate(parsed.find((p: ExtractedPlayer) => p.numberRange)?.numberRange ?? null) }} className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-semibold text-text-secondary transition hover:border-[var(--ocr-hit)] hover:text-[var(--ocr-hit)]">{L.hlNumbers}</button>
+          <button onClick={() => { setFocus({ kind: 'names' }); locate(parsed.find((p: ExtractedPlayer) => p.nameRange)?.nameRange ?? null) }} className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-semibold text-text-secondary transition hover:border-[var(--ocr-hit)] hover:text-[var(--ocr-hit)]">{L.hlNames}</button>
+          <button onClick={() => setFocus(null)} disabled={!focus} className="rounded-md border border-border-subtle bg-surface px-2 py-1 text-[11px] font-semibold text-text-secondary transition hover:border-danger hover:text-danger disabled:opacity-35">{L.hlClear}</button>
+     {inputMode === 'text' && (
+            <button
+              onClick={() => setStep('upload')}
+              className="rounded-md border border-[color-mix(in_srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-court)_12%,transparent)] px-2 py-1 text-[11px] font-semibold text-[var(--ocr-court)] transition hover:bg-[color-mix(in_srgb,var(--ocr-court)_22%,transparent)]"
+            >
+              {L.useImage}
+            </button>
+          )}
         </div>
       </div>
-
       <p className="mb-2 text-xs text-text-muted">{L.textHint}</p>
-
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <select
-          value={delimChoice}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setDelimChoice(e.target.value as DelimChoice)
-          }
-          className={`${field} py-1`}
-          aria-label={L.delimiter}
-        >
+        <select value={delimChoice} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setDelimChoice(e.target.value as DelimChoice)} className={`${field} py-1`} aria-label={L.delimiter}>
           <option value="|">|</option>
           <option value=";">;</option>
           <option value=",">,</option>
@@ -1838,108 +1305,67 @@ const updateTemplate = useCallback(
           <option value="custom">{L.delimCustom}</option>
         </select>
         {delimChoice === 'custom' && (
-          <input
-            value={customDelim}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomDelim(e.target.value)}
-            placeholder={L.customDelim}
-            className={`${field} ocr-mono w-20 py-1 text-center`}
-          />
+          <input value={customDelim} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomDelim(e.target.value)} placeholder={L.customDelim} className={`${field} ocr-mono w-20 py-1 text-center`} />
         )}
         {stepper(L.minSpaces, minSpaces, 1, 8, 1, setMinSpaces)}
         {stepper(L.fontSize, fontSize, 10, 20, 1, setFontSize)}
         {stepper(L.editorRows, editorRows, 5, 40, 1, setEditorRows)}
       </div>
-
       <div className="mb-2 flex flex-wrap gap-1.5">
         <Button size="sm" variant="secondary" onClick={spacesToDelim}>{L.spacesToDelim}</Button>
         <Button size="sm" variant="secondary" onClick={tabsToDelim}>{L.tabsToDelim}</Button>
         <Button size="sm" variant="secondary" onClick={insertAtCursor}>{L.insertDelim}</Button>
         <Button size="sm" variant="secondary" onClick={splitLeadingNumber}>{L.splitNumber}</Button>
         <Button size="sm" variant="secondary" onClick={stripDelim}>{L.stripDelim}</Button>
-        <Button size="sm" variant="secondary" onClick={undoText} disabled={history.length === 0}>
-          {L.undo}
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => pushText(plainText)}
-          disabled={!plainText || draftText === plainText}
-        >
-          {L.restoreOcr}
-        </Button>
+        <Button size="sm" variant="secondary" onClick={undoText} disabled={history.length === 0}>{L.undo}</Button>
+        <Button size="sm" variant="secondary" onClick={() => pushText(plainText)} disabled={!plainText || draftText === plainText}>{L.restoreOcr}</Button>
       </div>
-
       <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1.5">
         {toggle(L.keepEmpty, keepEmpty, setKeepEmpty, 'accent-[var(--ocr-court)]')}
         {toggle(L.skipHeaders, skipHeaders, setSkipHeaders, 'accent-[var(--ocr-court)]')}
         {toggle(L.firstColNumber, firstColNumber, setFirstColNumber, 'accent-[var(--ocr-court)]')}
         {toggle(L.wrap, wrap, setWrap, 'accent-[var(--ocr-court)]')}
       </div>
-
       <div
-        className="relative shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-bg-base transition focus-within:border-[var(--ocr-court)]"
+        className="relative w-full flex-none overflow-hidden rounded-lg border border-border-subtle bg-bg-base transition focus-within:border-[var(--ocr-court)]"
         style={{ height: editorHeight }}
       >
-        <pre
-          ref={backdropRef}
-          aria-hidden
-          className="ocr-mono pointer-events-none absolute inset-0 overflow-hidden text-text-primary"
-          style={editorStyle}
-        >
+        <pre ref={backdropRef} aria-hidden className="ocr-mono pointer-events-none absolute inset-0 overflow-hidden text-text-primary" style={editorStyle}>
           {segments.map((s: { text: string; hit: boolean }, i: number) =>
             s.hit ? <mark key={i} className="ocr-mark">{s.text}</mark> : <span key={i}>{s.text}</span>,
           )}
         </pre>
-        <textarea
+                 <textarea
           ref={textRef}
           value={draftText}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-            setDraftText(e.target.value)
-            setTextLocked(true)
-          }}
+          placeholder={P.notice}
+          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => { setDraftText(e.target.value); setTextLocked(true) }}
           onScroll={syncScroll}
-          onClick={(e: React.MouseEvent<HTMLTextAreaElement>) => {
-            const before = draftText.slice(0, e.currentTarget.selectionStart ?? 0)
-            setActiveLine(before.split('\n').length)
-          }}
-          onKeyUp={(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-            const before = draftText.slice(0, e.currentTarget.selectionStart ?? 0)
-            setActiveLine(before.split('\n').length)
-          }}
+          onClick={(e: React.MouseEvent<HTMLTextAreaElement>) => { const before = draftText.slice(0, e.currentTarget.selectionStart ?? 0); setActiveLine(before.split('\n').length) }}
+          onKeyUp={(e: React.KeyboardEvent<HTMLTextAreaElement>) => { const before = draftText.slice(0, e.currentTarget.selectionStart ?? 0); setActiveLine(before.split('\n').length) }}
           spellCheck={false}
           wrap={wrap ? 'soft' : 'off'}
           className="ocr-scroll ocr-mono ocr-editor absolute inset-0 h-full w-full resize-none outline-none"
           style={editorStyle}
         />
       </div>
-
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        {chip(L.diagPlayers, parsed.length, 'border-[color-mix(in_srgb,var(--ocr-good)_40%,transparent)] bg-[color-mix(in_srgb,var(--ocr-good)_12%,transparent)] text-[var(--ocr-good)]')}
-        {chip(L.diagCols, cols, 'border-[color-mix(in_srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-court)_12%,transparent)] text-[var(--ocr-court)]')}
+        {chip(L.diagPlayers, parsed.length, 'border-[color-mix(in srgb,var(--ocr-good)_40%,transparent)] bg-[color-mix(in srgb,var(--ocr-good)_12%,transparent)] text-[var(--ocr-good)]')}
+        {chip(L.diagCols, cols, 'border-[color-mix(in srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in srgb,var(--ocr-court)_12%,transparent)] text-[var(--ocr-court)]')}
         {chip(L.diagSkipped, skippedCount, 'border-border-subtle bg-surface text-text-muted')}
       </div>
-
       {parsed.length === 0 ? (
-        <p className="mt-2 rounded-md border border-danger/35 bg-danger/10 px-2.5 py-1.5 text-xs text-danger">
-          {L.diagNone}
-        </p>
+        <p className="mt-2 rounded-md border border-danger/35 bg-danger/10 px-2.5 py-1.5 text-xs text-danger">{L.diagNone}</p>
       ) : unevenLines.length > 0 ? (
-        <p className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning">
-          {L.diagUneven} {unevenLines.join(', ')}
-        </p>
+        <p className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning">{L.diagUneven} {unevenLines.join(', ')}</p>
       ) : (
         <p className="mt-2 text-xs text-[var(--ocr-good)]">{L.diagEven}</p>
       )}
-
       {activeDiag?.player && (
         <div className="mt-2 rounded-lg border border-border-subtle bg-surface p-2">
           <div className="mb-1.5 flex flex-wrap items-baseline gap-2">
-            <span className="text-[10px] font-bold uppercase text-text-muted">
-              {L.inspector} {activeDiag.lineNo}
-            </span>
-            <span className="text-[11px] text-text-secondary">
-              #{activeDiag.player.number} · {activeDiag.player.name || '—'}
-            </span>
+            <span className="text-[10px] font-bold uppercase text-text-muted">{L.inspector} {activeDiag.lineNo}</span>
+            <span className="text-[11px] text-text-secondary">#{activeDiag.player.number} · {activeDiag.player.name || '—'}</span>
             <span className="ml-auto text-[10px] text-text-muted">{L.inspectorHint}</span>
           </div>
           <div className="ocr-scroll overflow-x-auto pb-1">
@@ -1947,16 +1373,7 @@ const updateTemplate = useCallback(
               {activeDiag.player.tokens.map((t, i: number) => {
                 const active = focus?.kind === 'column' && focus.index === i
                 return (
-                  <button
-                    key={i}
-                    onClick={() => focusColumn(i)}
-                    className={`ocr-mono min-w-[3rem] rounded-md border px-2 py-1 text-xs font-bold transition active:scale-95 ${
-                      active
-                        ? 'border-[var(--ocr-hit)] bg-[color-mix(in_srgb,var(--ocr-hit)_18%,transparent)]'
-                        : 'border-border-subtle bg-surface-elevated hover:border-[var(--ocr-court)]'
-                    }`}
-                    style={{ color: KIND_COLOR[t.kind] }}
-                  >
+                  <button key={i} onClick={() => focusColumn(i)} className={`ocr-mono min-w-[3rem] rounded-md border px-2 py-1 text-xs font-bold transition active:scale-95 ${active ? 'border-[var(--ocr-hit)] bg-[color-mix(in srgb,var(--ocr-hit)_18%,transparent)]' : 'border-border-subtle bg-surface-elevated hover:border-[var(--ocr-court)]'}`} style={{ color: KIND_COLOR[t.kind] }}>
                     {t.raw || '∅'}
                   </button>
                 )
@@ -1965,44 +1382,20 @@ const updateTemplate = useCallback(
           </div>
         </div>
       )}
-
-      <div className="ocr-scroll mt-2 min-h-0 flex-1 overflow-auto rounded-lg border border-border-subtle bg-surface">
-        <table className="w-full text-[11px]">
+            <div className="ocr-scroll mt-2 max-h-56 flex-none overflow-auto rounded-lg border border-border-subtle bg-surface">
+                  <table className="w-full text-[11px]">
           <tbody className="divide-y divide-border-subtle">
             {diagnostics.map((d: LineDiagnostic) => (
-              <tr
-                key={d.lineNo}
-                onClick={() => {
-                  setActiveLine(d.lineNo)
-                  locate(d.player?.numberRange ?? { start: d.start, end: d.start })
-                }}
-                className={`cursor-pointer transition ${
-                  d.lineNo === activeLine
-                    ? 'bg-[color-mix(in_srgb,var(--ocr-court)_10%,transparent)]'
-                    : 'hover:bg-surface-elevated'
-                } ${d.reason === 'ok' ? 'text-text-secondary' : 'text-text-muted'}`}
-              >
+              <tr key={d.lineNo} onClick={() => { setActiveLine(d.lineNo); locate(d.player?.numberRange ?? { start: d.start, end: d.start }) }} className={`cursor-pointer transition ${d.lineNo === activeLine ? 'bg-[color-mix(in srgb,var(--ocr-court)_10%,transparent)]' : 'hover:bg-surface-elevated'} ${d.reason === 'ok' ? 'text-text-secondary' : 'text-text-muted'}`}>
                 <td className="w-9 px-2 py-1 text-right tabular-nums opacity-60">{d.lineNo}</td>
                 <td className="w-[5.5rem] px-2 py-1">
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
-                      d.reason === 'ok'
-                        ? 'bg-[color-mix(in_srgb,var(--ocr-good)_16%,transparent)] text-[var(--ocr-good)]'
-                        : d.reason === 'no-number'
-                          ? 'bg-danger/15 text-danger'
-                          : 'bg-surface-elevated text-text-muted'
-                    }`}
-                  >
+                  <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${d.reason === 'ok' ? 'bg-[color-mix(in srgb,var(--ocr-good)_16%,transparent)] text-[var(--ocr-good)]' : d.reason === 'no-number' ? 'bg-danger/15 text-danger' : 'bg-surface-elevated text-text-muted'}`}>
                     {reasonLabel[d.reason]}
                   </span>
                 </td>
-                <td className="w-11 px-2 py-1 tabular-nums">
-                  {d.player ? `#${d.player.number}` : '—'}
-                </td>
+                <td className="w-11 px-2 py-1 tabular-nums">{d.player ? `#${d.player.number}` : '—'}</td>
                 <td className="max-w-[9rem] truncate px-2 py-1">{d.player?.name || '—'}</td>
-                <td className="w-10 px-2 py-1 text-right tabular-nums">
-                  {d.player ? d.player.tokens.length : ''}
-                </td>
+                <td className="w-10 px-2 py-1 text-right tabular-nums">{d.player ? d.player.tokens.length : ''}</td>
                 <td className="w-7 px-2 py-1 text-center">
                   {d.delimited ? (
                     <span className="ocr-mono font-bold text-[var(--ocr-court)]">{visibleDelim}</span>
@@ -2019,45 +1412,26 @@ const updateTemplate = useCallback(
   )
 
   const mappingPanel = (
-    <section className="rounded-xl border border-[color-mix(in_srgb,var(--ocr-line)_32%,transparent)] bg-[linear-gradient(150deg,color-mix(in_srgb,var(--ocr-line)_8%,transparent),transparent_60%)] p-3">
+    <section className="rounded-xl border border-[color-mix(in srgb,var(--ocr-line)_32%,transparent)] bg-[linear-gradient(150deg,color-mix(in srgb,var(--ocr-line)_8%,transparent),transparent_60%)] p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-line)]">
-          {L.mapping}
-        </h4>
+        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-line)]">{L.mapping}</h4>
         {autoNote && (
-          <span className="ocr-rise rounded-full bg-[color-mix(in_srgb,var(--ocr-line)_16%,transparent)] px-2 py-0.5 text-[10px] font-bold text-[var(--ocr-line)]">
-            {L.autoNote}
-          </span>
+          <span className="ocr-rise rounded-full bg-[color-mix(in srgb,var(--ocr-line)_16%,transparent)] px-2 py-0.5 text-[10px] font-bold text-[var(--ocr-line)]">{L.autoNote}</span>
         )}
-        <select
-          value={preset}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-            setPreset(e.target.value as MappingPreset)
-          }
-          className={`${field} ml-auto`}
-          aria-label={L.preset}
-        >
+        <select value={preset} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setPreset(e.target.value as MappingPreset)} className={`${field} ml-auto`} aria-label={L.preset}>
           <option value="feb">{L.presetFeb}</option>
           <option value="app">{L.presetApp}</option>
           <option value="roster">{L.presetRoster}</option>
         </select>
       </div>
-
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        <Button size="sm" variant="secondary" onClick={() => setMapping(guessMapping(parsed, preset))}>
-          {L.reguess}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => shift(-1)} disabled={cols === 0}>
-          ← {L.shiftLeft}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => shift(1)} disabled={cols === 0}>
-          {L.shiftRight} →
-        </Button>
+        <Button size="sm" variant="secondary" onClick={() => setMapping(guessMapping(parsed, preset))}>{L.reguess}</Button>
+        <Button size="sm" variant="secondary" onClick={() => shift(-1)} disabled={cols === 0}>← {L.shiftLeft}</Button>
+        <Button size="sm" variant="secondary" onClick={() => shift(1)} disabled={cols === 0}>{L.shiftRight} →</Button>
         {toggle(L.lockMapping, lockMapping, setLockMapping, 'accent-[var(--ocr-line)]')}
         {toggle(L.withStats, withStats, setWithStats)}
         {toggle(L.clamp, clamp, setClamp)}
       </div>
-
       {cols === 0 ? (
         <p className="text-xs text-text-muted">{L.noStats}</p>
       ) : (
@@ -2074,38 +1448,12 @@ const updateTemplate = useCallback(
                 const focused = focus?.kind === 'column' && focus.index === i
                 const samples = samplesAt(parsed, i, 3)
                 return (
-                  <div
-                    key={i}
-                    className={`w-[8.25rem] shrink-0 rounded-lg border p-2 transition ${
-                      focused
-                        ? 'border-[var(--ocr-hit)] bg-[color-mix(in_srgb,var(--ocr-hit)_10%,transparent)] shadow-[0_0_0_1px_var(--ocr-hit)]'
-                        : active
-                          ? 'border-[color-mix(in_srgb,var(--ocr-line)_45%,transparent)] bg-surface'
-                          : 'border-border-subtle bg-surface-elevated/50'
-                    }`}
-                  >
-                    <button
-                      onClick={() => focusColumn(i)}
-                      className="mb-1 flex w-full items-baseline justify-between gap-1 text-left transition hover:opacity-80"
-                      title={L.hlHint}
-                    >
-                      <span className="text-[10px] font-bold uppercase text-text-muted">
-                        {L.col} {i + 1}
-                      </span>
-                      <span
-                        className="rounded px-1 text-[9px] font-bold uppercase"
-                        style={{
-                          color: KIND_COLOR[kind],
-                          background: `color-mix(in srgb, ${KIND_COLOR[kind]} 15%, transparent)`,
-                        }}
-                      >
-                        {KL[kind]}
-                      </span>
+                  <div key={i} className={`w-[8.25rem] shrink-0 rounded-lg border p-2 transition ${focused ? 'border-[var(--ocr-hit)] bg-[color-mix(in srgb,var(--ocr-hit)_10%,transparent)] shadow-[0_0_0_1px_var(--ocr-hit)]' : active ? 'border-[color-mix(in srgb,var(--ocr-line)_45%,transparent)] bg-surface' : 'border-border-subtle bg-surface-elevated/50'}`}>
+                    <button onClick={() => focusColumn(i)} className="mb-1 flex w-full items-baseline justify-between gap-1 text-left transition hover:opacity-80" title={L.hlHint}>
+                      <span className="text-[10px] font-bold uppercase text-text-muted">{L.col} {i + 1}</span>
+                      <span className="rounded px-1 text-[9px] font-bold uppercase" style={{ color: KIND_COLOR[kind], background: `color-mix(in srgb, ${KIND_COLOR[kind]} 15%, transparent)` }}>{KL[kind]}</span>
                     </button>
-                    <button
-                      onClick={() => focusColumn(i)}
-                      className="ocr-mono mb-1 flex w-full flex-wrap gap-1 rounded-md border border-border-subtle bg-bg-base px-1.5 py-1 text-left text-[11px] font-bold transition hover:border-[var(--ocr-hit)]"
-                    >
+                    <button onClick={() => focusColumn(i)} className="ocr-mono mb-1 flex w-full flex-wrap gap-1 rounded-md border border-border-subtle bg-bg-base px-1.5 py-1 text-left text-[11px] font-bold transition hover:border-[var(--ocr-hit)]">
                       {samples.length === 0 ? (
                         <span className="text-text-muted">∅</span>
                       ) : (
@@ -2114,30 +1462,15 @@ const updateTemplate = useCallback(
                         ))
                       )}
                     </button>
-                    <select
-                      value={value}
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                        setColumn(i, e.target.value as MapTarget)
-                      }
-                      className={`${field} w-full px-1.5 py-1 text-xs`}
-                    >
+                    <select value={value} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setColumn(i, e.target.value as MapTarget)} className={`${field} w-full px-1.5 py-1 text-xs`}>
                       {options.map((t: MapTarget) => (
                         <option key={t} value={t}>{TL[t]}</option>
                       ))}
                     </select>
                     <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-elevated">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${Math.max(3, rate)}%`,
-                          background:
-                            rate >= 80 ? 'var(--ocr-good)' : rate >= 40 ? 'var(--ocr-court)' : 'var(--ocr-hit)',
-                        }}
-                      />
+                      <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(3, rate)}%`, background: rate >= 80 ? 'var(--ocr-good)' : rate >= 40 ? 'var(--ocr-court)' : 'var(--ocr-hit)' }} />
                     </div>
-                    <p className="mt-0.5 text-[9px] tabular-nums text-text-muted">
-                      {rate}% {L.filled}
-                    </p>
+                    <p className="mt-0.5 text-[9px] tabular-nums text-text-muted">{rate}% {L.filled}</p>
                   </div>
                 )
               })}
@@ -2152,89 +1485,44 @@ const updateTemplate = useCallback(
   )
 
   const importPanel = (
-    <section className="rounded-xl border border-[color-mix(in_srgb,var(--ocr-good)_34%,transparent)] bg-[linear-gradient(150deg,color-mix(in_srgb,var(--ocr-good)_9%,transparent),transparent_60%)] p-3">
+    <section className="rounded-xl border border-[color-mix(in srgb,var(--ocr-good)_34%,transparent)] bg-[linear-gradient(150deg,color-mix(in srgb,var(--ocr-good)_9%,transparent),transparent_60%)] p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-good)]">
-          {L.importPanel}
-        </h4>
-        <select
-          value={mode}
-          onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-            setMode(e.target.value as ImportMode)
-            setConfirmReplace(false)
-            setLocalError(null)
-          }}
-          className={`${field} ml-auto`}
-          aria-label={L.mode}
-        >
+        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-good)]">{L.importPanel}</h4>
+        <select value={mode} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => { setMode(e.target.value as ImportMode); setConfirmReplace(false); setLocalError(null) }} className={`${field} ml-auto`} aria-label={L.mode}>
           <option value="add">{L.modeAdd}</option>
           <option value="upsert">{L.modeUpsert}</option>
           <option value="replace">{L.modeReplace}</option>
         </select>
       </div>
-
-      <p className="mb-2 text-xs text-text-muted">
-        {mode === 'add' ? L.modeAddHint : mode === 'upsert' ? L.modeUpsertHint : L.modeReplaceHint}
-      </p>
-
+      <p className="mb-2 text-xs text-text-muted">{mode === 'add' ? L.modeAddHint : mode === 'upsert' ? L.modeUpsertHint : L.modeReplaceHint}</p>
       <div className="flex flex-wrap gap-1.5">
-        {chip(L.planNew, plan.create, 'border-[color-mix(in_srgb,var(--ocr-good)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-good)_12%,transparent)] text-[var(--ocr-good)]')}
-        {chip(L.planUpdate, plan.update, 'border-[color-mix(in_srgb,var(--ocr-line)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-line)_12%,transparent)] text-[var(--ocr-line)]')}
+        {chip(L.planNew, plan.create, 'border-[color-mix(in srgb,var(--ocr-good)_45%,transparent)] bg-[color-mix(in srgb,var(--ocr-good)_12%,transparent)] text-[var(--ocr-good)]')}
+        {chip(L.planUpdate, plan.update, 'border-[color-mix(in srgb,var(--ocr-line)_45%,transparent)] bg-[color-mix(in srgb,var(--ocr-line)_12%,transparent)] text-[var(--ocr-line)]')}
         {chip(L.planSkip, plan.skip, 'border-border-subtle bg-surface text-text-muted')}
         {plan.delete > 0 && chip(L.planDelete, plan.delete, 'border-danger/45 bg-danger/12 text-danger')}
-        {chip(L.planStats, plan.stats, 'border-[color-mix(in_srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in_srgb,var(--ocr-court)_12%,transparent)] text-[var(--ocr-court)]')}
+        {chip(L.planStats, plan.stats, 'border-[color-mix(in srgb,var(--ocr-court)_45%,transparent)] bg-[color-mix(in srgb,var(--ocr-court)_12%,transparent)] text-[var(--ocr-court)]')}
       </div>
-
       {plan.total === 0 && payload.length > 0 && (
-        <p className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning">
-          {L.nothingToWrite}
-        </p>
+        <p className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-warning">{L.nothingToWrite}</p>
       )}
-
       {confirmReplace && (
         <div className="ocr-rise mt-2 rounded-lg border border-danger/45 bg-danger/10 p-2.5">
-          <p className="text-xs font-semibold text-danger">
-            {L.replaceWarn.replace('{n}', String(plan.delete))}
-          </p>
+          <p className="text-xs font-semibold text-danger">{L.replaceWarn.replace('{n}', String(plan.delete))}</p>
           <div className="mt-2 flex gap-2">
-            <Button size="sm" variant="danger" onClick={doCommit} loading={committing}>
-              {L.replaceConfirm}
-            </Button>
-            <Button size="sm" variant="secondary" onClick={() => setConfirmReplace(false)}>
-              {L.replaceCancel}
-            </Button>
+            <Button size="sm" variant="danger" onClick={doCommit} loading={committing}>{L.replaceConfirm}</Button>
+            <Button size="sm" variant="secondary" onClick={() => setConfirmReplace(false)}>{L.replaceCancel}</Button>
           </div>
         </div>
       )}
     </section>
   )
 
-  const extraCols: Array<{ key: string; label: string; get: (s: RivalPlayerStats) => string | number }> = [
-    { key: '2P', label: '2P', get: (s) => `${s.twoPointersMade}/${s.twoPointersAttempted}` },
-    { key: '3P', label: '3P', get: (s) => `${s.threePointersMade}/${s.threePointersAttempted}` },
-    { key: 'FT', label: 'TL', get: (s) => `${s.freeThrowsMade}/${s.freeThrowsAttempted}` },
-    { key: 'STL', label: 'ROB', get: (s) => s.steals },
-    { key: 'TO', label: 'PER', get: (s) => s.turnovers },
-    { key: 'BLK', label: 'TAP', get: (s) => s.blocks },
-    { key: 'FOULS', label: 'FAL', get: (s) => s.fouls },
-    { key: 'PM', label: '+/-', get: (s) => s.plusMinus ?? 0 },
-  ]
-
   const tablePanel = (
     <section className="flex min-h-0 flex-col gap-2">
       <div className="space-y-2 rounded-lg border border-border-subtle bg-surface p-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={query}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
-            placeholder={L.search}
-            className={`${field} min-w-[9rem] flex-1`}
-          />
-          <select
-            value={sortMode}
-            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSortMode(e.target.value as SortMode)}
-            className={field}
-          >
+          <input value={query} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)} placeholder={L.search} className={`${field} min-w-[9rem] flex-1`} />
+          <select value={sortMode} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSortMode(e.target.value as SortMode)} className={field}>
             <option value="number">{L.sortNumber}</option>
             <option value="read">{L.sortRead}</option>
           </select>
@@ -2244,59 +1532,21 @@ const updateTemplate = useCallback(
           <Button size="sm" variant="secondary" onClick={addRow}>+ {L.addRow}</Button>
           <Button size="sm" variant="secondary" onClick={capitalize}>{L.capitalize}</Button>
           <Button size="sm" variant="secondary" onClick={dedupe}>{L.dedupe}</Button>
-          <Button size="sm" variant="secondary" onClick={exportCsv} disabled={payload.length === 0}>
-            {L.exportCsv}
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              setOverrides({})
-              setHidden([])
-              setExtras([])
-            }}
-            disabled={tweaked === 0}
-          >
-            {L.resetTweaks}
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => setHidden([])} disabled={hidden.length === 0}>
-            {L.restoreHidden} ({hidden.length})
-          </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            onClick={() => {
-              setHidden(parsed.map((p: ExtractedPlayer) => p.number))
-              setExtras([])
-            }}
-            disabled={rows.length === 0}
-          >
-            {L.clear}
-          </Button>
+          <Button size="sm" variant="secondary" onClick={exportCsv} disabled={payload.length === 0}>{L.exportCsv}</Button>
+          <Button size="sm" variant="secondary" onClick={() => { setOverrides({}); setHidden([]); setExtras([]) }} disabled={tweaked === 0}>{L.resetTweaks}</Button>
+          <Button size="sm" variant="secondary" onClick={() => setHidden([])} disabled={hidden.length === 0}>{L.restoreHidden} ({hidden.length})</Button>
+          <Button size="sm" variant="danger" onClick={() => { setHidden(parsed.map((p: ExtractedPlayer) => p.number)); setExtras([]) }} disabled={rows.length === 0}>{L.clear}</Button>
         </div>
       </div>
-
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-text-primary">
-          {L.detected}{' '}
-          <span className="font-normal text-text-muted">({payload.length} {L.players})</span>
-        </p>
+        <p className="text-sm font-semibold text-text-primary">{L.detected} <span className="font-normal text-text-muted">({payload.length} {L.players})</span></p>
         {tweaked > 0 && (
-          <span className="rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[10px] font-bold uppercase text-warning">
-            {tweaked} {L.edited}
-          </span>
+          <span className="rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[10px] font-bold uppercase text-warning">{tweaked} {L.edited}</span>
         )}
       </div>
-
-      <div
-        className={`ocr-scroll min-h-0 overflow-auto rounded-lg border border-border-subtle ${
-          maximized ? 'flex-1' : 'max-h-64'
-        }`}
-      >
+      <div className={`ocr-scroll min-h-0 rounded-lg border border-border-subtle ${maximized ? '' : 'max-h-64 overflow-auto'}`}>
         {visibleRows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-text-muted">
-            {rows.length === 0 ? L.empty : L.noMatch}
-          </p>
+          <p className="py-6 text-center text-sm text-text-muted">{rows.length === 0 ? L.empty : L.noMatch}</p>
         ) : (
           <table className="w-full min-w-max text-xs">
             <thead className="sticky top-0 z-10 bg-surface-elevated">
@@ -2307,9 +1557,7 @@ const updateTemplate = useCallback(
                 <th className="px-2 py-2 text-center">PTS</th>
                 <th className="px-2 py-2 text-center">REB</th>
                 <th className="px-2 py-2 text-center">AST</th>
-                {maximized && extraCols.map((c) => (
-                  <th key={c.key} className="px-2 py-2 text-center">{c.label}</th>
-                ))}
+                {maximized && extraCols.map((c) => (<th key={c.key} className="px-2 py-2 text-center">{c.label}</th>))}
                 <th className="px-2 py-2 text-center">VAL</th>
                 <th className="px-2 py-2 text-left" />
                 <th className="px-2 py-2" />
@@ -2325,91 +1573,30 @@ const updateTemplate = useCallback(
                 const conflict = s ? hasClampConflict(s) : false
                 const isEdited = r.sourceNumber !== null && Boolean(overrides[r.sourceNumber])
                 return (
-                  <tr
-                    key={r.key}
-                    onMouseEnter={() => setActiveLine(r.lineNo)}
-                    className={`ocr-rise transition ${
-                      bad ? 'bg-danger/5' : dup ? 'bg-warning/5' : 'hover:bg-surface-elevated'
-                    } ${activeLine === r.lineNo ? 'bg-[color-mix(in_srgb,var(--ocr-court)_8%,transparent)]' : ''}`}
-                    style={{ animationDelay: `${Math.min(idx, 14) * 16}ms` }}
-                  >
+                  <tr key={r.key} onMouseEnter={() => setActiveLine(r.lineNo)} className={`ocr-rise transition ${bad ? 'bg-danger/5' : dup ? 'bg-warning/5' : 'hover:bg-surface-elevated'} ${activeLine === r.lineNo ? 'bg-[color-mix(in srgb,var(--ocr-court)_8%,transparent)]' : ''}`} style={{ animationDelay: `${Math.min(idx, 14) * 16}ms` }}>
                     <td className="px-2 py-1.5">
-                      <input
-                        type="number"
-                        min={0}
-                        max={999}
-                        value={Number.isFinite(r.number) ? r.number : ''}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                          setRowNumber(r, Number(e.target.value))
-                        }
-                        className={`${field} w-14 text-center tabular-nums`}
-                      />
+                      <input type="number" min={0} max={999} value={Number.isFinite(r.number) ? r.number : ''} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRowNumber(r, Number(e.target.value))} className={`${field} w-14 text-center tabular-nums`} />
                     </td>
                     <td className="px-2 py-1.5">
-                      <input
-                        type="text"
-                        value={r.name}
-                        placeholder={L.namePh}
-                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                          setRowName(r, e.target.value)
-                        }
-                        className={`${field} ${maximized ? 'w-64' : 'w-52'}`}
-                      />
+                      <input type="text" value={r.name} placeholder={L.namePh} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRowName(r, e.target.value)} className={`${field} ${maximized ? 'w-64' : 'w-52'}`} />
                     </td>
-                    <td className="px-2 py-1.5 text-center tabular-nums text-text-secondary">
-                      {s ? mmss(s) : '—'}
-                    </td>
-                    <td className="px-2 py-1.5 text-center font-bold tabular-nums text-brand-primary">
-                      {d ? d.points : '—'}
-                    </td>
+                    <td className="px-2 py-1.5 text-center tabular-nums text-text-secondary">{s ? mmss(s) : '—'}</td>
+                    <td className="px-2 py-1.5 text-center font-bold tabular-nums text-brand-primary">{d ? d.points : '—'}</td>
                     <td className="px-2 py-1.5 text-center tabular-nums">{d ? d.rebounds : '—'}</td>
                     <td className="px-2 py-1.5 text-center tabular-nums">{s ? s.assists : '—'}</td>
-                    {maximized && extraCols.map((c) => (
-                      <td key={c.key} className="px-2 py-1.5 text-center tabular-nums text-text-secondary">
-                        {s ? c.get(s) : '—'}
-                      </td>
-                    ))}
-                    <td className="px-2 py-1.5 text-center font-bold tabular-nums text-text-primary">
-                      {s ? valuation(s) : '—'}
-                    </td>
+                    {maximized && extraCols.map((c) => (<td key={c.key} className="px-2 py-1.5 text-center tabular-nums text-text-secondary">{s ? c.get(s) : '—'}</td>))}
+                    <td className="px-2 py-1.5 text-center font-bold tabular-nums text-text-primary">{s ? valuation(s) : '—'}</td>
                     <td className="px-2 py-1.5">
                       <div className="flex gap-1">
-                        {bad && (
-                          <span className="rounded bg-danger/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">
-                            {L.invalid}
-                          </span>
-                        )}
-                        {!bad && dup && (
-                          <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-warning">
-                            {L.duplicate}
-                          </span>
-                        )}
-                        {!bad && !dup && exists && (
-                          <span className="rounded bg-[color-mix(in_srgb,var(--ocr-line)_16%,transparent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--ocr-line)]">
-                            {L.exists}
-                          </span>
-                        )}
-                        {conflict && (
-                          <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-warning">
-                            {L.conflict}
-                          </span>
-                        )}
-                        {isEdited && (
-                          <span className="rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold uppercase text-text-muted">
-                            {L.edited}
-                          </span>
-                        )}
+                        {bad && (<span className="rounded bg-danger/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-danger">{L.invalid}</span>)}
+                        {!bad && dup && (<span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-warning">{L.duplicate}</span>)}
+                        {!bad && !dup && exists && (<span className="rounded bg-[color-mix(in srgb,var(--ocr-line)_16%,transparent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--ocr-line)]">{L.exists}</span>)}
+                        {conflict && (<span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-warning">{L.conflict}</span>)}
+                        {isEdited && (<span className="rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] font-bold uppercase text-text-muted">{L.edited}</span>)}
                       </div>
                     </td>
                     <td className="px-2 py-1.5 text-center">
-                      <button
-                        onClick={() => removeRow(r)}
-                        title={L.remove}
-                        aria-label={L.remove}
-                        className="rounded bg-danger/10 px-2 py-1 text-xs text-danger transition hover:bg-danger/20 active:scale-95"
-                      >
-                        🗑️
-                      </button>
+                      <button onClick={() => removeRow(r)} title={L.remove} aria-label={L.remove} className="rounded bg-danger/10 px-2 py-1 text-xs text-danger transition hover:bg-danger/20 active:scale-95">🗑️</button>
                     </td>
                   </tr>
                 )
@@ -2424,9 +1611,7 @@ const updateTemplate = useCallback(
                   <td className="px-2 py-2 text-center tabular-nums">{totalDerived.points}</td>
                   <td className="px-2 py-2 text-center tabular-nums">{totalDerived.rebounds}</td>
                   <td className="px-2 py-2 text-center tabular-nums">{totals.assists}</td>
-                  {maximized && extraCols.map((c) => (
-                    <td key={c.key} className="px-2 py-2 text-center tabular-nums">{c.get(totals)}</td>
-                  ))}
+                  {maximized && extraCols.map((c) => (<td key={c.key} className="px-2 py-2 text-center tabular-nums">{c.get(totals)}</td>))}
                   <td className="px-2 py-2 text-center tabular-nums">{valuation(totals)}</td>
                   <td className="px-2 py-2" />
                   <td className="px-2 py-2" />
@@ -2435,6 +1620,50 @@ const updateTemplate = useCallback(
             )}
           </table>
         )}
+      </div>
+    </section>
+  )
+
+  const templatesPanel = (
+    <section className="rounded-xl border border-[color-mix(in srgb,var(--ocr-good)_30%,transparent)] bg-[linear-gradient(150deg,color-mix(in srgb,var(--ocr-good)_8%,transparent),transparent_60%)] p-3">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h4 className="text-[11px] font-bold uppercase tracking-wide text-[var(--ocr-good)]">{T.panel}</h4>
+        <span className="rounded-full border border-border-subtle bg-surface px-2 py-0.5 text-[10px] font-bold tabular-nums text-text-muted">{templates.length} {T.word}</span>
+      </div>
+      <p className="mb-2 text-xs text-text-muted">{T.hint}</p>
+      {templates.length === 0 ? (
+        <p className="rounded-md border border-dashed border-[color-mix(in srgb,var(--ocr-good)_45%,transparent)] bg-[color-mix(in srgb,var(--ocr-good)_6%,transparent)] px-2.5 py-2 text-xs text-text-secondary">{T.empty}</p>
+      ) : (
+        <div className="space-y-1.5">
+          {templates.map((tpl: RivalMappingTemplate) => {
+            const isApplying = applyingTemplateId === tpl.id
+            const mappedCols = (tpl.config?.mapping ?? []).filter((t: string) => t !== 'IGNORE').length
+            return (
+              <div key={tpl.id} className={`flex items-center gap-1.5 rounded-lg border p-1.5 transition ${isApplying ? 'border-[var(--ocr-good)] bg-[color-mix(in srgb,var(--ocr-good)_14%,transparent)]' : 'border-border-subtle bg-surface hover:border-[var(--ocr-good)]'}`}>
+                <button onClick={() => applyTemplate(tpl)} title={T.apply} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+                  <span className={`shrink-0 text-sm ${tpl.isDefault ? 'text-[var(--ocr-court)]' : 'text-text-muted'}`}>{tpl.isDefault ? T.defaultMark : '○'}</span>
+                  <span className="truncate text-xs font-semibold text-text-primary">{tpl.name}</span>
+                  <span className="shrink-0 text-[10px] tabular-nums text-text-muted">{mappedCols} {T.cols}</span>
+                </button>
+                {isApplying ? (
+                  <span className="shrink-0 rounded bg-[color-mix(in srgb,var(--ocr-good)_18%,transparent)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--ocr-good)]">{T.applied}</span>
+                ) : (
+                  <div className="flex shrink-0 items-center gap-1">
+                    {!tpl.isDefault && (
+                      <button onClick={() => updateTemplate(tpl, { isDefault: true })} title={T.setDefault} className="rounded px-1.5 py-1 text-[11px] text-text-muted transition hover:bg-[color-mix(in srgb,var(--ocr-court)_12%,transparent)] hover:text-[var(--ocr-court)]">{T.defaultMark}</button>
+                    )}
+                    <button onClick={() => overwriteTemplate(tpl)} title={T.overwrite} className="rounded px-1.5 py-1 text-[11px] text-text-muted transition hover:bg-brand-primary/10 hover:text-brand-primary">↓</button>
+                    <button onClick={() => deleteTemplate(tpl)} title={T.remove} className="rounded px-1.5 py-1 text-[11px] text-danger transition hover:bg-danger/10">🗑</button>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <div className="mt-2 flex gap-1.5">
+        <input value={templateName} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTemplateName(e.target.value)} onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') void saveTemplate() }} placeholder={T.namePh} className={`${field} min-w-0 flex-1`} />
+        <Button size="sm" onClick={saveTemplate} loading={savingTemplate} disabled={savingTemplate || !templateName.trim() || cols === 0}>{savingTemplate ? T.saving : T.save}</Button>
       </div>
     </section>
   )
@@ -2449,20 +1678,11 @@ const updateTemplate = useCallback(
       )}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Select
-            label={L.side}
-            value={side}
-            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSide(e.target.value as RivalSide)}
-          >
+          <Select label={L.side} value={side} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSide(e.target.value as RivalSide)}>
             <option value="RIVAL">{L.sideRival}</option>
             <option value="VERSUS">{L.sideVersus}</option>
           </Select>
-          <Input
-            label={L.opponent}
-            value={opponentName}
-            placeholder={L.opponentPh}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOpponentName(e.target.value)}
-          />
+          <Input label={L.opponent} value={opponentName} placeholder={L.opponentPh} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOpponentName(e.target.value)} />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {chip(L.diagPlayers, payload.length, 'border-brand-primary/35 bg-brand-primary/10 text-brand-primary')}
@@ -2472,20 +1692,12 @@ const updateTemplate = useCallback(
           {confidence !== null && (
             <span className="text-xs text-text-muted">
               {L.confidence}:{' '}
-              <span
-                className="font-semibold tabular-nums"
-                style={{
-                  color:
-                    confidence >= 80 ? 'var(--ocr-good)' : confidence >= 60 ? 'var(--ocr-court)' : 'var(--ocr-hit)',
-                }}
-              >
-                {confidence}%
-              </span>
+              <span className="font-semibold tabular-nums" style={{ color: confidence >= 80 ? 'var(--ocr-good)' : confidence >= 60 ? 'var(--ocr-court)' : 'var(--ocr-hit)' }}>{confidence}%</span>
             </span>
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-start gap-1.5">{maximizeButton}</div>
+       
     </div>
   )
 
@@ -2494,35 +1706,19 @@ const updateTemplate = useCallback(
       <Button variant="secondary" onClick={hardReset} disabled={committing}>{L.retry}</Button>
       <Button variant="secondary" onClick={addRow} disabled={committing}>{L.addRow}</Button>
       <span className="hidden text-[11px] text-text-muted lg:inline">{L.shortcut}</span>
-      <Button
-        className="ml-auto flex-1 sm:flex-none"
-        onClick={doCommit}
-        loading={committing}
-        disabled={committing || plan.total === 0}
-      >
-        {committing
-          ? L.committing
-          : `${L.confirm} ${plan.total} ${L.players}${plan.stats > 0 ? ` · ${plan.stats} stats` : ''}`}
+      <Button className="ml-auto flex-1 sm:flex-none" onClick={doCommit} loading={committing} disabled={committing || plan.total === 0}>
+        {committing ? L.committing : `${L.confirm} ${plan.total} ${L.players}${plan.stats > 0 ? ` · ${plan.stats} stats` : ''}`}
       </Button>
     </div>
   )
 
   const donePanel = (
     <div className="space-y-4 py-2">
-      <div className="ocr-pop rounded-xl border border-[color-mix(in_srgb,var(--ocr-good)_45%,transparent)] bg-[linear-gradient(150deg,color-mix(in_srgb,var(--ocr-good)_16%,transparent),transparent_65%)] p-5 text-center">
-        <div
-          className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full text-2xl"
-          style={{ background: 'color-mix(in srgb, var(--ocr-good) 20%, transparent)' }}
-        >
-          ✓
-        </div>
+      <div className="ocr-pop rounded-xl border border-[color-mix(in srgb,var(--ocr-good)_45%,transparent)] bg-[linear-gradient(150deg,color-mix(in srgb,var(--ocr-good)_16%,transparent),transparent_65%)] p-5 text-center">
+        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full text-2xl" style={{ background: 'color-mix(in srgb, var(--ocr-good) 20%, transparent)' }}>✓</div>
         <h3 className="text-lg font-semibold text-text-primary">{L.doneTitle}</h3>
-        <p className="mt-1 text-sm text-text-secondary">
-          {side === 'RIVAL' ? L.sideRival : L.sideVersus}
-          {opponentName ? ` · ${opponentName}` : ''}
-        </p>
+        <p className="mt-1 text-sm text-text-secondary">{side === 'RIVAL' ? L.sideRival : L.sideVersus}{opponentName ? ` · ${opponentName}` : ''}</p>
       </div>
-
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {[
           { label: L.doneCreated, value: outcome?.created ?? 0, color: 'var(--ocr-good)' },
@@ -2532,41 +1728,28 @@ const updateTemplate = useCallback(
           { label: L.doneDeleted, value: outcome?.deleted ?? 0, color: 'var(--ocr-hit)' },
           { label: L.doneLanded, value: outcome?.landed ?? 0, color: 'var(--ocr-good)' },
         ].map((c, i: number) => (
-          <div
-            key={c.label}
-            className="ocr-rise rounded-lg border border-border-subtle bg-surface p-3 text-center"
-            style={{ animationDelay: `${i * 45}ms` }}
-          >
+          <div key={c.label} className="ocr-rise rounded-lg border border-border-subtle bg-surface p-3 text-center" style={{ animationDelay: `${i * 45}ms` }}>
             <p className="text-2xl font-bold tabular-nums" style={{ color: c.color }}>{c.value}</p>
-            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-text-muted">
-              {c.label}
-            </p>
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-text-muted">{c.label}</p>
           </div>
         ))}
       </div>
-
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button className="flex-1" onClick={onClose}>{L.viewSession}</Button>
-        <Button variant="secondary" className="flex-1" onClick={hardReset}>
-          {L.importAnother}
-        </Button>
+        <Button variant="secondary" className="flex-1" onClick={hardReset}>{L.importAnother}</Button>
       </div>
     </div>
   )
 
   const locked = (
     <div className="space-y-5">
-      <div className="ocr-rise rounded-xl border border-warning/30 bg-[linear-gradient(140deg,color-mix(in_srgb,var(--ocr-court)_14%,transparent),transparent_60%,color-mix(in_srgb,var(--ocr-hit)_10%,transparent))] p-5 text-center">
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-warning/15 text-2xl">
-          🔒
-        </div>
+      <div className="ocr-rise rounded-xl border border-warning/30 bg-[linear-gradient(140deg,color-mix(in srgb,var(--ocr-court)_14%,transparent),transparent_60%,color-mix(in srgb,var(--ocr-hit)_10%,transparent))] p-5 text-center">
+        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-warning/15 text-2xl">🔒</div>
         <h3 className="text-lg font-semibold text-text-primary">{L.lockedTitle}</h3>
         <p className="mx-auto mt-1 max-w-md text-sm text-text-secondary">{L.lockedSubtitle}</p>
       </div>
       <div className="ocr-rise rounded-xl border border-brand-primary/25 bg-brand-primary/5 p-4">
-        <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-brand-primary">
-          {L.benefits}
-        </p>
+        <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-brand-primary">{L.benefits}</p>
         <ul className="space-y-2">
           {[L.b1, L.b2, L.b3, L.b4].map((text: string, i: number) => (
             <li key={i} className="flex items-start gap-2 text-sm text-text-secondary">
@@ -2577,15 +1760,7 @@ const updateTemplate = useCallback(
         </ul>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button
-          className="flex-1"
-          onClick={() => {
-            window.dispatchEvent(new CustomEvent('open-upgrade-modal'))
-            onClose()
-          }}
-        >
-          {L.upgrade}
-        </Button>
+        <Button className="flex-1" onClick={() => { window.dispatchEvent(new CustomEvent('open-upgrade-modal')); onClose() }}>{L.upgrade}</Button>
         <Button variant="secondary" className="flex-1" onClick={onClose}>{L.later}</Button>
       </div>
     </div>
@@ -2595,11 +1770,7 @@ const updateTemplate = useCallback(
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-          <Select
-            label={L.side}
-            value={side}
-            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSide(e.target.value as RivalSide)}
-          >
+          <Select label={L.side} value={side} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSide(e.target.value as RivalSide)}>
             <option value="RIVAL">{L.sideRival}</option>
             <option value="VERSUS">{L.sideVersus}</option>
           </Select>
@@ -2608,65 +1779,36 @@ const updateTemplate = useCallback(
             {langSelect}
           </div>
         </div>
-        {maximizeButton}
+              
       </div>
-
       <div>
         <label className="mb-1 block text-sm font-medium text-text-primary">{L.layout}</label>
         {layoutSelect}
       </div>
-
       <div className="flex flex-wrap items-center gap-3">
         {toggle(L.enhance, enhance, setEnhance)}
         {toggle(L.binarize, binarize, setBinarize)}
         {binarize && stepper(L.threshold, threshold, 60, 220, 10, setThreshold)}
         {stepper(L.targetSize, targetSize, 1000, 3000, 200, setTargetSize)}
       </div>
-
-      <div
-        onDragOver={(e: React.DragEvent<HTMLDivElement>) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        className={`rounded-xl border-2 border-dashed p-7 text-center transition ${
-          dragging
-            ? 'border-[var(--ocr-court)] bg-[color-mix(in_srgb,var(--ocr-court)_10%,transparent)]'
-            : 'border-border-subtle bg-surface-elevated/60 hover:border-[var(--ocr-court)]'
-        }`}
-      >
+      <div onDragOver={(e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={onDrop} className={`rounded-xl border-2 border-dashed p-7 text-center transition ${dragging ? 'border-[var(--ocr-court)] bg-[color-mix(in srgb,var(--ocr-court)_10%,transparent)]' : 'border-border-subtle bg-surface-elevated/60 hover:border-[var(--ocr-court)]'}`}>
         <div className="mb-2 text-4xl">📷</div>
         <p className="text-sm font-semibold text-text-primary">{L.drop}</p>
         <p className="mt-1 text-xs text-text-muted">{L.dropHint}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <Button size="sm" onClick={() => galleryRef.current?.click()}>{L.file}</Button>
-          <Button size="sm" variant="secondary" onClick={() => cameraRef.current?.click()}>
-            {L.camera}
-          </Button>
+          <Button size="sm" variant="secondary" onClick={() => cameraRef.current?.click()}>{L.camera}</Button>
+          <Button size="sm" variant="secondary" onClick={startPasteMode}>{P.button}</Button>
         </div>
         <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={onPick} />
-        <input
-          ref={cameraRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={onPick}
-        />
+        <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPick} />
       </div>
-
       {notice && (
-        <div className="rounded-lg border border-brand-primary/30 bg-brand-primary/5 px-3 py-2 text-sm text-text-secondary">
-          {notice}
-        </div>
+        <div className="rounded-lg border border-brand-primary/30 bg-brand-primary/5 px-3 py-2 text-sm text-text-secondary">{notice}</div>
       )}
       {shownError && (
-        <div className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-          {shownError}
-        </div>
+        <div className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{shownError}</div>
       )}
-
       <div className="rounded-lg border border-border-subtle bg-surface px-3 py-2.5">
         <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-text-muted">{L.tips}</p>
         <ul className="space-y-0.5 text-xs text-text-secondary">
@@ -2691,13 +1833,7 @@ const updateTemplate = useCallback(
           <p className="text-sm font-semibold text-text-primary">{L.processing}</p>
           <p className="mt-0.5 truncate text-xs text-text-muted">{phaseLabel}</p>
           <div className="relative mt-2 h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
-            <div
-              className="ocr-sweep relative h-full overflow-hidden rounded-full transition-all duration-300"
-              style={{
-                width: `${Math.max(4, progress)}%`,
-                background: 'linear-gradient(90deg,var(--ocr-line),var(--ocr-court),var(--ocr-hit))',
-              }}
-            />
+            <div className="ocr-sweep relative h-full overflow-hidden rounded-full transition-all duration-300" style={{ width: `${Math.max(4, progress)}%`, background: 'linear-gradient(90deg,var(--ocr-line),var(--ocr-court),var(--ocr-hit))' }} />
           </div>
           <p className="mt-1 text-right text-[11px] tabular-nums text-text-muted">{progress}%</p>
         </div>
@@ -2710,28 +1846,25 @@ const updateTemplate = useCallback(
     <>
       {header}
       {notice && (
-        <div className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-secondary">
-          {notice}
-        </div>
+        <div className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-secondary">{notice}</div>
       )}
       {shownError && (
-        <div className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
-          {shownError}
-        </div>
+        <div className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{shownError}</div>
       )}
     </>
   )
 
+  // Definición ÚNICA de review
   const review = maximized ? (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-4">
       {reviewInner}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-2">
-        <div className="ocr-scroll flex min-h-0 flex-col gap-3 overflow-y-auto pr-1">
-          {geometryPanel}
-          {imagePanel}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto xl:flex-row xl:overflow-hidden">
+        <div className="ocr-scroll flex flex-col gap-3 xl:min-h-0 xl:min-w-0 xl:flex-1 xl:overflow-y-auto xl:pr-1">
+          {inputMode === 'ocr' && geometryPanel}
+          {inputMode === 'ocr' && imagePanel}
           {textPanel}
         </div>
-        <div className="ocr-scroll flex min-h-0 flex-col gap-3 overflow-y-auto pr-1">
+        <div className="ocr-scroll flex flex-col gap-3 xl:min-h-0 xl:min-w-0 xl:flex-1 xl:overflow-y-auto xl:pr-1">
           {templatesPanel}
           {mappingPanel}
           {importPanel}
@@ -2744,8 +1877,8 @@ const updateTemplate = useCallback(
     <div className="flex max-h-[76vh] flex-col">
       <div className="ocr-scroll -mr-1 flex-1 space-y-3.5 overflow-y-auto pr-1 text-text-secondary">
         {reviewInner}
-        {geometryPanel}
-        {imagePanel}
+        {inputMode === 'ocr' && geometryPanel}
+        {inputMode === 'ocr' && imagePanel}
         {textPanel}
         {templatesPanel}
         {mappingPanel}
@@ -2756,15 +1889,7 @@ const updateTemplate = useCallback(
     </div>
   )
 
-  const content = !enabled
-    ? locked
-    : step === 'upload'
-      ? upload
-      : step === 'processing'
-        ? processingPanel
-        : step === 'done'
-          ? donePanel
-          : review
+  const content = !enabled ? locked : step === 'upload' ? upload : step === 'processing' ? processingPanel : step === 'done' ? donePanel : review
 
   if (open && maximized && mounted && typeof document !== 'undefined') {
     return createPortal(
@@ -2774,24 +1899,11 @@ const updateTemplate = useCallback(
           <span className="text-lg">📷</span>
           <h2 className="truncate text-base font-bold">{L.title}</h2>
           <span className="hidden rounded-full border border-border-subtle px-2 py-0.5 text-[10px] font-bold uppercase text-text-muted sm:inline">
-            {enabled
-              ? step === 'review'
-                ? `${plan.total} ${L.players}`
-                : step === 'done'
-                  ? L.doneTitle
-                  : L.processing
-              : L.lockedTitle}
+            {enabled ? step === 'review' ? `${plan.total} ${L.players}` : step === 'done' ? L.doneTitle : L.processing : L.lockedTitle}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             {maximizeButton}
-            <button
-              onClick={onClose}
-              aria-label={L.close}
-              title={L.close}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-border-subtle bg-surface text-sm font-bold text-text-secondary transition hover:border-danger hover:text-danger active:scale-95"
-            >
-              ✕
-            </button>
+            <button onClick={onClose} aria-label={L.close} title={L.close} className="flex h-8 w-8 items-center justify-center rounded-md border border-border-subtle bg-surface text-sm font-bold text-text-secondary transition hover:border-danger hover:text-danger active:scale-95">✕</button>
           </div>
         </div>
         {content}
@@ -2801,49 +1913,21 @@ const updateTemplate = useCallback(
   }
 
   return (
-    <Modal isOpen={open} onClose={onClose} title={L.title} size="lg">
+    <Modal
+      isOpen={open}
+      onClose={onClose}
+      size="lg"
+      title={
+        <span className="flex w-full items-center justify-between gap-3">
+          <span className="truncate">{L.title}</span>
+          {maximizeButton}
+        </span>
+      }
+    >
       <div className="ocrw">
         <style>{CSS}</style>
         {content}
       </div>
     </Modal>
   )
-
-
-
-const overwriteTemplate = useCallback(
-  async (tpl: RivalMappingTemplate) => {
-    if (!teamId) return
-    setLocalError(null)
-    try {
-      await rivalsApi.saveMappingTemplate(teamId, {
-        name: tpl.name,
-        ...buildCurrentConfig(),
-        isDefault: tpl.isDefault,
-      })
-      invalidateCache('/rivals')
-      await loadTemplates()
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudo actualizar la plantilla'
-      setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
-    }
-  },
-  [teamId, buildCurrentConfig, loadTemplates],
-)
-
-const deleteTemplate = useCallback(
-  async (tpl: RivalMappingTemplate) => {
-    if (!teamId) return
-    setLocalError(null)
-    try {
-      await rivalsApi.deleteMappingTemplate(teamId, tpl.id)
-      invalidateCache('/rivals')
-      await loadTemplates()
-    } catch (err: any) {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'No se pudo eliminar la plantilla'
-      setLocalError(Array.isArray(msg) ? msg.join(', ') : String(msg))
-    }
-  },
-  [teamId, loadTemplates],
-)
 }

@@ -2095,7 +2095,7 @@
   "position": "Posición",
   "name": "Nombre",
    "imageImport": {
-      "button": "Importar imagen (IA)",
+      "button": "Importar (IA)",
       "title": "Importar jugadores desde imagen",
       "loadingModel": "Cargando modelo de IA por primera vez...",
       "firstTimeNote": "Solo se descarga una vez. Luego funciona offline.",
@@ -2143,10 +2143,7 @@
 		"deleteTemplate": "Eliminar plantilla",
 		"noTemplates": "Aún no hay plantillas. Configura las columnas y guarda la primera.",
 		"templateSaved": "Plantilla guardada.",
-		"templateDefaultMark": "★"
-
-	  
-	  
+		"templateDefaultMark": "★" 
     }
 },
  "MenuTabs": {

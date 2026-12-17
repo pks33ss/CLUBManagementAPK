@@ -3406,7 +3406,7 @@
 },
 "Rivals": {
     "imageImport": {
-  "button": "Import image (AI)",
+      "button": "Import (AI)",
       "title": "Import players from image",
       "loadingModel": "Loading AI model for the first time...",
       "firstTimeNote": "Only downloaded once. Works offline afterwards.",
