@@ -315,7 +315,7 @@ const ES = {
 markEnd: '▲ Marcar línea de fin',
 clearCut: 'Limpiar recorte',
 deleteFirst: 'Borrar primeras',
-rows: 'filas',
+
 hintStart: '👇 Haz clic en la línea que será el INICIO',
 hintEnd: '👆 Haz clic en la línea que será el FIN',
 
@@ -530,7 +530,7 @@ const EN: Record<keyof typeof ES, string> = {
 markEnd: '▲ Mark end line',
 clearCut: 'Clear cut',
 deleteFirst: 'Delete first',
-rows: 'rows',
+
 hintStart: '👇 Click the line that will be the START',
 hintEnd: '👆 Click the line that will be the END',
 }
@@ -1622,12 +1622,12 @@ const locate = useCallback((range: SourceRange | null) => {
   {diagnostics.map((d: LineDiagnostic) => {
     const isStart = d.lineNo === startLine
     const isEnd = d.lineNo === endLine
-    const inRange = (() => {
-      if (!startLine && !endLine) return true
-      if (startLine && endLine) return d.lineNo >= startLine && d.lineNo <= endLine
-      if (startLine) return d.lineNo >= startLine
-      return d.lineNo <= endLine
-    })()
+const inRange = (() => {
+  if (!startLine && !endLine) return true
+  if (startLine && endLine) return d.lineNo >= startLine && d.lineNo <= endLine!
+  if (startLine) return d.lineNo >= startLine
+  return d.lineNo <= endLine!
+})()
     return (
       <tr
         key={d.lineNo}
