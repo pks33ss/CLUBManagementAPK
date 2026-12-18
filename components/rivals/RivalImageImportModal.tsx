@@ -79,6 +79,8 @@ interface Props {
   enabled: boolean
   sessionId: string
   teamId: string
+  localTeamName?: string
+  visitingTeamName?: string
   existingBySide?: { RIVAL: number[]; VERSUS: number[] }
   initialSide?: RivalSide
   opponentName?: string
@@ -307,6 +309,15 @@ const ES = {
   tooBig: 'El archivo supera el tamaño máximo permitido',
   readingSource: 'Leyendo archivo…',
   releerSource: 'Releer archivo',
+  startMarker: 'Línea inicio',
+  endMarker: 'Línea fin',
+  markStart: '▼ Marcar línea de inicio',
+markEnd: '▲ Marcar línea de fin',
+clearCut: 'Limpiar recorte',
+deleteFirst: 'Borrar primeras',
+rows: 'filas',
+hintStart: '👇 Haz clic en la línea que será el INICIO',
+hintEnd: '👆 Haz clic en la línea que será el FIN',
 
 }
 
@@ -498,7 +509,6 @@ const EN: Record<keyof typeof ES, string> = {
   noTemplates: 'No templates yet. Configure the columns and save the first one.',
   templateDefaultMark: '★',
     useImage: 'Use image',
-    // EN
   srcPanel: 'Document source',
   srcImage: 'Image',
   srcExcel: 'Excel / CSV',
@@ -514,6 +524,15 @@ const EN: Record<keyof typeof ES, string> = {
   tooBig: 'File exceeds the maximum allowed size',
   readingSource: 'Reading file…',
   releerSource: 'Re-read file',
+  startMarker: 'Start line',
+  endMarker: 'End line',
+  markStart: '▼ Mark start line',
+markEnd: '▲ Mark end line',
+clearCut: 'Clear cut',
+deleteFirst: 'Delete first',
+rows: 'rows',
+hintStart: '👇 Click the line that will be the START',
+hintEnd: '👆 Click the line that will be the END',
 }
 
 const TPL_ES: Record<string, string> = {
@@ -636,7 +655,9 @@ const CSS = `
 let extraSeq = 0
 
 export function RivalImageImportModal({
-  open, onClose, enabled, sessionId, teamId, existingBySide,
+  open, onClose, enabled, sessionId, teamId,
+  localTeamName, visitingTeamName,
+  existingBySide,
   initialSide = 'RIVAL', opponentName: initialOpponent = '', onImported,
 }: Props) {
   const locale = useLocale()
@@ -727,6 +748,14 @@ export function RivalImageImportModal({
   const [localError, setLocalError] = useState<string | null>(null)
     const [inputMode, setInputMode] = useState<'ocr' | 'text'>('ocr')
 
+const [useStartMarker, setUseStartMarker] = useState(false)
+const [useEndMarker, setUseEndMarker] = useState(false)
+
+const [startLine, setStartLine] = useState<number | null>(null)
+const [endLine, setEndLine] = useState<number | null>(null)
+const [deleteFirstN, setDeleteFirstN] = useState(0)
+const [markingMode, setMarkingMode] = useState<'none' | 'start' | 'end'>('none')
+
   const [preview, setPreview] = useState<string | null>(null)
   const previewRef = useRef<string | null>(null)
   const lastFileRef = useRef<File | null>(null)
@@ -757,10 +786,16 @@ export function RivalImageImportModal({
     [ocrWords, delimiter, rowTolerance, colGap, alignColumns, alignTolerance, minConfidence],
   )
 
-  const parseOpts = useMemo(
-    () => ({ delimiter, keepEmptyCells: keepEmpty, skipHeaders, firstColIsNumber: firstColNumber }),
-    [delimiter, keepEmpty, skipHeaders, firstColNumber],
-  )
+const parseOpts = useMemo(() => ({
+  delimiter,
+  keepEmptyCells: keepEmpty,
+  skipHeaders,
+  firstColIsNumber: firstColNumber,
+  startLine: startLine ?? undefined,
+  endLine: endLine ?? undefined,
+  deleteFirstN: deleteFirstN > 0 ? deleteFirstN : undefined,
+}), [delimiter, keepEmpty, skipHeaders, firstColNumber, startLine, endLine, deleteFirstN])
+  
 
   const parsed = useMemo(
     () => parseRosterText(draftText, parseOpts).players,
@@ -769,6 +804,19 @@ export function RivalImageImportModal({
   const diagnostics = useMemo(() => analyzeLines(draftText, parseOpts), [draftText, parseOpts])
   const cols = columnCount(parsed)
   const signature = useMemo(() => columnSignature(parsed), [parsed])
+
+const hasAutoFilled = useRef(false)
+
+useEffect(() => {
+  if (hasAutoFilled.current) return
+  if (side === 'RIVAL' && localTeamName && !opponentName) {
+    setOpponentName(localTeamName)
+    hasAutoFilled.current = true
+  } else if (side === 'VERSUS' && visitingTeamName && !opponentName) {
+    setOpponentName(visitingTeamName)
+    hasAutoFilled.current = true
+  }
+}, [side, localTeamName, visitingTeamName, opponentName])
 
   useEffect(() => setMounted(true), [])
 
@@ -816,8 +864,10 @@ export function RivalImageImportModal({
     setLocalError(null); setCommitting(false); setConfirmReplace(false)
     setOutcome(null); setDragging(false); setTextLocked(false); setLastRun('')
     setSourceKind(null); setSourceMeta(null); setSourceError(null); setReadingSource(false)
-    setLimits(DEFAULT_LIMITS)
+    setLimits(DEFAULT_LIMITS);setInputMode('ocr')
+    setUseStartMarker(false); setUseEndMarker(false)
     lastFileRef.current = null; setPreviewUrl(null); reset()
+    setStartLine(null); setEndLine(null); setDeleteFirstN(0); setMarkingMode('none')
   }, [reset, setPreviewUrl])
 
   useEffect(() => { if (!open) hardReset() }, [open, hardReset])
@@ -1054,13 +1104,18 @@ export function RivalImageImportModal({
 
   useLayoutEffect(() => { syncScroll() }, [draftText, fontSize, editorRows, wrap, segments, syncScroll])
 
-  const locate = useCallback((range: SourceRange | null) => {
-    if (!range) return; const ta = textRef.current; if (!ta) return
-    const before = draftText.slice(0, range.start)
-    const lineIdx = before.split('\n').length - 1
-    const charOffset = before.length - (before.lastIndexOf('\n') + 1)
-    ta.scrollTop = Math.max(0, lineIdx * lineHeight - lineHeight * 2)
-    ta.scrollLeft = Math.max(0, charOffset * fontSize * 0.6 - ta.clientWidth / 3)
+const locate = useCallback((range: SourceRange | null) => {
+  if (!range) return
+  const ta = textRef.current
+  if (!ta) return
+  const before = draftText.slice(0, range.start)
+  const lineIdx = before.split('\n').length - 1
+  // Usa el lineHeight real del textarea, no el calculado
+  const realLineHeight = lineHeight // ya está bien, pero verifica que coincida
+  ta.scrollTop = Math.max(0, lineIdx * realLineHeight - ta.clientHeight / 3)
+     const charOffset = before.length - (before.lastIndexOf('\n') + 1)
+  ta.scrollTop = Math.max(0, lineIdx * lineHeight - ta.clientHeight / 3)
+  ta.scrollLeft = Math.max(0, charOffset * fontSize * 0.6 - ta.clientWidth / 3)
     syncScroll(); setActiveLine(lineIdx + 1); setPingKey((k: number) => k + 1)
   }, [draftText, fontSize, lineHeight, syncScroll])
 
@@ -1435,6 +1490,70 @@ export function RivalImageImportModal({
         <Button size="sm" variant="secondary" onClick={undoText} disabled={history.length === 0}>{L.undo}</Button>
         <Button size="sm" variant="secondary" onClick={() => pushText(plainText)} disabled={!plainText || draftText === plainText}>{L.restoreOcr}</Button>
       </div>
+      <div className="mb-2 rounded-lg border border-[color-mix(in_srgb,var(--ocr-court)_30%,transparent)] bg-[color-mix(in_srgb,var(--ocr-court)_5%,transparent)] p-2.5">
+  <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[var(--ocr-court)]">
+    Recorte de líneas
+  </p>
+
+  <div className="flex flex-wrap items-center gap-2">
+    {/* Botón marcar inicio */}
+    <button
+      onClick={() => setMarkingMode(markingMode === 'start' ? 'none' : 'start')}
+      className={`rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+        markingMode === 'start'
+          ? 'border-[var(--ocr-good)] bg-[color-mix(in_srgb,var(--ocr-good)_18%,transparent)] text-[var(--ocr-good)]'
+          : 'border-border-subtle bg-surface text-text-secondary hover:border-[var(--ocr-good)]'
+      }`}
+      title={startLine ? `Inicio en línea ${startLine} (clic para cambiar)` : 'Clic aquí y luego en una línea de la tabla'}
+    >
+      {startLine ? `▼ Inicio: línea ${startLine}` : '▼ Marcar línea de inicio'}
+    </button>
+
+    {/* Botón marcar fin */}
+    <button
+      onClick={() => setMarkingMode(markingMode === 'end' ? 'none' : 'end')}
+      className={`rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+        markingMode === 'end'
+          ? 'border-[var(--ocr-good)] bg-[color-mix(in_srgb,var(--ocr-good)_18%,transparent)] text-[var(--ocr-good)]'
+          : 'border-border-subtle bg-surface text-text-secondary hover:border-[var(--ocr-good)]'
+      }`}
+      title={endLine ? `Fin en línea ${endLine} (clic para cambiar)` : 'Clic aquí y luego en una línea de la tabla'}
+    >
+      {endLine ? `▲ Fin: línea ${endLine}` : '▲ Marcar línea de fin'}
+    </button>
+
+    {/* Borrar primeras N */}
+    <div className="flex items-center gap-1 rounded-md border border-border-subtle bg-surface px-1.5 py-1">
+      <span className="text-[10px] font-semibold uppercase text-text-muted">Borrar primeras</span>
+      <input
+        type="number"
+        min={0}
+        max={999}
+        value={deleteFirstN}
+        onChange={(e) => setDeleteFirstN(Math.max(0, Number(e.target.value) || 0))}
+        className="w-12 bg-transparent text-center text-xs font-bold tabular-nums text-text-primary outline-none"
+      />
+      <span className="text-[10px] text-text-muted">filas</span>
+    </div>
+
+    {/* Reset */}
+    {(startLine || endLine || deleteFirstN > 0) && (
+      <button
+        onClick={() => { setStartLine(null); setEndLine(null); setDeleteFirstN(0); setMarkingMode('none') }}
+        className="rounded-md border border-danger/40 bg-danger/10 px-2 py-1 text-[11px] font-semibold text-danger transition hover:bg-danger/20"
+      >
+        Limpiar recorte
+      </button>
+    )}
+  </div>
+
+  {/* Aviso de modo activo */}
+  {markingMode !== 'none' && (
+    <p className="mt-2 rounded bg-[color-mix(in_srgb,var(--ocr-good)_12%,transparent)] px-2 py-1 text-[11px] text-[var(--ocr-good)]">
+      {markingMode === 'start' ? '👇 Haz clic en la línea que será el INICIO (se usará desde aquí)' : '👆 Haz clic en la línea que será el FIN (se usará hasta aquí)'}
+    </p>
+  )}
+</div>
       <div className="mb-2 flex flex-wrap gap-x-4 gap-y-1.5">
         {toggle(L.keepEmpty, keepEmpty, setKeepEmpty, 'accent-[var(--ocr-court)]')}
         {toggle(L.skipHeaders, skipHeaders, setSkipHeaders, 'accent-[var(--ocr-court)]')}
@@ -1499,28 +1618,73 @@ export function RivalImageImportModal({
       )}
             <div className="ocr-scroll mt-2 max-h-56 flex-none overflow-auto rounded-lg border border-border-subtle bg-surface">
                   <table className="w-full text-[11px]">
-          <tbody className="divide-y divide-border-subtle">
-            {diagnostics.map((d: LineDiagnostic) => (
-              <tr key={d.lineNo} onClick={() => { setActiveLine(d.lineNo); locate(d.player?.numberRange ?? { start: d.start, end: d.start }) }} className={`cursor-pointer transition ${d.lineNo === activeLine ? 'bg-[color-mix(in srgb,var(--ocr-court)_10%,transparent)]' : 'hover:bg-surface-elevated'} ${d.reason === 'ok' ? 'text-text-secondary' : 'text-text-muted'}`}>
-                <td className="w-9 px-2 py-1 text-right tabular-nums opacity-60">{d.lineNo}</td>
-                <td className="w-[5.5rem] px-2 py-1">
-                  <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${d.reason === 'ok' ? 'bg-[color-mix(in srgb,var(--ocr-good)_16%,transparent)] text-[var(--ocr-good)]' : d.reason === 'no-number' ? 'bg-danger/15 text-danger' : 'bg-surface-elevated text-text-muted'}`}>
-                    {reasonLabel[d.reason]}
-                  </span>
-                </td>
-                <td className="w-11 px-2 py-1 tabular-nums">{d.player ? `#${d.player.number}` : '—'}</td>
-                <td className="max-w-[9rem] truncate px-2 py-1">{d.player?.name || '—'}</td>
-                <td className="w-10 px-2 py-1 text-right tabular-nums">{d.player ? d.player.tokens.length : ''}</td>
-                <td className="w-7 px-2 py-1 text-center">
-                  {d.delimited ? (
-                    <span className="ocr-mono font-bold text-[var(--ocr-court)]">{visibleDelim}</span>
-                  ) : (
-                    <span className="opacity-40">␣</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
+<tbody className="divide-y divide-border-subtle">
+  {diagnostics.map((d: LineDiagnostic) => {
+    const isStart = d.lineNo === startLine
+    const isEnd = d.lineNo === endLine
+    const inRange = (() => {
+      if (!startLine && !endLine) return true
+      if (startLine && endLine) return d.lineNo >= startLine && d.lineNo <= endLine
+      if (startLine) return d.lineNo >= startLine
+      return d.lineNo <= endLine
+    })()
+    return (
+      <tr
+        key={d.lineNo}
+        onClick={() => {
+          if (markingMode === 'start') {
+            setStartLine(d.lineNo)
+            setMarkingMode('none')
+          } else if (markingMode === 'end') {
+            setEndLine(d.lineNo)
+            setMarkingMode('none')
+          } else {
+            setActiveLine(d.lineNo)
+            locate(d.player?.numberRange ?? { start: d.start, end: d.start })
+          }
+        }}
+        className={`cursor-pointer transition ${
+          isStart
+            ? 'bg-[color-mix(in_srgb,var(--ocr-good)_20%,transparent)]'
+            : isEnd
+              ? 'bg-[color-mix(in_srgb,var(--ocr-hit)_20%,transparent)]'
+              : !inRange
+                ? 'bg-surface-elevated/40 opacity-40'
+                : d.lineNo === activeLine
+                  ? 'bg-[color-mix(in_srgb,var(--ocr-court)_10%,transparent)]'
+                  : 'hover:bg-surface-elevated'
+        } ${d.reason === 'ok' ? 'text-text-secondary' : 'text-text-muted'}`}
+      >
+        <td className="w-9 px-2 py-1 text-right tabular-nums opacity-60">
+          {d.lineNo}
+          {isStart && <span className="ml-1 text-[var(--ocr-good)]">▼</span>}
+          {isEnd && <span className="ml-1 text-[var(--ocr-hit)]">▲</span>}
+        </td>
+        <td className="w-[5.5rem] px-2 py-1">
+          <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+            d.reason === 'ok'
+              ? 'bg-[color-mix(in_srgb,var(--ocr-good)_16%,transparent)] text-[var(--ocr-good)]'
+              : d.reason === 'no-number'
+                ? 'bg-danger/15 text-danger'
+                : 'bg-surface-elevated text-text-muted'
+          }`}>
+            {reasonLabel[d.reason]}
+          </span>
+        </td>
+        <td className="w-11 px-2 py-1 tabular-nums">{d.player ? `#${d.player.number}` : '—'}</td>
+        <td className="max-w-[9rem] truncate px-2 py-1">{d.player?.name || '—'}</td>
+        <td className="w-10 px-2 py-1 text-right tabular-nums">{d.player ? d.player.tokens.length : ''}</td>
+        <td className="w-7 px-2 py-1 text-center">
+          {d.delimited ? (
+            <span className="ocr-mono font-bold text-[var(--ocr-court)]">{visibleDelim}</span>
+          ) : (
+            <span className="opacity-40">␣</span>
+          )}
+        </td>
+      </tr>
+    )
+  })}
+</tbody>
         </table>
       </div>
     </section>
@@ -1533,11 +1697,13 @@ export function RivalImageImportModal({
         {autoNote && (
           <span className="ocr-rise rounded-full bg-[color-mix(in srgb,var(--ocr-line)_16%,transparent)] px-2 py-0.5 text-[10px] font-bold text-[var(--ocr-line)]">{L.autoNote}</span>
         )}
+        {templates.length === 0 && (
         <select value={preset} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setPreset(e.target.value as MappingPreset)} className={`${field} ml-auto`} aria-label={L.preset}>
           <option value="feb">{L.presetFeb}</option>
           <option value="app">{L.presetApp}</option>
           <option value="roster">{L.presetRoster}</option>
         </select>
+        )}
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <Button size="sm" variant="secondary" onClick={() => setMapping(guessMapping(parsed, preset))}>{L.reguess}</Button>
@@ -1794,8 +1960,8 @@ export function RivalImageImportModal({
       <div className="min-w-0 flex-1 space-y-2">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Select label={L.side} value={side} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSide(e.target.value as RivalSide)}>
-            <option value="RIVAL">{L.sideRival}</option>
-            <option value="VERSUS">{L.sideVersus}</option>
+<option value="RIVAL">{localTeamName ?? L.sideRival}</option>
+<option value="VERSUS">{visitingTeamName ?? L.sideVersus}</option>
           </Select>
           <Input label={L.opponent} value={opponentName} placeholder={L.opponentPh} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setOpponentName(e.target.value)} />
         </div>
@@ -1886,8 +2052,8 @@ export function RivalImageImportModal({
       <div className="flex items-start justify-between gap-2">
         <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
           <Select label={L.side} value={side} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSide(e.target.value as RivalSide)}>
-            <option value="RIVAL">{L.sideRival}</option>
-            <option value="VERSUS">{L.sideVersus}</option>
+<option value="RIVAL">{localTeamName ?? L.sideRival}</option>
+<option value="VERSUS">{visitingTeamName ?? L.sideVersus}</option>
           </Select>
           <div>
             <label className="mb-1 block text-sm font-medium text-text-primary">{L.lang}</label>
@@ -2026,6 +2192,7 @@ export function RivalImageImportModal({
     <div className="flex max-h-[76vh] flex-col">
       <div className="ocr-scroll -mr-1 flex-1 space-y-3.5 overflow-y-auto pr-1 text-text-secondary">
         {reviewInner}
+        {sourcePanel}
         {inputMode === 'ocr' && geometryPanel}
         {inputMode === 'ocr' && imagePanel}
         {textPanel}

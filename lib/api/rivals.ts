@@ -55,6 +55,7 @@ export interface KnownRival {
 export interface RivalAggregateRow {
   teamName: string
   number: number
+  numbers: number[] 
   name: string | null
   games: number
   matches: string[]

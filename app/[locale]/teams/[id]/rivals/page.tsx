@@ -1422,10 +1422,12 @@ export default function RivalsPage() {
                         key={`${a.teamName}-${a.number}-${a.name ?? ''}`}
                         className="transition hover:bg-surface-elevated"
                       >
-                        <td className="sticky left-0 z-10 whitespace-nowrap bg-bg-base px-2 py-2 font-medium text-text-primary">
-                          <span className="mr-1 text-text-muted">#{a.number}</span>
-                          {a.name || 'Sin nombre'}
-                        </td>
+<td className="sticky left-0 z-10 whitespace-nowrap bg-bg-base px-2 py-2 font-medium text-text-primary">
+  <span className="mr-1 text-text-muted">
+    #{Array.isArray(a.numbers) ? a.numbers.join(',#') : a.number}
+  </span>
+  {a.name || 'Sin nombre'}
+</td>
                         <td className="whitespace-nowrap px-2 py-2 text-center text-text-secondary">
                           {a.teamName}
                         </td>
@@ -1710,12 +1712,14 @@ export default function RivalsPage() {
         sessionId={selected?.id ?? ''}
         teamId={teamId}
         initialSide="RIVAL"
-        opponentName={selected?.opponentName ?? ''}
+        opponentName={selected?.opponentName ?? undefined}
         existingBySide={{
           RIVAL: rivalPlayers.map((p) => p.number),
           VERSUS: versusPlayers.map((p) => p.number),
         }}
         onImported={handleImageImported}
+        localTeamName={selected?.opponentName ?? undefined}
+visitingTeamName={selected?.versusName ?? undefined}
       />
     </div>
   )

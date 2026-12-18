@@ -79,6 +79,9 @@ export interface ParseOptions {
   keepEmptyCells?: boolean
   skipHeaders?: boolean
   firstColIsNumber?: boolean
+  startLine?: number
+  endLine?: number
+  deleteFirstN?: number
 }
 
 export type OcrLang = 'spa' | 'eng' | 'spa+eng'
@@ -198,10 +201,6 @@ interface GridCell {
   x1: number
 }
 
-/**
- * Reconstruye el texto FILA A FILA desde la posición de cada palabra.
- * Elimina columnas fantasma y nunca deja un separador al inicio de la fila.
- */
 export function rebuildText(
   words: OcrWord[],
   opts: RebuildOptions = {},
@@ -781,14 +780,25 @@ function detectOpponent(lines: string[]): string | undefined {
   return undefined
 }
 
-export function parseRosterText(
-  text: string,
-  opts: ParseOptions = {},
-): ExtractionResult {
-  const lines = splitLinesWithOffsets(text)
+export function parseRosterText(text: string, opts: ParseOptions = {}): ExtractionResult {
+  const allLines = text.split(/\r?\n/)
+  let lines = allLines
+
+  // Borrado de primeras N filas
+  if (opts.deleteFirstN && opts.deleteFirstN > 0) {
+    lines = lines.slice(opts.deleteFirstN)
+  }
+
+  // Rango por líneas (1-indexadas)
+  if (opts.startLine != null || opts.endLine != null) {
+    const from = opts.startLine != null ? Math.max(0, opts.startLine - 1) : 0
+    const to = opts.endLine != null ? Math.min(lines.length, opts.endLine) : lines.length
+    lines = lines.slice(from, to)
+  }
+
   const map = new Map<number, ExtractedPlayer>()
   for (const line of lines) {
-    const parsed = parseLineAt(line.raw, line.start, line.lineNo, opts)
+    const parsed = parseLineAt(line, 0, 0, opts)
     if (parsed.player) putPlayer(map, parsed.player)
   }
   const players = Array.from(map.values()).sort(
@@ -796,7 +806,7 @@ export function parseRosterText(
   )
   return {
     players,
-    opponentName: detectOpponent(lines.map((l: RawLine) => l.raw)),
+    opponentName: detectOpponent(lines),
     rawText: text,
     plainText: text,
     words: [],
