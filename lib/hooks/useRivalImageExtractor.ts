@@ -72,6 +72,7 @@ export interface LineDiagnostic {
   reason: LineReason
   player: ExtractedPlayer | null
   delimited: boolean
+  included: boolean
 }
 
 export interface ParseOptions {
@@ -79,9 +80,16 @@ export interface ParseOptions {
   keepEmptyCells?: boolean
   skipHeaders?: boolean
   firstColIsNumber?: boolean
-  startLine?: number
-  endLine?: number
-  deleteFirstN?: number
+  /** 1-indexed, absoluto sobre el texto original. `null` = sin marcar. */
+  startLine?: number | null
+  /** 1-indexed, inclusivo, absoluto sobre el texto original. `null` = sin marcar. */
+  endLine?: number | null
+}
+
+export interface LineSelection {
+  from: number
+  to: number
+  total: number
 }
 
 export type OcrLang = 'spa' | 'eng' | 'spa+eng'
@@ -757,6 +765,41 @@ export function splitLinesWithOffsets(text: string): RawLine[] {
   return out
 }
 
+/**
+ * Fuente única de verdad del recorte: primera y última línea (1-indexed,
+ * absolutas sobre el texto original). `null`/`undefined` significan «sin marcar».
+ * El texto nunca se mutila; solo se decide qué líneas entran en el análisis.
+ */
+export function resolveLineSelection(
+  total: number,
+  opts: ParseOptions = {},
+): LineSelection {
+  const pick = (v: number | null | undefined): number | null => {
+    if (v == null) return null
+    const n = Math.floor(Number(v))
+    return Number.isFinite(n) ? n : null
+  }
+
+  const start = pick(opts.startLine)
+  const end = pick(opts.endLine)
+
+  let from = start != null ? start : 1
+  let to = end != null ? end : total
+
+  from = Math.max(1, from)
+  to = Math.min(total, to)
+
+  return { from, to, total }
+}
+
+export function isLineIncluded(lineNo: number, sel: LineSelection): boolean {
+  return lineNo >= sel.from && lineNo <= sel.to
+}
+
+export function includedLineCount(sel: LineSelection): number {
+  return Math.max(0, sel.to - sel.from + 1)
+}
+
 function putPlayer(map: Map<number, ExtractedPlayer>, player: ExtractedPlayer): void {
   const prev = map.get(player.number)
   if (!prev) {
@@ -780,38 +823,35 @@ function detectOpponent(lines: string[]): string | undefined {
   return undefined
 }
 
-export function parseRosterText(text: string, opts: ParseOptions = {}): ExtractionResult {
-  const allLines = text.split(/\r?\n/)
-  let lines = allLines
-
-  // Borrado de primeras N filas
-  if (opts.deleteFirstN && opts.deleteFirstN > 0) {
-    lines = lines.slice(opts.deleteFirstN)
-  }
-
-  // Rango por líneas (1-indexadas)
-  if (opts.startLine != null || opts.endLine != null) {
-    const from = opts.startLine != null ? Math.max(0, opts.startLine - 1) : 0
-    const to = opts.endLine != null ? Math.min(lines.length, opts.endLine) : lines.length
-    lines = lines.slice(from, to)
-  }
+export function parseRosterText(
+  text: string,
+  opts: ParseOptions = {},
+): ExtractionResult {
+  const rawLines = splitLinesWithOffsets(text)
+  const sel = resolveLineSelection(rawLines.length, opts)
 
   const map = new Map<number, ExtractedPlayer>()
-  for (const line of lines) {
-    const parsed = parseLineAt(line, 0, 0, opts)
+  const kept: string[] = []
+
+  for (const line of rawLines) {
+    if (!isLineIncluded(line.lineNo, sel)) continue
+    kept.push(line.raw)
+    const parsed = parseLineAt(line.raw, line.start, line.lineNo, opts)
     if (parsed.player) putPlayer(map, parsed.player)
   }
+
   const players = Array.from(map.values()).sort(
     (a: ExtractedPlayer, b: ExtractedPlayer) => a.number - b.number,
   )
+
   return {
     players,
-    opponentName: detectOpponent(lines),
+    opponentName: detectOpponent(kept),
     rawText: text,
     plainText: text,
     words: [],
     confidence: null,
-    rowCount: lines.length,
+    rowCount: kept.length,
     columnCount: 0,
   }
 }
@@ -820,7 +860,9 @@ export function analyzeLines(
   text: string,
   opts: ParseOptions = {},
 ): LineDiagnostic[] {
-  return splitLinesWithOffsets(text).map((line: RawLine) => {
+  const rawLines = splitLinesWithOffsets(text)
+  const sel = resolveLineSelection(rawLines.length, opts)
+  return rawLines.map((line: RawLine) => {
     const parsed = parseLineAt(line.raw, line.start, line.lineNo, opts)
     return {
       lineNo: line.lineNo,
@@ -829,6 +871,7 @@ export function analyzeLines(
       reason: parsed.reason,
       player: parsed.player,
       delimited: parsed.delimited,
+      included: isLineIncluded(line.lineNo, sel),
     }
   })
 }
