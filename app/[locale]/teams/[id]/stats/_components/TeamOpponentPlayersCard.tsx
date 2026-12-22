@@ -6,6 +6,8 @@ import api from '@/lib/api'
 import { Card, CardBody } from '@/components/ui'
 import ColumnSettingsModal from '@/components/ColumnSettingsModal'
 import { useColumnPreferences, type ColumnDef } from '@/lib/hooks/useColumnPreferences'
+import SortableTh from '@/components/ui/SortableTh'
+import { useTableSort, type SortableColumn } from '@/hooks/useTableSort'
 
 interface OpponentStats {
   matchesCount: number
@@ -67,6 +69,32 @@ export default function TeamOpponentPlayersCard({ teamId, filters }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showColumnSettings, setShowColumnSettings] = useState(false)
+  
+    const opponentSortColumns: SortableColumn<OpponentRow>[] = useMemo(() => [
+    { key: 'OPPONENT', type: 'string', accessor: (r) => r.name },
+    { key: 'PJ', type: 'number', accessor: (r) => r.stats.matchesCount },
+    { key: 'MIN', type: 'duration', accessor: (r) => (r.stats.minutes ?? 0) * 60 + (r.stats.seconds ?? 0) },
+    { key: 'PTS', type: 'number', accessor: (r) => r.stats.points },
+    { key: 'TWO_P', type: 'number', accessor: (r) => Math.max(0, (r.stats.fieldGoalsMade ?? 0) - (r.stats.threePointersMade ?? 0)) },
+    { key: 'THREE_P', type: 'number', accessor: (r) => r.stats.threePointersMade },
+    { key: 'TL', type: 'number', accessor: (r) => r.stats.freeThrowsMade },
+    { key: 'TC', type: 'number', accessor: (r) => r.stats.fieldGoalsMade },
+    { key: 'REB_DEF', type: 'number', accessor: (r) => r.stats.reboundsDef },
+    { key: 'REB_OFF', type: 'number', accessor: (r) => r.stats.reboundsOff },
+    { key: 'REB', type: 'number', accessor: (r) => r.stats.rebounds },
+    { key: 'AST', type: 'number', accessor: (r) => r.stats.assists },
+    { key: 'ROB', type: 'number', accessor: (r) => r.stats.steals },
+    { key: 'TURNOVERS', type: 'number', defaultDirection: 'asc', accessor: (r) => r.stats.turnovers },
+    { key: 'TAP', type: 'number', accessor: (r) => r.stats.blocks },
+    { key: 'FOULS', type: 'number', defaultDirection: 'asc', accessor: (r) => r.stats.fouls },
+  ], [])
+
+  const {
+  sortedRows,
+  sortKey,
+  direction,
+  toggleSort,
+} = useTableSort(rows, opponentSortColumns)
 
   const availableColumns: ColumnDef[] = useMemo(
     () => [
@@ -89,6 +117,8 @@ export default function TeamOpponentPlayersCard({ teamId, filters }: Props) {
     ],
     [t],
   )
+
+
 
   const { hiddenColumns, toggleColumn, resetColumns, isVisible } =
     useColumnPreferences('team-stats-opponents', availableColumns)
@@ -254,90 +284,38 @@ export default function TeamOpponentPlayersCard({ teamId, filters }: Props) {
 
         <div className="overflow-x-auto scrollbar-menu">
           <table className="w-full min-w-max text-xs">
-            <thead className="bg-surface-elevated">
-              <tr>
-                <th className="px-2 py-2 text-left text-[10px] font-medium text-text-muted uppercase sticky left-0 bg-surface-elevated z-10">
-                  {t('opponentRow')}
-                </th>
-                {isVisible('PJ') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.pj')}
-                  </th>
-                )}
-                {isVisible('MIN') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.min')}
-                  </th>
-                )}
-                {isVisible('PTS') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.pts')}
-                  </th>
-                )}
-                {isVisible('TWO_P') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.twoP')}
-                  </th>
-                )}
-                {isVisible('THREE_P') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.threeP')}
-                  </th>
-                )}
-                {isVisible('TL') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.tl')}
-                  </th>
-                )}
-                {isVisible('TC') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.tc')}
-                  </th>
-                )}
-                {isVisible('REB_DEF') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.rebDef')}
-                  </th>
-                )}
-                {isVisible('REB_OFF') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.rebOff')}
-                  </th>
-                )}
-                {isVisible('REB') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.reb')}
-                  </th>
-                )}
-                {isVisible('AST') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.ast')}
-                  </th>
-                )}
-                {isVisible('ROB') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.rob')}
-                  </th>
-                )}
-                {isVisible('TURNOVERS') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.turnovers')}
-                  </th>
-                )}
-                {isVisible('TAP') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.tap')}
-                  </th>
-                )}
-                {isVisible('FOULS') && (
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    {t('metrics.fouls')}
-                  </th>
-                )}
-              </tr>
-            </thead>
+<thead className="bg-surface-elevated">
+  <tr>
+    <SortableTh
+      label={t('opponentRow')}
+      sortKey="OPPONENT"
+      activeKey={sortKey}
+      direction={direction}
+      onSort={toggleSort}
+      align="left"
+      sticky
+      className="font-medium"
+    />
+    {isVisible('PJ') && <SortableTh label={t('metrics.pj')} sortKey="PJ" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('MIN') && <SortableTh label={t('metrics.min')} sortKey="MIN" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('PTS') && <SortableTh label={t('metrics.pts')} sortKey="PTS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('TWO_P') && <SortableTh label={t('metrics.twoP')} sortKey="TWO_P" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('THREE_P') && <SortableTh label={t('metrics.threeP')} sortKey="THREE_P" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('TL') && <SortableTh label={t('metrics.tl')} sortKey="TL" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('TC') && <SortableTh label={t('metrics.tc')} sortKey="TC" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('REB_DEF') && <SortableTh label={t('metrics.rebDef')} sortKey="REB_DEF" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('REB_OFF') && <SortableTh label={t('metrics.rebOff')} sortKey="REB_OFF" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('REB') && <SortableTh label={t('metrics.reb')} sortKey="REB" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('AST') && <SortableTh label={t('metrics.ast')} sortKey="AST" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('ROB') && <SortableTh label={t('metrics.rob')} sortKey="ROB" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('TURNOVERS') && <SortableTh label={t('metrics.turnovers')} sortKey="TURNOVERS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('TAP') && <SortableTh label={t('metrics.tap')} sortKey="TAP" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+    {isVisible('FOULS') && <SortableTh label={t('metrics.fouls')} sortKey="FOULS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />}
+  </tr>
+</thead>
             <tbody className="divide-y divide-border-subtle">
-              {rows.map((row) => {
+              {sortedRows.map((row) => {
+  // ... el resto del código de la fila queda IGUAL
                 const twoPMade = Math.max(
                   0,
                   (row.stats.fieldGoalsMade ?? 0) -

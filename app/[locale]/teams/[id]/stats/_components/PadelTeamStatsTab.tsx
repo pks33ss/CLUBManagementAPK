@@ -17,6 +17,8 @@ import type {
 } from '@/lib/api/teams'
 import type { SetResult } from '@/lib/api/matches'
 import { useMemo, useState } from 'react'
+import SortableTh from '@/components/ui/SortableTh'
+import { useTableSort, type SortableColumn } from '@/hooks/useTableSort'
 
 interface Props {
   teamId: string
@@ -65,6 +67,25 @@ export default function PadelTeamStatsTab({
   const { summary, players, trend } = data
   const show = (key: string) => visibleMetrics.includes(key)
 
+   const padelSortColumns: SortableColumn<PadelTeamStatsPlayer>[] = useMemo(() => [
+  { key: 'PLAYER', type: 'string', accessor: (r) => `${r.name} ${r.lastName}` },
+  { key: 'PLAYER_MATCHES', type: 'number', accessor: (r) => r.matches },
+  { key: 'PLAYER_W_L_D', type: 'string', accessor: (r) => `${r.wins}-${r.losses}-${r.draws}` },
+  { key: 'AVAILABILITY', type: 'number', accessor: (r) => r.availabilityCount },
+  { key: 'PLAYER_WIN_RATE', type: 'number', accessor: (r) => r.winRate },
+  { key: 'PLAYER_SUB_MATCHES', type: 'number', accessor: (r) => r.subMatchesWon },
+  { key: 'PLAYER_SETS', type: 'number', accessor: (r) => r.setsWon },
+  { key: 'PLAYER_GAMES', type: 'number', accessor: (r) => r.gamesWon },
+  { key: 'PLAYER_GAMES_DIFF', type: 'number', accessor: (r) => r.gamesDiff },
+], [])
+
+const {
+  sortedRows: sortedPlayers,
+  sortKey,
+  direction,
+  toggleSort,
+} = useTableSort(players, padelSortColumns)
+
   const [showSummarySettings, setShowSummarySettings] = useState(false)
   const [showPlayerSettings, setShowPlayerSettings] = useState(false)
 
@@ -88,6 +109,9 @@ export default function PadelTeamStatsTab({
     return cols
   }, [show, t])
 
+
+ 
+ 
   // ── DEFINICIÓN DE COLUMNAS DE LA TABLA DE JUGADORES ──
   const playerColumns: ColumnDef[] = useMemo(() => {
     const cols: ColumnDef[] = [
@@ -116,6 +140,8 @@ export default function PadelTeamStatsTab({
   const appliedTrend = availableTrendMetrics.find((m) => m.key === trendMetric)
   const isTrendUnavailable =
     trend.series === null && trend.requestedMetric !== null
+
+
 
   // ── CÁLCULO DE TOTALES ──
   const totals = useMemo(() => {
@@ -448,59 +474,39 @@ export default function PadelTeamStatsTab({
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-surface-elevated">
-                  <tr>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-text-muted uppercase sticky left-0 bg-surface-elevated z-10">
-  {t('metrics.player')}
-</th>
-                    {playerPrefs.isVisible('PLAYER_MATCHES') && show('PLAYER_MATCHES') && (
-                      <th className="px-3 py-2 text-center text-xs font-medium text-text-muted uppercase">
-                        {t('labels.matches')}
-                      </th>
-                    )}
-                    {playerPrefs.isVisible('PLAYER_W_L_D') && show('PLAYER_W_L_D') && (
-                      <th className="px-3 py-2 text-center text-xs font-medium text-text-muted uppercase">
-                        {t('metrics.wld')}
-                      </th>
-                    )}
-                    {playerPrefs.isVisible('AVAILABILITY') && show('AVAILABILITY') && (
-                      <th className="px-3 py-2 text-center text-xs font-medium text-text-muted uppercase">
-                        {t('metrics.availability')}
-                      </th>
-                    )}
-                    {playerPrefs.isVisible('PLAYER_WIN_RATE') && show('PLAYER_WIN_RATE') && (
-                      <th className="px-3 py-2 text-center text-xs font-medium text-text-muted uppercase">
-                        {t('labels.winRate')}
-                      </th>
-                    )}
-                    {playerPrefs.isVisible('PLAYER_SUB_MATCHES') && show('PLAYER_SUB_MATCHES') && (
-                      <th className="px-3 py-2 text-center text-xs font-medium text-text-muted uppercase">
-                        {t('labels.courtsWL')}
-                      </th>
-                    )}
-                    {playerPrefs.isVisible('PLAYER_SETS') && show('PLAYER_SETS') && (
-                      <th className="px-3 py-2 text-center text-xs font-medium text-text-muted uppercase">
-                        {t('labels.setsWL')}
-                      </th>
-                    )}
-                    {playerPrefs.isVisible('PLAYER_GAMES') && show('PLAYER_GAMES') && (
-                      <th className="px-3 py-2 text-center text-xs font-medium text-text-muted uppercase">
-                        {t('labels.gamesWL')}
-                      </th>
-                    )}
-                    {playerPrefs.isVisible('PLAYER_GAMES_DIFF') && show('PLAYER_GAMES_DIFF') && (
-                      <th className="px-3 py-2 text-center text-xs font-medium text-text-muted uppercase">
-                        {t('metrics.diff')}
-                      </th>
-                    )}
-                    <th className="px-2 py-2 w-8" aria-label={t('open')} />
-                  </tr>
-                </thead>
+<thead className="bg-surface-elevated">
+  <tr>
+    <SortableTh
+      label={t('metrics.player')}
+      sortKey="PLAYER"
+      activeKey={sortKey}
+      direction={direction}
+      onSort={toggleSort}
+      align="left"
+      sticky
+      className="font-medium"
+    />
+    {playerColumns
+      .filter((c) => c.key !== 'PLAYER' && playerPrefs.isVisible(c.key) && show(c.key))
+      .map((c) => (
+        <SortableTh
+          key={c.key}
+          label={c.label}
+          sortKey={c.key}
+          activeKey={sortKey}
+          direction={direction}
+          onSort={toggleSort}
+          className="font-medium"
+        />
+      ))}
+    <th className="px-2 py-2 w-8" aria-label={t('open')} />
+  </tr>
+</thead>
                 <tbody className="divide-y divide-border-subtle">
-                  {players.map((p) => (
-                    <PlayerRow
-                      key={p.userId}
-                      p={p}
+{sortedPlayers.map((p) => (
+  <PlayerRow
+    key={p.userId}
+    p={p}
                       show={show}
                       teamId={teamId}
                       isVisible={playerPrefs.isVisible}

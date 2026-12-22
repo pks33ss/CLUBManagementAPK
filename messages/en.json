@@ -176,7 +176,7 @@
   "OJEADOR": "Scout",
   "unknown": "Unknown role"
 },
-"Legal": {
+ "Legal": {
   "backToApp": "Back to app",
   "lastUpdated": "Last updated: {date}",
   "otherPages": "Other legal pages:",
@@ -444,7 +444,7 @@
   }
 }
 },
-"Admin": {
+  "Admin": {
   "LegalConfig": {
     "title": "Legal Settings",
     "subtitle": "This data will appear in the Legal Notice, Privacy Policy and Cookie Policy. Only the super admin can edit it.",
@@ -506,9 +506,7 @@
     }
   }
 },
-
-
-"Members": {
+ "Members": {
   "invite": {
     "title": "Invite member to team",
     "roleLabel": "Team role",
@@ -3531,7 +3529,7 @@
     "viewModeTotal": "Totals",
     "viewModePerMatch": "Per game",
     "imageImport": {
-      "button": "Import (AI)",
+      "button": "Import (File)",
       "title": "Import players from image",
       "loadingModel": "Loading AI model for the first time...",
       "firstTimeNote": "Only downloaded once. Works offline afterwards.",
@@ -3800,6 +3798,31 @@
     "advertising": "Advertising cookies",
     "advertisingHint": "We do not currently use advertising cookies.",
     "note": "JoinSport only uses technical cookies. This panel is informative."
+  }
+},
+"TableSort": {
+  "sortAsc": "Sort ascending",
+  "sortDesc": "Sort descending",
+  "sortedAsc": "Sorted ascending",
+  "sortedDesc": "Sorted descending",
+  "columns": {
+    "player": "Player",
+    "rival": "Rival",
+    "games": "GP",
+    "minutes": "MIN",
+    "points": "PTS",
+    "rebounds": "REB",
+    "assists": "AST",
+    "steals": "STL",
+    "blocks": "BLK",
+    "turnovers": "TO",
+    "fouls": "PF",
+    "fgPercent": "FG%",
+    "plusMinus": "+/-",
+    "attended": "Attended",
+    "totalSessions": "Sessions",
+    "attendancePercent": "Attendance %",
+    "rating": "Rating"
   }
 }
 }

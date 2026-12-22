@@ -216,15 +216,16 @@ export default function TeamMatches() {
     return t('results.draw')
   }
 
-  const formatDate = (dateString: string) => {
-    return format.dateTime(new Date(dateString), {
-      year: 'numeric',
-      month: 'short',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  }
+const formatDate = (dateString: string) => {
+  return format.dateTime(new Date(dateString), {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, // ← Zona horaria del navegador
+  })
+}
 
   const filteredMatches = matches.filter((m) => {
     if (filter === 'all') return true

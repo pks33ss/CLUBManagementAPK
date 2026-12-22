@@ -25,6 +25,12 @@ import {
 import { statDerived } from '@/lib/stats/statsDraft'
 import { useStatsDraft } from '@/lib/stats/useStatsDraft'
 import CustomLiveSessionView from './CustomLiveSessionView'
+import SortableTh from '@/components/ui/SortableTh'
+import { useTableSort } from '@/hooks/useTableSort'
+import {
+  TEAM_SESSION_SORT_COLUMNS,
+  OPPONENT_SESSION_SORT_COLUMNS,
+} from '@/lib/stats/columnSort'
 
 interface SessionPlayerStats {
   id: string
@@ -534,6 +540,20 @@ export default function StatSessionView({
       }),
     [opponents, drafts],
   )
+  
+const {
+  sortedRows: sortedPlayers,
+  sortKey: playerSortKey,
+  direction: playerSortDir,
+  toggleSort: togglePlayerSort,
+} = useTableSort(players, TEAM_SESSION_SORT_COLUMNS)
+
+const {
+  sortedRows: sortedOpponents,
+  sortKey: opponentSortKey,
+  direction: opponentSortDir,
+  toggleSort: toggleOpponentSort,
+} = useTableSort(displayOpponents, OPPONENT_SESSION_SORT_COLUMNS)
 
   // ── ESCRITURA EN EL BORRADOR (sin red) ──
   const savePlayerField = (userId: string, field: string, rawValue: string) => {
@@ -746,19 +766,29 @@ export default function StatSessionView({
   }
 
   // ── RENDER HELPERS ──
-  const renderHeader = (col: BasketballColumnDef) => {
-    const label = col.labelKey.startsWith('Stats.')
-      ? tStats(col.labelKey.replace('Stats.', ''))
-      : col.labelKey
-    return (
-      <th
-        key={col.key}
-        className="px-1 py-2 text-center text-[10px] font-medium text-text-muted uppercase whitespace-nowrap"
-      >
-        {label}
-      </th>
-    )
-  }
+const renderHeader = (
+  col: BasketballColumnDef,
+  sort: {
+    key: string | null
+    direction: 'asc' | 'desc'
+    toggle: (k: string) => void
+  },
+) => {
+  const label = col.labelKey.startsWith('Stats.')
+    ? tStats(col.labelKey.replace('Stats.', ''))
+    : col.labelKey
+  return (
+    <SortableTh
+      key={col.key}
+      label={label}
+      sortKey={col.key}
+      activeKey={sort.key}
+      direction={sort.direction}
+      onSort={sort.toggle}
+      className="font-medium"
+    />
+  )
+}
 
   const renderPlayerCell = (col: BasketballColumnDef, p: SessionPlayerStats) => {
     const localFgm = p.twoPointersMade + p.threePointersMade
@@ -1301,19 +1331,32 @@ export default function StatSessionView({
           ) : (
             <div className="overflow-x-auto scrollbar-menu">
               <table className="w-full min-w-max text-xs">
-                <thead className="bg-surface-elevated">
-                  <tr>
-                    <th className="px-2 py-2 text-left text-[10px] font-medium text-text-muted uppercase sticky left-0 bg-surface-elevated z-10">
-                      {tStats('metrics.player')}
-                    </th>
-                    {visibleCols
-                      .filter((c) => c.key !== 'PLAYER')
-                      .map((c) => renderHeader(c))}
-                    <th className="px-2 py-2 w-8"></th>
-                  </tr>
-                </thead>
+<thead className="bg-surface-elevated">
+  <tr>
+    <SortableTh
+      label={tStats('metrics.player')}
+      sortKey="PLAYER"
+      activeKey={playerSortKey}
+      direction={playerSortDir}
+      onSort={togglePlayerSort}
+      align="left"
+      sticky
+      className="font-medium"
+    />
+    {visibleCols
+      .filter((c) => c.key !== 'PLAYER')
+      .map((c) =>
+        renderHeader(c, {
+          key: playerSortKey,
+          direction: playerSortDir,
+          toggle: togglePlayerSort,
+        }),
+      )}
+    <th className="px-2 py-2 w-8"></th>
+  </tr>
+</thead>
                 <tbody className="divide-y divide-border-subtle">
-                  {players.map((p) => (
+                  {sortedPlayers.map((p) => (
                     <tr
                       key={p.userId}
                       className="hover:bg-surface-elevated group transition-colors"
@@ -1397,19 +1440,31 @@ export default function StatSessionView({
           ) : (
             <div className="overflow-x-auto scrollbar-menu">
               <table className="w-full min-w-max text-xs">
-                <thead className="bg-surface-elevated">
-                  <tr>
-                    <th className="px-2 py-2 text-left text-[10px] font-medium text-text-muted uppercase">
-                      {tStats('metrics.player')}
-                    </th>
-                    {visibleOpponentCols
-                      .filter((c) => c.key !== 'PLAYER')
-                      .map((c) => renderHeader(c))}
-                    <th className="px-2 py-2 w-8"></th>
-                  </tr>
-                </thead>
+<thead className="bg-surface-elevated">
+  <tr>
+    <SortableTh
+      label={tStats('metrics.player')}
+      sortKey="PLAYER"
+      activeKey={opponentSortKey}
+      direction={opponentSortDir}
+      onSort={toggleOpponentSort}
+      align="left"
+      className="font-medium"
+    />
+    {visibleOpponentCols
+      .filter((c) => c.key !== 'PLAYER')
+      .map((c) =>
+        renderHeader(c, {
+          key: opponentSortKey,
+          direction: opponentSortDir,
+          toggle: toggleOpponentSort,
+        }),
+      )}
+    <th className="px-2 py-2 w-8"></th>
+  </tr>
+</thead>
                 <tbody className="divide-y divide-border-subtle">
-                  {displayOpponents.map((op) => (
+                  {sortedOpponents.map((op) => (
                     <tr
                       key={op.id}
                       className="hover:bg-surface-elevated group transition-colors"

@@ -29,8 +29,8 @@ interface Props {
   className?: string
 }
 
-const UI_ES = { button: 'Importar desde IA' }
-const UI_EN = { button: 'Import with AI' }
+const UI_ES = { button: 'Importar desde archivo' }
+const UI_EN = { button: 'Import from file' }
 
 export function MatchOpponentAIImportLauncher({
   matchId,

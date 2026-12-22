@@ -22,8 +22,8 @@ interface Props {
   className?: string
 }
 
-const LABEL_ES = { button: 'Importar desde IA' }
-const LABEL_EN = { button: 'Import with AI' }
+const LABEL_ES = { button: 'Importar desde archivo' }
+const LABEL_EN = { button: 'Import from file' }
 
 export function MatchAIImportButton({
   teamId,

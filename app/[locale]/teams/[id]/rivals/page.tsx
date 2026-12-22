@@ -5,6 +5,9 @@ import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl' // ✅ AÑADIDO
 import { Button, Card, CardBody, Input, Select, Modal, Badge } from '@/components/ui'
 import MultiSelectFilter, { type MultiOption } from '@/components/ui/MultiSelectFilter'
+import SortableTh from '@/components/ui/SortableTh'
+import { useTableSort } from '@/hooks/useTableSort'
+import { SESSION_SORT_COLUMNS, aggSortColumns } from '@/lib/stats/columnSort'
 import TeamStatsNav from '@/components/teams/TeamStatsNav'
 import { computeValuationFromBreakdown } from '@/lib/stats/valuation'
 import {
@@ -235,6 +238,7 @@ function StatsTable({
       }),
     [players, draft],
   )
+  const { sortedRows, sortKey, direction, toggleSort } = useTableSort(rows, SESSION_SORT_COLUMNS)
 
   const totals = useMemo(() => {
     const acc = draftFromStats(null)
@@ -387,27 +391,28 @@ function StatsTable({
         ) : (
           <div className="overflow-x-auto scrollbar-menu">
             <table className="w-full min-w-max text-xs">
-              <thead className="bg-surface-elevated">
-                <tr>
-                  {COLUMNS.map((col) => (
-                    <th
-                      key={col}
-                      className={`px-2 py-2 text-[10px] font-medium text-text-muted uppercase whitespace-nowrap ${
-                        col === 'PLAYER'
-                          ? 'text-left sticky left-0 bg-surface-elevated z-20'
-                          : 'text-center'
-                      }`}
-                    >
-                      {COL_LABEL[col] ?? col}
-                    </th>
-                  ))}
-                  <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
-                    Acción
-                  </th>
-                </tr>
-              </thead>
+<thead className="bg-surface-elevated">
+  <tr>
+    {COLUMNS.map((col) => (
+      <SortableTh
+        key={col}
+        label={COL_LABEL[col] ?? col}
+        sortKey={col}
+        activeKey={sortKey}
+        direction={direction}
+        onSort={toggleSort}
+        align={col === 'PLAYER' ? 'left' : 'center'}
+        sticky={col === 'PLAYER'}
+        className="font-medium"
+      />
+    ))}
+    <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">
+      Acción
+    </th>
+  </tr>
+</thead>
               <tbody className="divide-y divide-border-subtle">
-                {rows.map((r) => (
+               {sortedRows.map((r) => (
                   <tr key={r.p.id} className="hover:bg-surface-elevated transition group">
                     {COLUMNS.map((col) => cell(col, r))}
                     <td className="px-2 py-2 text-center">
@@ -1082,6 +1087,14 @@ const aggRows = useMemo(
   [aggregates],
 )
 
+const aggColumns = useMemo(() => aggSortColumns(viewMode), [viewMode])
+const {
+  sortedRows: sortedAggRows,
+  sortKey: aggSortKey,
+  direction: aggDirection,
+  toggleSort: toggleAggSort,
+} = useTableSort(aggRows, aggColumns)
+
 const aggTotals = useMemo(() => {
   if (aggRows.length === 0) return null
   const teamGames = Math.max(...aggRows.map((r) => r.a.games))
@@ -1440,29 +1453,49 @@ const aggValue = (
       ) : (
         <div className="overflow-x-auto scrollbar-menu">
           <table className="w-full min-w-max text-xs">
-            <thead className="bg-surface-elevated">
-              <tr>
-                <th className="sticky left-0 z-20 bg-surface-elevated px-2 py-2 text-left text-[10px] font-bold uppercase text-text-muted">
-                  Jugador
-                </th>
-                <th className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted">
-                  Equipo
-                </th>
-                <th className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted">
-                  PJ
-                </th>
-                {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
-                  <th
-                    key={c}
-                    className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted whitespace-nowrap"
-                  >
-                    {COL_LABEL[c] ?? c}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+<thead className="bg-surface-elevated">
+  <tr>
+    <SortableTh
+      label="Jugador"
+      sortKey="PLAYER"
+      activeKey={aggSortKey}
+      direction={aggDirection}
+      onSort={toggleAggSort}
+      align="left"
+      sticky
+      className="font-bold"
+    />
+    <SortableTh
+      label="Equipo"
+      sortKey="TEAM"
+      activeKey={aggSortKey}
+      direction={aggDirection}
+      onSort={toggleAggSort}
+      className="font-bold"
+    />
+    <SortableTh
+      label="PJ"
+      sortKey="GP"
+      activeKey={aggSortKey}
+      direction={aggDirection}
+      onSort={toggleAggSort}
+      className="font-bold"
+    />
+    {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
+      <SortableTh
+        key={c}
+        label={COL_LABEL[c] ?? c}
+        sortKey={c}
+        activeKey={aggSortKey}
+        direction={aggDirection}
+        onSort={toggleAggSort}
+        className="font-bold"
+      />
+    ))}
+  </tr>
+</thead>
             <tbody className="divide-y divide-border-subtle">
-{aggRows.map(({ a, sum, avg, derSum, derAvg }) => (
+{sortedAggRows.map(({ a, sum, avg, derSum, derAvg }) => (
   <tr
     key={`${a.teamName}-${a.number}-${a.name ?? ''}`}
     className="transition hover:bg-surface-elevated"

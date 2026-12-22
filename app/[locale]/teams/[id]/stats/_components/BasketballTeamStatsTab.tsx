@@ -20,6 +20,8 @@ import type {
 import type { MatchResult } from '@/lib/api/matches'
 import { useState, useMemo } from 'react'
 import { Select } from '@/components/ui'
+import SortableTh from '@/components/ui/SortableTh'
+import { useTableSort, type SortableColumn } from '@/hooks/useTableSort'
 
 interface Props {
   teamId: string
@@ -85,6 +87,8 @@ function calcVal(p: BasketballTeamStatsPlayer): number {
   })
 }
 
+
+
 export default function BasketballTeamStatsTab({
   teamId,
   data,
@@ -97,6 +101,38 @@ export default function BasketballTeamStatsTab({
   const t = useTranslations('Stats')
   const { summary, players, trend } = data
   const show = (key: string) => visibleMetrics.includes(key)
+
+  const basketballSortColumns: SortableColumn<BasketballTeamStatsPlayer>[] = useMemo(() => [
+  { key: 'PLAYER', type: 'string', accessor: (r) => `${r.name} ${r.lastName}` },
+  { key: 'MATCHES', type: 'number', accessor: (r) => r.matches },
+  { key: 'MINUTES', type: 'duration', accessor: (r) => (r.minutes ?? 0) * 60 + (r.seconds ?? 0) },
+  { key: 'MINUTES_PER_MATCH_PLAYER', type: 'number', accessor: (r) => r.matches > 0 ? ((r.minutes ?? 0) * 60 + (r.seconds ?? 0)) / r.matches : 0 },
+  { key: 'POINTS_PLAYER', type: 'number', accessor: (r) => r.points },
+  { key: 'POINTS_PER_MATCH_PLAYER', type: 'number', accessor: (r) => r.matches > 0 ? r.points / r.matches : 0 },
+  { key: 'TWO_P', type: 'number', accessor: (r) => r.twoPointersMade ?? 0 },
+  { key: 'TP_PCT', type: 'number', accessor: (r) => r.threePointersAttempted > 0 ? (r.threePointersMade / r.threePointersAttempted) * 100 : 0 },
+  { key: 'FT_PCT', type: 'number', accessor: (r) => r.freeThrowsAttempted > 0 ? (r.freeThrowsMade / r.freeThrowsAttempted) * 100 : 0 },
+  { key: 'FG_PCT', type: 'number', accessor: (r) => r.fieldGoalsAttempted > 0 ? (r.fieldGoalsMade / r.fieldGoalsAttempted) * 100 : 0 },
+  { key: 'REBOUNDS_DEF', type: 'number', accessor: (r) => r.reboundsDef ?? 0 },
+  { key: 'REBOUNDS_OFF', type: 'number', accessor: (r) => r.reboundsOff ?? 0 },
+  { key: 'REBOUNDS', type: 'number', accessor: (r) => r.rebounds },
+  { key: 'ASSISTS', type: 'number', accessor: (r) => r.assists },
+  { key: 'STEALS', type: 'number', accessor: (r) => r.steals },
+  { key: 'TURNOVERS', type: 'number', defaultDirection: 'asc', accessor: (r) => r.turnovers },
+  { key: 'BLOCKS', type: 'number', accessor: (r) => r.blocks },
+  { key: 'BLOCKS_AGAINST', type: 'number', defaultDirection: 'asc', accessor: (r) => r.blocksAgainst },
+  { key: 'FOULS', type: 'number', defaultDirection: 'asc', accessor: (r) => r.fouls },
+  { key: 'FOULS_DRAWN', type: 'number', accessor: (r) => r.foulsDrawn },
+  { key: 'VALUATION', type: 'number', accessor: (r) => calcVal(r) },
+  { key: 'PLUS_MINUS', type: 'number', accessor: (r) => r.plusMinus ?? 0 },
+], [])
+
+  const {
+  sortedRows: sortedPlayers,
+  sortKey,
+  direction,
+  toggleSort,
+} = useTableSort(players, basketballSortColumns)
 
   const showWins = show('WINS')
   const showLosses = show('LOSSES')
@@ -111,6 +147,8 @@ export default function BasketballTeamStatsTab({
   const [groupBy, setGroupBy] = useState<'month' | 'match'>('match')
   const [showColumnSettings, setShowColumnSettings] = useState(false)
   const [showSummarySettings, setShowSummarySettings] = useState(false)
+
+
 
     // ── NUEVO: selector Totales / Por partido ──
   const [viewMode, setViewMode] = useState<'total' | 'perMatch'>('total')
@@ -809,41 +847,98 @@ const byOpponent = useMemo(() => {
           ) : (
             <div className="overflow-x-auto scrollbar-menu">
               <table className="w-full text-xs">
-                <thead className="bg-surface-elevated">
+<thead className="bg-surface-elevated">
   <tr>
-    <th className="px-2 py-2 text-left text-[10px] font-medium text-text-muted uppercase sticky left-0 bg-surface-elevated z-10">{t('metrics.player')}</th>
-    {isVisible('MATCHES') && show('MATCHES') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.pj')}</th>}
-    {isVisible('WLD') && showWLD && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.wld')}</th>}
-    {isVisible('AVAILABILITY') && show('AVAILABILITY') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.availability')}</th>}
-    {isVisible('WIN_RATE') && show('WIN_RATE') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.winRateShort')}</th>}
-    {isVisible('MINUTES') && show('MINUTES') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.minTotal')}</th>}
-    {isVisible('MINUTES_PER_MATCH_PLAYER') && show('MINUTES_PER_MATCH_PLAYER') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.minPerMatch')}</th>}
-    {isVisible('POINTS_PLAYER') && show('POINTS_PLAYER') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.ptsTotal')}</th>}
-    {isVisible('POINTS_PER_MATCH_PLAYER') && show('POINTS_PER_MATCH_PLAYER') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.ptsPerMatch')}</th>}
-    {isVisible('TWO_P') && show2P && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.twoP')}</th>}
-    {isVisible('TP_PCT') && show('TP_PCT') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.threeP')}</th>}
-    {isVisible('FT_PCT') && show('FT_PCT') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.tl')}</th>}
-    {isVisible('FG_PCT') && show('FG_PCT') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.tc')}</th>}
-    {isVisible('REBOUNDS_DEF') && show('REBOUNDS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.rebDef')}</th>}
-    {isVisible('REBOUNDS_OFF') && show('REBOUNDS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.rebOff')}</th>}
-    {isVisible('REBOUNDS') && show('REBOUNDS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.reb')}</th>}
-    {isVisible('ASSISTS') && show('ASSISTS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.ast')}</th>}
-    {isVisible('STEALS') && show('STEALS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.rob')}</th>}
-    {isVisible('TURNOVERS') && show('TURNOVERS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.turnovers')}</th>}
-    {isVisible('BLOCKS') && show('BLOCKS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.tap')}</th>}
-    {isVisible('BLOCKS_AGAINST') && show('BLOCKS_AGAINST') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.tapAgainst')}</th>}
-    {isVisible('FOULS') && show('FOULS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.fouls')}</th>}
-    {isVisible('FOULS_DRAWN') && show('FOULS_DRAWN') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.foulsDrawn')}</th>}
-    {isVisible('VALUATION') && show('VALUATION') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.valuation')}</th>}
-    {isVisible('PLUS_MINUS') && show('PLUS_MINUS') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.plusMinus')}</th>}
+    <SortableTh
+      label={t('metrics.player')}
+      sortKey="PLAYER"
+      activeKey={sortKey}
+      direction={direction}
+      onSort={toggleSort}
+      align="left"
+      sticky
+      className="font-medium"
+    />
+    {isVisible('MATCHES') && show('MATCHES') && (
+      <SortableTh label={t('metrics.pj')} sortKey="MATCHES" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('WLD') && showWLD && (
+      <SortableTh label={t('metrics.wld')} sortKey="WLD" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('AVAILABILITY') && show('AVAILABILITY') && (
+      <SortableTh label={t('metrics.availability')} sortKey="AVAILABILITY" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('WIN_RATE') && show('WIN_RATE') && (
+      <SortableTh label={t('metrics.winRateShort')} sortKey="WIN_RATE" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('MINUTES') && show('MINUTES') && (
+      <SortableTh label={t('metrics.minTotal')} sortKey="MINUTES" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('MINUTES_PER_MATCH_PLAYER') && show('MINUTES_PER_MATCH_PLAYER') && (
+      <SortableTh label={t('metrics.minPerMatch')} sortKey="MINUTES_PER_MATCH_PLAYER" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('POINTS_PLAYER') && show('POINTS_PLAYER') && (
+      <SortableTh label={t('metrics.ptsTotal')} sortKey="POINTS_PLAYER" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('POINTS_PER_MATCH_PLAYER') && show('POINTS_PER_MATCH_PLAYER') && (
+      <SortableTh label={t('metrics.ptsPerMatch')} sortKey="POINTS_PER_MATCH_PLAYER" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('TWO_P') && show2P && (
+      <SortableTh label={t('metrics.twoP')} sortKey="TWO_P" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('TP_PCT') && show('TP_PCT') && (
+      <SortableTh label={t('metrics.threeP')} sortKey="TP_PCT" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('FT_PCT') && show('FT_PCT') && (
+      <SortableTh label={t('metrics.tl')} sortKey="FT_PCT" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('FG_PCT') && show('FG_PCT') && (
+      <SortableTh label={t('metrics.tc')} sortKey="FG_PCT" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('REBOUNDS_DEF') && show('REBOUNDS') && (
+      <SortableTh label={t('metrics.rebDef')} sortKey="REBOUNDS_DEF" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('REBOUNDS_OFF') && show('REBOUNDS') && (
+      <SortableTh label={t('metrics.rebOff')} sortKey="REBOUNDS_OFF" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('REBOUNDS') && show('REBOUNDS') && (
+      <SortableTh label={t('metrics.reb')} sortKey="REBOUNDS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('ASSISTS') && show('ASSISTS') && (
+      <SortableTh label={t('metrics.ast')} sortKey="ASSISTS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('STEALS') && show('STEALS') && (
+      <SortableTh label={t('metrics.rob')} sortKey="STEALS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('TURNOVERS') && show('TURNOVERS') && (
+      <SortableTh label={t('metrics.turnovers')} sortKey="TURNOVERS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('BLOCKS') && show('BLOCKS') && (
+      <SortableTh label={t('metrics.tap')} sortKey="BLOCKS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('BLOCKS_AGAINST') && show('BLOCKS_AGAINST') && (
+      <SortableTh label={t('metrics.tapAgainst')} sortKey="BLOCKS_AGAINST" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('FOULS') && show('FOULS') && (
+      <SortableTh label={t('metrics.fouls')} sortKey="FOULS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('FOULS_DRAWN') && show('FOULS_DRAWN') && (
+      <SortableTh label={t('metrics.foulsDrawn')} sortKey="FOULS_DRAWN" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('VALUATION') && show('VALUATION') && (
+      <SortableTh label={t('metrics.valuation')} sortKey="VALUATION" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
+    {isVisible('PLUS_MINUS') && show('PLUS_MINUS') && (
+      <SortableTh label={t('metrics.plusMinus')} sortKey="PLUS_MINUS" activeKey={sortKey} direction={direction} onSort={toggleSort} className="font-medium" />
+    )}
     <th className="px-2 py-2 w-8" aria-label={t('open')} />
   </tr>
 </thead>
                 <tbody className="divide-y divide-border-subtle">
-                  {players.map((p) => (
-                    <PlayerRow
-                      key={p.userId}
-                      p={p}
+                  {sortedPlayers.map((p) => (
+  <PlayerRow
+    key={p.userId}
+    p={p}
                       show={show}
                       showWLD={showWLD}
                       showWins={showWins}
@@ -872,7 +967,27 @@ const byOpponent = useMemo(() => {
         {viewMode === 'perMatch' ? '—' : summary.matches}
       </td>
     )}
-    {/* ... WLD, AVAILABILITY, WIN_RATE sin cambios ... */}
+{isVisible('WLD') && showWLD && (
+  <td className="px-2 py-2 text-center text-text-primary whitespace-nowrap">
+    {viewMode === 'perMatch' ? '—' : (
+      <>
+        <span className={summary.winRate >= 50 ? 'text-success' : 'text-danger'}>
+          {showWins ? summary.wins : '-'}
+        </span>
+        -{showLosses ? summary.losses : '-'}
+        {showDraws && (summary.draws ?? 0) > 0 ? `-${summary.draws}` : ''}
+      </>
+    )}
+  </td>
+)}
+{isVisible('AVAILABILITY') && show('AVAILABILITY') && (
+  <td className="px-2 py-2 text-center text-text-muted">—</td>
+)}
+{isVisible('WIN_RATE') && show('WIN_RATE') && (
+  <td className={`px-2 py-2 text-center font-semibold ${summary.winRate >= 50 ? 'text-success' : 'text-danger'}`}>
+    {viewMode === 'perMatch' ? '—' : `${summary.winRate}%`}
+  </td>
+)}
 {isVisible('MINUTES') && show('MINUTES') && (
   <td className="px-2 py-2 text-center text-text-primary">
     {fmtMinutes(Math.round(totals.minutes), Math.round(totals.seconds))}

@@ -2118,7 +2118,6 @@
       "title": "📚 Nuevo ejercicio de biblioteca"
     }
   },
-
   "Licenses": {
     "label": "Licencia",
     "onlySuperAdmin": "Solo el super administrador puede cambiar la licencia",
@@ -2180,7 +2179,7 @@
     "viewModeTotal": "Totales",
     "viewModePerMatch": "Por partido",
    "imageImport": {
-      "button": "Importar (IA)",
+      "button": "Importar (Archivo)",
       "title": "Importar jugadores desde imagen",
       "loadingModel": "Cargando modelo de IA por primera vez...",
       "firstTimeNote": "Solo se descarga una vez. Luego funciona offline.",
@@ -2231,7 +2230,7 @@
 		"templateDefaultMark": "★" 
     }
 },
- "MenuTabs": {
+  "MenuTabs": {
     "home": "🏠 Inicio",
     "team": "🏆 Equipo",
     "sessions": "🏋️ Entrenamiento",
@@ -3709,5 +3708,30 @@
     "Ala-Pívot": "Ala-Pívot",
     "Pívot": "Pívot",
     "Sin posición": "Sin posición"
+  },
+  "TableSort": {
+  "sortAsc": "Ordenar ascendente",
+  "sortDesc": "Ordenar descendente",
+  "sortedAsc": "Ordenado ascendente",
+  "sortedDesc": "Ordenado descendente",
+  "columns": {
+    "player": "Jugador",
+    "rival": "Rival",
+    "games": "PJ",
+    "minutes": "MIN",
+    "points": "PTS",
+    "rebounds": "REB",
+    "assists": "AST",
+    "steals": "ROB",
+    "blocks": "TAP",
+    "turnovers": "PER",
+    "fouls": "FC",
+    "fgPercent": "%TC",
+    "plusMinus": "+/-",
+    "attended": "Asistencias",
+    "totalSessions": "Sesiones",
+    "attendancePercent": "% Asistencia",
+    "rating": "Valoración"
   }
+}
 }
