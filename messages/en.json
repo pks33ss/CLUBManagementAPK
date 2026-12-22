@@ -697,7 +697,7 @@
     "prev": "Previous",
     "done": "Got it!"
   },
-    "Sessions": {
+   "Sessions": {
     "list": {
       "title": "📋 Training Sessions",
       "newSession": "New Session",
@@ -1019,197 +1019,195 @@
     "errorDelete": "Error deleting team"
   },
   "Help": {
-  "title": "📚 Help Center",
-  "subtitle": "Complete guide to get the most out of JoinSport",
-  "sidebarTitle": "Help topics",
-  "noResults": "No results found",
-  "searchPlaceholder": "Search help...",
-  
-"topics": {
-  "gettingStarted": "🚀 Getting started",
-  "teams": "🛡️ Teams & Clubs",
-  "members": "👥 Member management",
-  "matches": "🏆 Matches & stats",
-  "training": "🏋️ Training & attendance",
-  "stats": "📊 Stats and sessions",
-  "playbook": "📘 Tactical playbook",
-  "settings": "⚙️ Settings",
-  "roles": "🔐 Roles & permissions",
-  "rivals": "Rival data (Scouting)"
-},
-"content": {
-	 "rivals": {
-      "title": "Datos de rivales y scouting",
-      "intro": "El módulo de rivales te permite analizar partidos de otros equipos: crea sesiones de scouting, importa actas desde imagen, PDF o Excel con ayuda de la IA y consulta agregados por jugador.",
-      "sessionsTitle": "1. Sesiones de scouting",
-      "sessionsDesc": "Cada sesión representa un partido observado entre un equipo local y un equipo visitante.",
-      "sessionsSteps": [
-        "En «Datos Rivales» pulsa «+ Nueva sesión».",
-        "Elige o escribe el equipo local y el equipo visitante, además de categoría, fecha y tipo de partido.",
-        "Si un equipo ya tiene plantilla guardada, puedes cargarla automáticamente al crear la sesión.",
-        "Dentro de la sesión puedes editar cada estadística celda a celda; los totales y la valoración se recalculan al instante."
-      ],
-      "aiTitle": "2. Importación con IA (imagen, PDF, Excel o texto)",
-      "aiDesc": "El botón «Importar acta con IA» abre el lector automático. La imagen nunca se sube: todo se procesa en tu dispositivo.",
-      "aiSources": [
-        "Imagen o foto del acta: reconocimiento OCR de palabras y posiciones.",
-        "Cámara del dispositivo para capturar el acta en el momento.",
-        "PDF con texto: se extraen las palabras con sus coordenadas y se reconstruyen las filas.",
-        "Excel o CSV: cada fila de la hoja se convierte en una línea de texto con separadores.",
-        "Pegar texto: pega directamente el acta copiada de otra app sin usar ningún archivo."
-      ],
-      "limitsTitle": "3. Límites de análisis",
-      "limitsDesc": "Para evitar procesados enormes o archivos incorrectos, puedes limitar cuánto se analiza.",
-      "limitsItems": [
-        "Máximo de caracteres analizados (en miles).",
-        "Máximo de páginas de PDF.",
-        "Tamaño máximo por tipo de archivo (imagen, PDF, Excel).",
-        "Si el archivo supera el límite se analiza solo una parte y verás un aviso de «truncado»."
-      ],
-      "reviewTitle": "4. Revisión y decodificación",
-      "reviewDesc": "Tras leer el archivo entras en la pantalla de revisión, con el texto reconstruido y todas las herramientas de ajuste.",
-      "reviewItems": [
-        "Reconstrucción por filas: tolerancia de fila, separación de columnas, alineado y confianza mínima.",
-        "Editor de texto con separadores: corrige, inserta separadores o convierte espacios y tabuladores.",
-        "Asignación de columnas: indica qué métrica es cada columna (MIN, PTS, 2P, 3P, TL, REB, AST…).",
-        "Plantillas de columnas: guarda tu asignación y reutilízala con un clic; marca una como predeterminada.",
-        "Recorte de líneas: marca la primera y última línea a analizar; el resto queda atenuado y tachado pero no se borra.",
-        "Tabla final de jugadores con validaciones (duplicados, existentes, tiros imposibles) e importación."
-      ],
-	   "cutTitle": "5. Recorte de líneas",
-      "cutDesc": "Usa el recorte para ignorar cabeceras, totales o cualquier texto que no sean jugadores.",
-      "cutSteps": [
-        "Pulsa «Marcar inicio» y haz clic en la primera línea de jugadores (en el texto o en la tabla de líneas).",
-        "Pulsa «Marcar fin» y haz clic en la última línea útil.",
-        "También puedes escribir los números de línea directamente en los campos Inicio y Fin.",
-        "Las líneas excluidas se ven atenuadas y tachadas: nunca se eliminan del texto.",
-        "«Restaurar todas» devuelve el análisis al texto completo."
-      ],
-      "templatesTitle": "6. Plantillas de columnas",
-      "templatesDesc": "Una plantilla guarda el separador, la geometría de filas y la asignación de métricas de un tipo de acta.",
-      "templatesItems": [
-        "Configura las columnas una vez y pulsa «Guardar» con un nombre (p. ej. «Acta FEB Júnior»).",
-        "La primera plantilla se marca como predeterminada y se aplica sola al leer cualquier archivo.",
-        "Con la estrella ★ eliges cuál es la predeterminada; con ↓ sobrescribes una plantilla con tu configuración actual.",
-        "Las plantillas son del equipo: cualquier entrenador del cuerpo técnico puede usarlas."
-      ],
-      "aggregatesTitle": "7. Agregados por jugador",
-      "aggregatesDesc": "La pestaña «Agregados de rivales» combina todos los partidos observados.",
-      "aggregatesItems": [
-        "Los jugadores se agrupan por nombre dentro de cada equipo, aunque cambien de dorsal: verás todos sus dorsales separados por comas.",
-        "Filtra por equipo local, equipo visitante, jugador y categoría; los filtros se combinan entre sí.",
-        "Se muestran medias por partido: minutos, puntos, tiros, rebotes, asistencias, valoración y +/-.",
-        "La fila final resume la media del conjunto filtrado."
-      ],
-      "excelTitle": "8. Excel",
-      "excelDesc": "Puedes sacar y meter datos masivamente con hojas de cálculo.",
-      "excelItems": [
-        "«Exportar Excel» descarga la sesión completa con las estadísticas de ambos equipos.",
-        "«Importar Excel» reemplaza los jugadores de la sesión con los datos del archivo.",
-        "«Plantilla» descarga una hoja vacía con el formato correcto para rellenar a mano."
-      ],
-      "licenseNote": "La importación con IA (imagen, PDF, Excel o texto) está disponible en los planes PRO y ENTERPRISE. El resto del módulo de rivales está incluido en todos los planes."
-    }
-  },
-  "roles": {
-	
-    "title": "Roles & Permissions Management",
-    "desc": "Learn how the role system works and how to assign permissions to your club members.",
-    "intro": "JoinSport uses a hierarchical role system to control who can do what inside a club or team. Each member can have one or more roles, and these determine their permissions.",
-    "hierarchyTitle": "🏛️ Role hierarchy",
-    "hierarchyDesc": "Roles are organized in levels. The higher the level, the more permissions over the club or team.",
-    "levels": {
-      "superAdmin": "👑 **Super Admin**: Full control over the entire application. Can manage users, clubs, teams and licenses. Does not belong to any specific club.",
-      "adminClub": "🛡️ **Club Admin (ADMIN_CLUB)**: Full control over a specific club. Can create and delete teams, manage members, assign roles and change club settings.",
-      "adminTeam": "🛠️ **Team Admin (ADMIN_TEAM)**: Manages a specific team. Can add or remove players, create training sessions, matches and manage the team's playbook.",
-      "coach": "🎓 **Coach (COACH)**: Can manage training sessions, matches, stats and playbook for the teams they're assigned to, but cannot manage the member roster.",
-      "assistant": "🤝 **Assistant (ASSISTANT)**: Can view and help with team tasks, but cannot modify the roster or delete important content.",
-      "player": "🏃 **Player (PLAYER)**: Can only view their team information, personal stats and confirm attendance to training sessions and matches."
-    },
-    "assignmentTitle": "📝 How to assign roles?",
-    "assignmentDesc": "Roles are assigned from the club or team management panel.",
-    "assignmentSteps": [
-      "**From the club:** Go to the club's 'Members' section and click 'Edit roles' next to the member. You can assign multiple roles and decide if they apply to the whole club or only to specific teams.",
-      "**From the team:** Go to the team's 'Members' section and click 'Roles' next to the member. Here you can assign specific roles for that team.",
-      "**Multiple roles:** A member can have several roles at once (e.g., COACH and PLAYER). Permissions are added up."
-    ],
-    "scopeTitle": "🌍 Role scope",
-    "scopeDesc": "When assigning a role from the club, you can choose between two scopes:",
-    "scopes": {
-      "all": "🌍 **Whole club**: The role applies to all teams in the club automatically. Useful for general administrators.",
-      "teams": "🏆 **Specific teams**: The role only applies to the teams you select. Useful for coaches who only manage one team."
-    },
-    "permissionsMatrixTitle": "⚙️ Permissions matrix",
-    "permissionsMatrixDesc": "Club admins can customize what each role can do in the club's permissions settings. Permissions are grouped by resources (teams, members, matches, payments, etc.) and actions (view, create, edit, delete).",
-    "permissionsTip": "💡 **Tip**: If you don't want to modify the matrix, system roles already come preconfigured with logical default permissions.",
-    "licenseTitle": "🎫 Licenses and roles",
-    "licenseDesc": "The license system (Beta, Free, Basic, Pro, Enterprise) combines with roles. A user with a Beta license also has a sport restriction: they can only view and manage teams of the assigned sport, regardless of their roles. SUPER_ADMIN is always exempt from this restriction."
-  },
-  "gettingStarted": {
-    "title": "Getting started",
-    "welcome": "Welcome to JoinSport. Here are the basics to get started.",
-    "step1": "1. Create a club or join an existing one.",
-    "step2": "2. Create a team within your club.",
-    "step3": "3. Add players to your team.",
-    "step4": "4. Start scheduling training sessions and matches."
-  },
-  "teams": {
-    "title": "Teams & Clubs",
-    "desc": "How to manage the structure of your sports entity."
-  },
-  "members": {
-    "title": "Member management",
-    "desc": "Learn how to invite players and assign roles."
-  },
-  "matches": {
-    "title": "Matches & stats",
-    "desc": "How to create matches and record live stats."
-  },
-  "training": {
-    "title": "Training & attendance",
-    "desc": "Plan sessions and track attendance."
-  },
-  "playbook": {
-    "title": "Tactical playbook",
-    "desc": "Design plays and tactics on the board."
-  },
-  "settings": {
-    "title": "Settings",
-    "desc": "Customize your account and app experience."
-  },
-  "stats": {
-      "title": "📊 Stats and sessions",
-      "intro": "In this section you'll learn how to create stats sessions, include them in training aggregates or use them in match stats.",
-      "createTitle": "📝 Create a stats session",
-      "createDesc": "Stats sessions let you record data from a match or a training.",
-      "createStep1": "Go to the team's **Stats** tab and click **New session**.",
-      "createStep2": "Fill in the name, date, session type (competition, friendly, training or other) and optionally the opponent.",
-      "createStep3": "When created, the player table will be empty. Click **Add player** to include the participants.",
-      "createStep4": "Fill in the 2-point, 3-point and free-throw attempts and makes. Points are calculated automatically.",
-      "editTitle": "✏️ Edit a session",
-      "editDesc": "You can change the name, date and player data at any time.",
-      "editStep1": "Click on the session from the **Sessions** tab.",
-      "editStep2": "Change the name or date and click **Save changes**.",
-      "editStep3": "Click any cell in the table to edit shots, rebounds, assists, etc. Changes are saved when leaving the field or pressing **Enter**.",
-      "editStep4": "If the session is closed, click **Reopen session** to edit it again.",
-      "trainingAggregateTitle": "🏋️ Include in training aggregate",
-      "trainingAggregateDesc": "You can mark a training-type session so its data is added to the team's training aggregate.",
-      "trainingAggregateStep1": "Open the session and turn on **Add to team aggregates**.",
-      "trainingAggregateStep2": "Go to **Stats → Training Aggregate** to see the combined data from all marked sessions.",
-      "trainingAggregateStep3": "You can filter by specific sessions in the **Training sessions** selector.",
-      "matchesAggregateTitle": "🏆 Use training in match stats",
-      "matchesAggregateDesc": "If you want to add training data to match stats, turn on the toggle in the **Match Aggregate** tab.",
-      "matchesAggregateStep1": "Go to **Stats → Match Aggregate** and turn on **Include trainings**.",
-      "matchesAggregateStep2": "A selector with the marked training sessions will appear. Select the ones you want to add.",
-      "matchesAggregateStep3": "Totals and charts will update with the selected match + training data.",
-      "filtersTitle": "🔎 Filters and trend chart",
-      "filtersDesc": "Filters let you narrow down the data you see in stats.",
-      "filtersStep1": "In **Match Aggregate**, matches are pre-selected by default. If you deselect all, the view empties.",
-      "filtersStep2": "In **Training Aggregate**, the selector shows only the sessions marked with the toggle.",
-      "filtersStep3": "In the **Trend** (evolution chart) you can group by match or by month and choose the metric (points, rebounds, FT%, 2P, 3P, etc.). The X axis shows the date, the opponent, the location (Home/Away) and the metric value."
-    }
+		"title": "📚 Help Center",
+		"subtitle": "Complete guide to get the most out of JoinSport",
+		"sidebarTitle": "Help topics",
+	    "noResults": "No results found",
+		"searchPlaceholder": "Search help...",
+		"topics": {
+		  "gettingStarted": "🚀 Getting started",
+		  "teams": "🛡️ Teams & Clubs",
+		  "members": "👥 Member management",
+		  "matches": "🏆 Matches & stats",
+		  "training": "🏋️ Training & attendance",
+		  "stats": "📊 Stats and sessions",
+		  "playbook": "📘 Tactical playbook",
+		  "settings": "⚙️ Settings",
+		  "roles": "🔐 Roles & permissions",
+		  "rivals": "Rival data (Scouting)"
+		},
+		"content": {
+			  "roles": {
+				"title": "Roles & Permissions Management",
+				"desc": "Learn how the role system works and how to assign permissions to your club members.",
+				"intro": "JoinSport uses a hierarchical role system to control who can do what inside a club or team. Each member can have one or more roles, and these determine their permissions.",
+				"hierarchyTitle": "🏛️ Role hierarchy",
+				"hierarchyDesc": "Roles are organized in levels. The higher the level, the more permissions over the club or team.",
+				"levels": {
+				  "superAdmin": "👑 **Super Admin**: Full control over the entire application. Can manage users, clubs, teams and licenses. Does not belong to any specific club.",
+				  "adminClub": "🛡️ **Club Admin (ADMIN_CLUB)**: Full control over a specific club. Can create and delete teams, manage members, assign roles and change club settings.",
+				  "adminTeam": "🛠️ **Team Admin (ADMIN_TEAM)**: Manages a specific team. Can add or remove players, create training sessions, matches and manage the team's playbook.",
+				  "coach": "🎓 **Coach (COACH)**: Can manage training sessions, matches, stats and playbook for the teams they're assigned to, but cannot manage the member roster.",
+				  "assistant": "🤝 **Assistant (ASSISTANT)**: Can view and help with team tasks, but cannot modify the roster or delete important content.",
+				  "player": "🏃 **Player (PLAYER)**: Can only view their team information, personal stats and confirm attendance to training sessions and matches."
+				},
+				"assignmentTitle": "📝 How to assign roles?",
+				"assignmentDesc": "Roles are assigned from the club or team management panel.",
+				"assignmentSteps": [
+				  "**From the club:** Go to the club's 'Members' section and click 'Edit roles' next to the member. You can assign multiple roles and decide if they apply to the whole club or only to specific teams.",
+				  "**From the team:** Go to the team's 'Members' section and click 'Roles' next to the member. Here you can assign specific roles for that team.",
+				  "**Multiple roles:** A member can have several roles at once (e.g., COACH and PLAYER). Permissions are added up."
+				],
+				"scopeTitle": "🌍 Role scope",
+				"scopeDesc": "When assigning a role from the club, you can choose between two scopes:",
+				"scopes": {
+				  "all": "🌍 **Whole club**: The role applies to all teams in the club automatically. Useful for general administrators.",
+				  "teams": "🏆 **Specific teams**: The role only applies to the teams you select. Useful for coaches who only manage one team."
+				},
+				"permissionsMatrixTitle": "⚙️ Permissions matrix",
+				"permissionsMatrixDesc": "Club admins can customize what each role can do in the club's permissions settings. Permissions are grouped by resources (teams, members, matches, payments, etc.) and actions (view, create, edit, delete).",
+				"permissionsTip": "💡 **Tip**: If you don't want to modify the matrix, system roles already come preconfigured with logical default permissions.",
+				"licenseTitle": "🎫 Licenses and roles",
+				"licenseDesc": "The license system (Beta, Free, Basic, Pro, Enterprise) combines with roles. A user with a Beta license also has a sport restriction: they can only view and manage teams of the assigned sport, regardless of their roles. SUPER_ADMIN is always exempt from this restriction."
+			  },
+			    "gettingStarted": {
+					"title": "Getting started",
+					"welcome": "Welcome to JoinSport. Here are the basics to get started.",
+					"step1": "1. Create a club or join an existing one.",
+					"step2": "2. Create a team within your club.",
+					"step3": "3. Add players to your team.",
+					"step4": "4. Start scheduling training sessions and matches."
+				  },
+			  "rivals": {
+				  "title": "Datos de rivales y scouting",
+				  "intro": "El módulo de rivales te permite analizar partidos de otros equipos: crea sesiones de scouting, importa actas desde imagen, PDF o Excel con ayuda de la IA y consulta agregados por jugador.",
+				  "sessionsTitle": "1. Sesiones de scouting",
+				  "sessionsDesc": "Cada sesión representa un partido observado entre un equipo local y un equipo visitante.",
+				  "sessionsSteps": [
+					"En «Datos Rivales» pulsa «+ Nueva sesión».",
+					"Elige o escribe el equipo local y el equipo visitante, además de categoría, fecha y tipo de partido.",
+					"Si un equipo ya tiene plantilla guardada, puedes cargarla automáticamente al crear la sesión.",
+					"Dentro de la sesión puedes editar cada estadística celda a celda; los totales y la valoración se recalculan al instante."
+				  ],
+				  "aiTitle": "2. Importación con IA (imagen, PDF, Excel o texto)",
+				  "aiDesc": "El botón «Importar acta con IA» abre el lector automático. La imagen nunca se sube: todo se procesa en tu dispositivo.",
+				  "aiSources": [
+					"Imagen o foto del acta: reconocimiento OCR de palabras y posiciones.",
+					"Cámara del dispositivo para capturar el acta en el momento.",
+					"PDF con texto: se extraen las palabras con sus coordenadas y se reconstruyen las filas.",
+					"Excel o CSV: cada fila de la hoja se convierte en una línea de texto con separadores.",
+					"Pegar texto: pega directamente el acta copiada de otra app sin usar ningún archivo."
+				  ],
+				  "limitsTitle": "3. Límites de análisis",
+				  "limitsDesc": "Para evitar procesados enormes o archivos incorrectos, puedes limitar cuánto se analiza.",
+				  "limitsItems": [
+					"Máximo de caracteres analizados (en miles).",
+					"Máximo de páginas de PDF.",
+					"Tamaño máximo por tipo de archivo (imagen, PDF, Excel).",
+					"Si el archivo supera el límite se analiza solo una parte y verás un aviso de «truncado»."
+				  ],
+				  "reviewTitle": "4. Revisión y decodificación",
+				  "reviewDesc": "Tras leer el archivo entras en la pantalla de revisión, con el texto reconstruido y todas las herramientas de ajuste.",
+				  "reviewItems": [
+					"Reconstrucción por filas: tolerancia de fila, separación de columnas, alineado y confianza mínima.",
+					"Editor de texto con separadores: corrige, inserta separadores o convierte espacios y tabuladores.",
+					"Asignación de columnas: indica qué métrica es cada columna (MIN, PTS, 2P, 3P, TL, REB, AST…).",
+					"Plantillas de columnas: guarda tu asignación y reutilízala con un clic; marca una como predeterminada.",
+					"Recorte de líneas: marca la primera y última línea a analizar; el resto queda atenuado y tachado pero no se borra.",
+					"Tabla final de jugadores con validaciones (duplicados, existentes, tiros imposibles) e importación."
+				  ],
+				   "cutTitle": "5. Recorte de líneas",
+				  "cutDesc": "Usa el recorte para ignorar cabeceras, totales o cualquier texto que no sean jugadores.",
+				  "cutSteps": [
+					"Pulsa «Marcar inicio» y haz clic en la primera línea de jugadores (en el texto o en la tabla de líneas).",
+					"Pulsa «Marcar fin» y haz clic en la última línea útil.",
+					"También puedes escribir los números de línea directamente en los campos Inicio y Fin.",
+					"Las líneas excluidas se ven atenuadas y tachadas: nunca se eliminan del texto.",
+					"«Restaurar todas» devuelve el análisis al texto completo."
+				  ],
+				  "templatesTitle": "6. Plantillas de columnas",
+				  "templatesDesc": "Una plantilla guarda el separador, la geometría de filas y la asignación de métricas de un tipo de acta.",
+				  "templatesItems": [
+					"Configura las columnas una vez y pulsa «Guardar» con un nombre (p. ej. «Acta FEB Júnior»).",
+					"La primera plantilla se marca como predeterminada y se aplica sola al leer cualquier archivo.",
+					"Con la estrella ★ eliges cuál es la predeterminada; con ↓ sobrescribes una plantilla con tu configuración actual.",
+					"Las plantillas son del equipo: cualquier entrenador del cuerpo técnico puede usarlas."
+				  ],
+				  "aggregatesTitle": "7. Agregados por jugador",
+				  "aggregatesDesc": "La pestaña «Agregados de rivales» combina todos los partidos observados.",
+				  "aggregatesItems": [
+					"Los jugadores se agrupan por nombre dentro de cada equipo, aunque cambien de dorsal: verás todos sus dorsales separados por comas.",
+					"Filtra por equipo local, equipo visitante, jugador y categoría; los filtros se combinan entre sí.",
+					"Se muestran medias por partido: minutos, puntos, tiros, rebotes, asistencias, valoración y +/-.",
+					"La fila final resume la media del conjunto filtrado."
+				  ],
+				  "excelTitle": "8. Excel",
+				  "excelDesc": "Puedes sacar y meter datos masivamente con hojas de cálculo.",
+				  "excelItems": [
+					"«Exportar Excel» descarga la sesión completa con las estadísticas de ambos equipos.",
+					"«Importar Excel» reemplaza los jugadores de la sesión con los datos del archivo.",
+					"«Plantilla» descarga una hoja vacía con el formato correcto para rellenar a mano."
+				  ],
+				  "licenseNote": "La importación con IA (imagen, PDF, Excel o texto) está disponible en los planes PRO y ENTERPRISE. El resto del módulo de rivales está incluido en todos los planes."
+				
+				},
+		  "teams": {
+			"title": "Teams & Clubs",
+			"desc": "How to manage the structure of your sports entity."
+		  },
+		  "members": {
+			"title": "Member management",
+			"desc": "Learn how to invite players and assign roles."
+		  },
+		  "matches": {
+			"title": "Matches & stats",
+			"desc": "How to create matches and record live stats."
+		  },
+		  "training": {
+			"title": "Training & attendance",
+			"desc": "Plan sessions and track attendance."
+		  },
+		  "playbook": {
+			"title": "Tactical playbook",
+			"desc": "Design plays and tactics on the board."
+		  },
+		  "settings": {
+			"title": "Settings",
+			"desc": "Customize your account and app experience."
+		  },
+		  "stats": {
+			  "title": "📊 Stats and sessions",
+			  "intro": "In this section you'll learn how to create stats sessions, include them in training aggregates or use them in match stats.",
+			  "createTitle": "📝 Create a stats session",
+			  "createDesc": "Stats sessions let you record data from a match or a training.",
+			  "createStep1": "Go to the team's **Stats** tab and click **New session**.",
+			  "createStep2": "Fill in the name, date, session type (competition, friendly, training or other) and optionally the opponent.",
+			  "createStep3": "When created, the player table will be empty. Click **Add player** to include the participants.",
+			  "createStep4": "Fill in the 2-point, 3-point and free-throw attempts and makes. Points are calculated automatically.",
+			  "editTitle": "✏️ Edit a session",
+			  "editDesc": "You can change the name, date and player data at any time.",
+			  "editStep1": "Click on the session from the **Sessions** tab.",
+			  "editStep2": "Change the name or date and click **Save changes**.",
+			  "editStep3": "Click any cell in the table to edit shots, rebounds, assists, etc. Changes are saved when leaving the field or pressing **Enter**.",
+			  "editStep4": "If the session is closed, click **Reopen session** to edit it again.",
+			  "trainingAggregateTitle": "🏋️ Include in training aggregate",
+			  "trainingAggregateDesc": "You can mark a training-type session so its data is added to the team's training aggregate.",
+			  "trainingAggregateStep1": "Open the session and turn on **Add to team aggregates**.",
+			  "trainingAggregateStep2": "Go to **Stats → Training Aggregate** to see the combined data from all marked sessions.",
+			  "trainingAggregateStep3": "You can filter by specific sessions in the **Training sessions** selector.",
+			  "matchesAggregateTitle": "🏆 Use training in match stats",
+			  "matchesAggregateDesc": "If you want to add training data to match stats, turn on the toggle in the **Match Aggregate** tab.",
+			  "matchesAggregateStep1": "Go to **Stats → Match Aggregate** and turn on **Include trainings**.",
+			  "matchesAggregateStep2": "A selector with the marked training sessions will appear. Select the ones you want to add.",
+			  "matchesAggregateStep3": "Totals and charts will update with the selected match + training data.",
+			  "filtersTitle": "🔎 Filters and trend chart",
+			  "filtersDesc": "Filters let you narrow down the data you see in stats.",
+			  "filtersStep1": "In **Match Aggregate**, matches are pre-selected by default. If you deselect all, the view empties.",
+			  "filtersStep2": "In **Training Aggregate**, the selector shows only the sessions marked with the toggle.",
+			  "filtersStep3": "In the **Trend** (evolution chart) you can group by match or by month and choose the metric (points, rebounds, FT%, 2P, 3P, etc.). The X axis shows the date, the opponent, the location (Home/Away) and the metric value."
+			}
 
-}
+		}
 },
   "Stats": {
     "title": "Stats for {team}",
@@ -1573,7 +1571,7 @@
       "monthTooltip": "Month: {month}"
     }
   },
- "UserProfile": {
+  "UserProfile": {
   "photo": {
   "title": "Player photo",
   "hint": "Shown on your profile, in stats tables and in team lists. Independent from your account photo.",
@@ -1792,7 +1790,7 @@
     }
   }
 },
-"Payments": {
+  "Payments": {
   "reminders": {
     "title": "▶️ Run payment reminders",
     "intro": "Reminders will be sent to players with pending payments for concepts that have reminders enabled.",
@@ -1830,8 +1828,7 @@
     }
   }
 },
-
- "Matches": {
+  "Matches": {
   "loading": "Loading matches...",
   "selectTeamTitle": "Select a team",
   "selectTeamDesc": "Choose a team from the top menu to view its matches",
@@ -1940,7 +1937,7 @@
   "errorCreate": "Error creating match"
 }
 }, 
- "Media": {
+  "Media": {
   "uploadFile": "Upload file",
   "uploading": "Uploading...",
   "tooLarge": "File exceeds the 10 MB limit",
@@ -1950,7 +1947,6 @@
   "remove": "Remove",
   "untitled": "File"
 }, 
-  
   "Library": {
     "tabMine": "My library",
     "tabShared": "Shared with me",
@@ -2121,8 +2117,51 @@
     "new": {
       "title": "📚 New library exercise"
     }
-
-  },
+  }, 
+  "Licenses":{
+		"label": "License",
+		"onlySuperAdmin": "Only a super admin can change the license",
+		"updating": "Updating...",
+		"updated": "License updated",
+		"updateError": "Could not update the license",
+		"sportLabel": "License sport",
+		"sportHint": "Applies only to Beta license",
+		"trialExpiry": "Trial expiry",
+		"trialExpiryHint": "Date when the trial period ends",
+		"types": {
+		  "BETA": "Beta",
+		  "FREE": "Free",
+		  "BASIC": "Basic",
+		  "PRO": "Pro",
+		  "ENTERPRISE": "Enterprise",
+		  "TRIAL": "Trial"		  
+		},
+		"accountTitle": "Your license",
+		"expiresOn": "Expires on",
+		"noExpiry": "No expiry date",
+		"expired": "Expired",
+		"active": "Active",
+		"daysRemaining": "{n, plural, =1{# day left} other{# days left}}",
+		"trialHint": "Trial license: full access for 6 months from registration. When it expires, choose a plan to keep using JoinSport.",
+		"periodHint": "Validity period of your license.",
+		"msgTrialActiveTitle": "Trial in progress",
+		"msgTrialActiveBody": "You have full access to JoinSport until {date}. {n} trial days left.",
+		"msgTrialSoonTitle": "Your trial expires soon",
+		"msgTrialSoonBody": "Only {n} days left. Choose a plan before {date} to keep your access.",
+		"msgTrialExpiredTitle": "Your trial period has ended",
+		"msgTrialExpiredBody": "Your trial expired on {date}. App access is blocked until you choose a plan. Your data is kept intact.",
+		"msgTrialNoExpiryTitle": "Trial with no end date",
+		"msgTrialNoExpiryBody": "Your administrator has enabled a trial with no expiry.",
+		"msgBetaTitle": "Beta license",
+		"msgBetaBody": "Beta license limited to a single sport. No expiry date.",
+		"msgActiveTitle": "License active",
+		"msgActiveBody": "Your {type} license is active and has no expiry date.",
+		"msgActiveWithExpiryBody": "Your {type} license is active until {date}.",
+		"viewPlans": "View plans & pricing",
+		"contactSupport": "Contact support",
+		"startedOn": "Started",
+		"daysLeftLabel": "Days left"
+		  },
   "Players": {
   "stats": {
     "loadingPage": "Loading player stats...",
@@ -2208,7 +2247,7 @@
     }
   }
 },
-"Clubs": {
+  "Clubs": {
   "redirecting": "Redirecting to My Clubs...",
   "detail": {
     "loadingClub": "Loading club...",
@@ -2388,7 +2427,7 @@
     "member": "👤 Member"
   }
 },
-"Seasons": {
+  "Seasons": {
   "list": {
     "loading": "Loading plans...",
     "selectTeamTitle": "Select a team",
@@ -2531,7 +2570,7 @@
 }
   }
 },
-"Playbook": {
+  "Playbook": {
   "list": {
     "loading": "Loading playbook...",
     "selectTeamTitle": "Select a team",
@@ -3456,7 +3495,7 @@
       "saveOpponents": "Save {n} opponents"
     }
   },
-"MenuTabs": {
+  "MenuTabs": {
   "home": "🏠 Home",
   "team": "🏆 Team",
   "sessions": "🏋️ Training",
@@ -3477,7 +3516,7 @@
   "payments": "💰 Payments",
   "myPayments": "💰 Payments"
 },
-"Pricing": {
+  "Pricing": {
   "title": "Plans & pricing",
   "subtitle": "Choose the plan that fits your club.",
   "pendingPrice": "Coming soon",
@@ -3487,7 +3526,7 @@
     "ENTERPRISE": "Enterprise", "ENTERPRISEDesc": "Clubs with multiple teams."
   }
 },
-"Rivals": {
+  "Rivals": {
 	    "viewMode": "View",
     "viewModeTotal": "Totals",
     "viewModePerMatch": "Per game",
@@ -3542,57 +3581,12 @@
 		"templateDefaultMark": "★"
     }
   },
-  "Licenses": {
-    "label": "License",
-    "onlySuperAdmin": "Only a super admin can change the license",
-    "updating": "Updating...",
-    "updated": "License updated",
-    "updateError": "Could not update the license",
-	"sportLabel": "License sport",
-    "sportHint": "Applies only to Beta license",
-	"trialExpiry": "Trial expiry",
-	"trialExpiryHint": "Date when the trial period ends",
-    "types": {
-      "BETA": "Beta",
-      "FREE": "Free",
-      "BASIC": "Basic",
-      "PRO": "Pro",
-      "ENTERPRISE": "Enterprise",
-	  "TRIAL": "Trial"
-	  
-    },
-	"accountTitle": "Your license",
-"expiresOn": "Expires on",
-"noExpiry": "No expiry date",
-"expired": "Expired",
-"active": "Active",
-"daysRemaining": "{n, plural, =1{# day left} other{# days left}}",
-"trialHint": "Trial license: full access for 6 months from registration. When it expires, choose a plan to keep using JoinSport.",
-"periodHint": "Validity period of your license.",
-"msgTrialActiveTitle": "Trial in progress",
-"msgTrialActiveBody": "You have full access to JoinSport until {date}. {n} trial days left.",
-"msgTrialSoonTitle": "Your trial expires soon",
-"msgTrialSoonBody": "Only {n} days left. Choose a plan before {date} to keep your access.",
-"msgTrialExpiredTitle": "Your trial period has ended",
-"msgTrialExpiredBody": "Your trial expired on {date}. App access is blocked until you choose a plan. Your data is kept intact.",
-"msgTrialNoExpiryTitle": "Trial with no end date",
-"msgTrialNoExpiryBody": "Your administrator has enabled a trial with no expiry.",
-"msgBetaTitle": "Beta license",
-"msgBetaBody": "Beta license limited to a single sport. No expiry date.",
-"msgActiveTitle": "License active",
-"msgActiveBody": "Your {type} license is active and has no expiry date.",
-"msgActiveWithExpiryBody": "Your {type} license is active until {date}.",
-"viewPlans": "View plans & pricing",
-"contactSupport": "Contact support",
-"startedOn": "Started",
-"daysLeftLabel": "Days left"
-  },
   "TrialExpired": {
   "title": "Your trial period has ended",
   "body": "Your 6-month trial has finished. To keep using JoinSport, choose a license plan.",
   "cta": "View plans & pricing"
 },
-    "Attendance": {
+  "Attendance": {
     "report": {
       "loading": "Loading report...",
       "errorLoad": "Could not load statistics",
