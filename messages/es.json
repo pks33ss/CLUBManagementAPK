@@ -583,7 +583,8 @@
       "stats": "📊 Estadísticas y sesiones",
       "playbook": "📘 Playbook táctico",
       "settings": "⚙️ Ajustes",
-      "roles": "🔐 Roles y permisos"
+      "roles": "🔐 Roles y permisos",
+	  "rivals": "Datos de rivales (Scouting)"
     },
     "content": {
       "roles": {
@@ -627,6 +628,78 @@
         "step3": "3. Añade jugadores a tu equipo.",
         "step4": "4. Empieza a programar entrenamientos y partidos."
       },
+	      "rivals": {
+      "title": "Datos de rivales y scouting",
+      "intro": "El módulo de rivales te permite analizar partidos de otros equipos: crea sesiones de scouting, importa actas desde imagen, PDF o Excel con ayuda de la IA y consulta agregados por jugador.",
+      "sessionsTitle": "1. Sesiones de scouting",
+      "sessionsDesc": "Cada sesión representa un partido observado entre un equipo local y un equipo visitante.",
+      "sessionsSteps": [
+        "En «Datos Rivales» pulsa «+ Nueva sesión».",
+        "Elige o escribe el equipo local y el equipo visitante, además de categoría, fecha y tipo de partido.",
+        "Si un equipo ya tiene plantilla guardada, puedes cargarla automáticamente al crear la sesión.",
+        "Dentro de la sesión puedes editar cada estadística celda a celda; los totales y la valoración se recalculan al instante."
+      ],
+      "aiTitle": "2. Importación con IA (imagen, PDF, Excel o texto)",
+      "aiDesc": "El botón «Importar acta con IA» abre el lector automático. La imagen nunca se sube: todo se procesa en tu dispositivo.",
+      "aiSources": [
+        "Imagen o foto del acta: reconocimiento OCR de palabras y posiciones.",
+        "Cámara del dispositivo para capturar el acta en el momento.",
+        "PDF con texto: se extraen las palabras con sus coordenadas y se reconstruyen las filas.",
+        "Excel o CSV: cada fila de la hoja se convierte en una línea de texto con separadores.",
+        "Pegar texto: pega directamente el acta copiada de otra app sin usar ningún archivo."
+      ],
+      "limitsTitle": "3. Límites de análisis",
+      "limitsDesc": "Para evitar procesados enormes o archivos incorrectos, puedes limitar cuánto se analiza.",
+      "limitsItems": [
+        "Máximo de caracteres analizados (en miles).",
+        "Máximo de páginas de PDF.",
+        "Tamaño máximo por tipo de archivo (imagen, PDF, Excel).",
+        "Si el archivo supera el límite se analiza solo una parte y verás un aviso de «truncado»."
+      ],
+      "reviewTitle": "4. Revisión y decodificación",
+      "reviewDesc": "Tras leer el archivo entras en la pantalla de revisión, con el texto reconstruido y todas las herramientas de ajuste.",
+      "reviewItems": [
+        "Reconstrucción por filas: tolerancia de fila, separación de columnas, alineado y confianza mínima.",
+        "Editor de texto con separadores: corrige, inserta separadores o convierte espacios y tabuladores.",
+        "Asignación de columnas: indica qué métrica es cada columna (MIN, PTS, 2P, 3P, TL, REB, AST…).",
+        "Plantillas de columnas: guarda tu asignación y reutilízala con un clic; marca una como predeterminada.",
+        "Recorte de líneas: marca la primera y última línea a analizar; el resto queda atenuado y tachado pero no se borra.",
+        "Tabla final de jugadores con validaciones (duplicados, existentes, tiros imposibles) e importación."
+      ],
+      "cutTitle": "5. Recorte de líneas",
+      "cutDesc": "Usa el recorte para ignorar cabeceras, totales o cualquier texto que no sean jugadores.",
+      "cutSteps": [
+        "Pulsa «Marcar inicio» y haz clic en la primera línea de jugadores (en el texto o en la tabla de líneas).",
+        "Pulsa «Marcar fin» y haz clic en la última línea útil.",
+        "También puedes escribir los números de línea directamente en los campos Inicio y Fin.",
+        "Las líneas excluidas se ven atenuadas y tachadas: nunca se eliminan del texto.",
+        "«Restaurar todas» devuelve el análisis al texto completo."
+      ],
+      "templatesTitle": "6. Plantillas de columnas",
+      "templatesDesc": "Una plantilla guarda el separador, la geometría de filas y la asignación de métricas de un tipo de acta.",
+      "templatesItems": [
+        "Configura las columnas una vez y pulsa «Guardar» con un nombre (p. ej. «Acta FEB Júnior»).",
+        "La primera plantilla se marca como predeterminada y se aplica sola al leer cualquier archivo.",
+        "Con la estrella ★ eliges cuál es la predeterminada; con ↓ sobrescribes una plantilla con tu configuración actual.",
+        "Las plantillas son del equipo: cualquier entrenador del cuerpo técnico puede usarlas."
+      ],
+      "aggregatesTitle": "7. Agregados por jugador",
+      "aggregatesDesc": "La pestaña «Agregados de rivales» combina todos los partidos observados.",
+      "aggregatesItems": [
+        "Los jugadores se agrupan por nombre dentro de cada equipo, aunque cambien de dorsal: verás todos sus dorsales separados por comas.",
+        "Filtra por equipo local, equipo visitante, jugador y categoría; los filtros se combinan entre sí.",
+        "Se muestran medias por partido: minutos, puntos, tiros, rebotes, asistencias, valoración y +/-.",
+        "La fila final resume la media del conjunto filtrado."
+      ],
+      "excelTitle": "8. Excel",
+      "excelDesc": "Puedes sacar y meter datos masivamente con hojas de cálculo.",
+      "excelItems": [
+        "«Exportar Excel» descarga la sesión completa con las estadísticas de ambos equipos.",
+        "«Importar Excel» reemplaza los jugadores de la sesión con los datos del archivo.",
+        "«Plantilla» descarga una hoja vacía con el formato correcto para rellenar a mano."
+      ],
+      "licenseNote": "La importación con IA (imagen, PDF, Excel o texto) está disponible en los planes PRO y ENTERPRISE. El resto del módulo de rivales está incluido en todos los planes."
+    },
       "teams": {
         "title": "Equipos y Clubes",
         "desc": "Cómo gestionar la estructura de tu entidad deportiva."
@@ -1546,6 +1619,11 @@
     "sessionSaveChanges": "Guardar cambios",
     "closeSessionButton": "Cerrar sesión",
     "closeSessionConfirm": "¿Seguro que quieres cerrar esta sesión? Ya no podrás editarla hasta que la reabras.",
+	    "viewMode": "Vista",
+    "viewModeTotal": "Totales",
+    "viewModePerMatch": "Por partido",
+    "perMatchAvg": "Media por partido",
+
     "save": {
       "unsavedCount": "{n, plural, one {# fila sin guardar} other {# filas sin guardar}}",
       "saveChanges": "💾 Guardar cambios",
@@ -1740,7 +1818,11 @@
       "tc": "TC",
     "threeP": "3P",
     "twoP": "2P",
-    "valuation": "VAL"
+    "valuation": "VAL",
+      "minTotal": "Total Min",
+      "ptsTotal": "Total Pts",
+      "minPerMatch": "Min/G",
+      "ptsPerMatch": "Pts/G"
    
 	  
     },
@@ -2094,6 +2176,9 @@
   "number": "Dorsal",
   "position": "Posición",
   "name": "Nombre",
+      "viewMode": "Vista",
+    "viewModeTotal": "Totales",
+    "viewModePerMatch": "Por partido",
    "imageImport": {
       "button": "Importar (IA)",
       "title": "Importar jugadores desde imagen",

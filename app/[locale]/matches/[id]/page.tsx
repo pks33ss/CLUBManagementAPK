@@ -147,21 +147,21 @@ export default function MatchDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<Tab>('callups')
 
-
-const fetchMatch = async () => {
-  try {
-    invalidateCache(`/matches/${matchId}`)          // ← añadir
-    const res = await api.get(`/matches/${matchId}`)
-    setMatch(res.data)
-    setError(null)
-  } catch (err: any) {
-    if (err.response?.status === 404) setError(t('errorNotFound'))
-    else if (err.response?.status === 403) setError(t('errorAccess'))
-    else setError(t('errorLoad'))
-  } finally {
-    setLoading(false)
+  const fetchMatch = async () => {
+    try {
+      invalidateCache(`/matches/${matchId}`)
+      const res = await api.get(`/matches/${matchId}`)
+      setMatch(res.data)
+      setError(null)
+    } catch (err: any) {
+      if (err.response?.status === 404) setError(t('errorNotFound'))
+      else if (err.response?.status === 403) setError(t('errorAccess'))
+      else setError(t('errorLoad'))
+    } finally {
+      setLoading(false)
+    }
   }
-}
+
   useEffect(() => {
     const token = localStorage.getItem('token')
     if (!token) {
@@ -223,7 +223,7 @@ const fetchMatch = async () => {
           </p>
         </div>
 
-       <LiveStreamTab match={match} onUpdate={fetchMatch} />
+        <LiveStreamTab match={match} onUpdate={fetchMatch} />
 
         <div className="text-center pt-8 border-t border-border-subtle mt-8">
           <p className="text-sm text-text-muted">

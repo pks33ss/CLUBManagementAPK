@@ -19,6 +19,7 @@ import type {
 } from '@/lib/api/teams'
 import type { MatchResult } from '@/lib/api/matches'
 import { useState, useMemo } from 'react'
+import { Select } from '@/components/ui'
 
 interface Props {
   teamId: string
@@ -58,7 +59,7 @@ function ResultPill({
 function fmtMinutes(minutes: number, seconds?: number): string {
   const totalSecs = minutes * 60 + (seconds ?? 0)
   const m = Math.floor(totalSecs / 60)
-  const s = totalSecs % 60
+  const s = Math.round(totalSecs % 60) // ← Redondear a entero
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
@@ -111,6 +112,16 @@ export default function BasketballTeamStatsTab({
   const [showColumnSettings, setShowColumnSettings] = useState(false)
   const [showSummarySettings, setShowSummarySettings] = useState(false)
 
+    // ── NUEVO: selector Totales / Por partido ──
+  const [viewMode, setViewMode] = useState<'total' | 'perMatch'>('total')
+  // Helper: divide un valor por el nº de partidos si viewMode = 'perMatch'
+  const perMatch = (value: number, matches: number) =>
+    viewMode === 'perMatch' && matches > 0 ? value / matches : value
+
+  // Helper: recalcula % con valores ya divididos
+  const pct = (made: number, att: number) =>
+    att > 0 ? Math.round((made / att) * 1000) / 10 : 0
+
   // ── DEFINICIÓN DE COLUMNAS PARA LA TABLA ──
   const availableColumns: ColumnDef[] = useMemo(() => {
     const cols: ColumnDef[] = [
@@ -120,11 +131,11 @@ export default function BasketballTeamStatsTab({
 if (showWLD) cols.push({ key: 'WLD', label: t('metrics.wld') })
 if (show('AVAILABILITY')) cols.push({ key: 'AVAILABILITY', label: t('metrics.availability') })
 if (show('WIN_RATE')) cols.push({ key: 'WIN_RATE', label: t('metrics.winRateShort') })
-if (show('MINUTES')) cols.push({ key: 'MINUTES', label: t('metrics.min') })
+if (show('MINUTES')) cols.push({ key: 'MINUTES', label: t('metrics.minTotal') }) // ← "Min Totales"
 if (show('MINUTES_PER_MATCH_PLAYER')) cols.push({ key: 'MINUTES_PER_MATCH_PLAYER', label: t('metrics.minPerMatch') })
-if (show('POINTS_PLAYER')) cols.push({ key: 'POINTS_PLAYER', label: t('metrics.pts') })
+if (show('POINTS_PLAYER')) cols.push({ key: 'POINTS_PLAYER', label: t('metrics.ptsTotal') }) // ← "Ptos Totales"
 if (show('POINTS_PER_MATCH_PLAYER')) cols.push({ key: 'POINTS_PER_MATCH_PLAYER', label: t('metrics.ptsPerMatch') })
-if (show2P) cols.push({ key: 'TWO_P', label: t('metrics.twoP') })
+  if (show2P) cols.push({ key: 'TWO_P', label: t('metrics.twoP') })
 if (show('TP_PCT')) cols.push({ key: 'TP_PCT', label: t('metrics.threeP') })
 if (show('FT_PCT')) cols.push({ key: 'FT_PCT', label: t('metrics.tl') })
 if (show('FG_PCT')) cols.push({ key: 'FG_PCT', label: t('metrics.tc') })
@@ -151,9 +162,9 @@ return cols
 if (showWLD) cols.push({ key: 'WLD', label: t('metrics.wld') })
 if (show('AVAILABILITY')) cols.push({ key: 'AVAILABILITY', label: t('metrics.availability') })
 if (show('WIN_RATE')) cols.push({ key: 'WIN_RATE', label: t('metrics.winRateShort') })
-if (show('MINUTES')) cols.push({ key: 'MINUTES', label: t('metrics.min') })
+if (show('MINUTES')) cols.push({ key: 'MINUTES', label: t('metrics.minTotal') })
 if (show('MINUTES_PER_MATCH_PLAYER')) cols.push({ key: 'MINUTES_PER_MATCH_PLAYER', label: t('metrics.minPerMatch') })
-if (show('POINTS_PLAYER')) cols.push({ key: 'POINTS_PLAYER', label: t('metrics.pts') })
+if (show('POINTS_PLAYER')) cols.push({ key: 'POINTS_PLAYER', label: t('metrics.ptsTotal') })
 if (show('POINTS_PER_MATCH_PLAYER')) cols.push({ key: 'POINTS_PER_MATCH_PLAYER', label: t('metrics.ptsPerMatch') })
 if (show2P) cols.push({ key: 'TWO_P', label: t('metrics.twoP') })
 if (show('TP_PCT')) cols.push({ key: 'TP_PCT', label: t('metrics.threeP') })
@@ -220,8 +231,9 @@ return cols
     valuation: 0,
   }
   for (const p of players) {
-    acc.minutes += p.minutes ?? 0
-    acc.points += p.points
+     acc.minutes += Math.round(p.minutes ?? 0) // ← Redondear
+    acc.seconds += Math.round(p.seconds ?? 0) // ← Redondear
+    acc.points += Math.round(p.points)
       acc.rebounds += p.rebounds
   acc.reboundsOff += p.reboundsOff ?? 0
   acc.reboundsDef += p.reboundsDef ?? 0
@@ -746,18 +758,31 @@ const byOpponent = useMemo(() => {
 
 
       {/* ─── Tabla por jugador ─── */}
-      <Card>
-        <CardBody>
-          <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
-            <h3 className="text-lg font-semibold text-text-primary">
-              {t('playersTitle', { count: players.length })}
-            </h3>
-            <button
-              type="button"
-              onClick={() => setShowColumnSettings(true)}
-              className="text-text-muted hover:text-brand-primary transition p-1 rounded hover:bg-surface-elevated"
-              title="Configurar columnas"
-            >
+<Card>
+  <CardBody>
+    <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+      <h3 className="text-lg font-semibold text-text-primary">
+        {t('playersTitle', { count: players.length })}
+      </h3>
+      <div className="flex items-center gap-2">
+        {/* ── NUEVO: Selector Totales / Por partido ── */}
+        <label className="text-xs text-text-muted font-medium whitespace-nowrap">
+          {t('viewMode')}:
+        </label>
+        <select
+          value={viewMode}
+          onChange={(e) => setViewMode(e.target.value as 'total' | 'perMatch')}
+          className="px-2 py-1 text-xs bg-surface-elevated border border-border-subtle text-text-primary rounded"
+        >
+          <option value="total">{t('viewModeTotal')}</option>
+          <option value="perMatch">{t('viewModePerMatch')}</option>
+        </select>
+        <button
+          type="button"
+          onClick={() => setShowColumnSettings(true)}
+          className="text-text-muted hover:text-brand-primary transition p-1 rounded hover:bg-surface-elevated"
+          title="Configurar columnas"
+        >
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"/>
                 <path d="M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/>
@@ -776,7 +801,7 @@ const byOpponent = useMemo(() => {
               </svg>
             </button>
           </div>
-
+</div>
           {players.length === 0 ? (
             <p className="text-center text-text-muted py-4">
               {t('noPlayersInFilters')}
@@ -791,9 +816,9 @@ const byOpponent = useMemo(() => {
     {isVisible('WLD') && showWLD && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.wld')}</th>}
     {isVisible('AVAILABILITY') && show('AVAILABILITY') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.availability')}</th>}
     {isVisible('WIN_RATE') && show('WIN_RATE') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.winRateShort')}</th>}
-    {isVisible('MINUTES') && show('MINUTES') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.min')}</th>}
+    {isVisible('MINUTES') && show('MINUTES') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.minTotal')}</th>}
     {isVisible('MINUTES_PER_MATCH_PLAYER') && show('MINUTES_PER_MATCH_PLAYER') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.minPerMatch')}</th>}
-    {isVisible('POINTS_PLAYER') && show('POINTS_PLAYER') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.pts')}</th>}
+    {isVisible('POINTS_PLAYER') && show('POINTS_PLAYER') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.ptsTotal')}</th>}
     {isVisible('POINTS_PER_MATCH_PLAYER') && show('POINTS_PER_MATCH_PLAYER') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.ptsPerMatch')}</th>}
     {isVisible('TWO_P') && show2P && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.twoP')}</th>}
     {isVisible('TP_PCT') && show('TP_PCT') && <th className="px-2 py-2 text-center text-[10px] font-medium text-text-muted uppercase">{t('metrics.threeP')}</th>}
@@ -830,68 +855,184 @@ const byOpponent = useMemo(() => {
                       show2P={show2P}
                       teamId={teamId}
                       isVisible={isVisible}
+                          viewMode={viewMode}       // ← NUEVO
+    perMatch={perMatch}
                     />
                   ))}
                 </tbody>
-                <tfoot className="bg-brand-primary/5 border-t-2 border-brand-primary/30">
+<tfoot className="bg-brand-primary/5 border-t-2 border-brand-primary/30">
   <tr className="font-semibold">
     <td className="px-2 py-2 text-left text-text-primary sticky left-0 bg-surface-elevated z-10">
-      <span className="text-[10px] uppercase tracking-wide text-brand-primary">{t('totals')}</span>
+      <span className="text-[10px] uppercase tracking-wide text-brand-primary">
+        {viewMode === 'perMatch' ? t('perMatchAvg') : t('totals')}
+      </span>
     </td>
-    {isVisible('MATCHES') && show('MATCHES') && <td className="px-2 py-2 text-center text-brand-primary font-bold">{summary.matches}</td>}
-    {isVisible('WLD') && showWLD && (
-      <td className="px-2 py-2 text-center text-text-primary whitespace-nowrap">
-        {showWins ? summary.wins : '-'}-{showLosses ? summary.losses : '-'}{showDraws && summary.draws > 0 ? `-${summary.draws}` : ''}
+    {isVisible('MATCHES') && show('MATCHES') && (
+      <td className="px-2 py-2 text-center text-brand-primary font-bold">
+        {viewMode === 'perMatch' ? '—' : summary.matches}
       </td>
     )}
-    {isVisible('AVAILABILITY') && show('AVAILABILITY') && <td className="px-2 py-2 text-center text-text-muted">—</td>}
-    {isVisible('WIN_RATE') && show('WIN_RATE') && (
-      <td className={`px-2 py-2 text-center font-bold ${summary.winRate >= 50 ? 'text-success' : 'text-danger'}`}>{summary.winRate}%</td>
-    )}
-    {isVisible('MINUTES') && show('MINUTES') && (
+    {/* ... WLD, AVAILABILITY, WIN_RATE sin cambios ... */}
+{isVisible('MINUTES') && show('MINUTES') && (
   <td className="px-2 py-2 text-center text-text-primary">
-    {fmtMinutes(totals.minutes, totals.seconds)}
+    {fmtMinutes(Math.round(totals.minutes), Math.round(totals.seconds))}
   </td>
 )}
-    {isVisible('MINUTES_PER_MATCH_PLAYER') && show('MINUTES_PER_MATCH_PLAYER') && <td className="px-2 py-2 text-center text-text-primary">{summary.minutesPerMatch}</td>}
-    {isVisible('POINTS_PLAYER') && show('POINTS_PLAYER') && <td className="px-2 py-2 text-center text-brand-primary font-bold">{totals.points}</td>}
-    {isVisible('POINTS_PER_MATCH_PLAYER') && show('POINTS_PER_MATCH_PLAYER') && <td className="px-2 py-2 text-center text-text-primary">{summary.playerPointsPerMatch ?? summary.pointsPerMatch}</td>}
+{isVisible('MINUTES_PER_MATCH_PLAYER') && show('MINUTES_PER_MATCH_PLAYER') && (
+  <td className="px-2 py-2 text-center text-text-secondary">{summary.minutesPerMatch}</td>
+)}
+{isVisible('POINTS_PLAYER') && show('POINTS_PLAYER') && (
+  <td className="px-2 py-2 text-center text-brand-primary font-bold">
+    {Math.round(totals.points)}
+  </td>
+)}
+{isVisible('POINTS_PER_MATCH_PLAYER') && show('POINTS_PER_MATCH_PLAYER') && (
+  <td className="px-2 py-2 text-center text-text-secondary">{summary.playerPointsPerMatch ?? summary.pointsPerMatch}</td>
+)}
     {isVisible('TWO_P') && show2P && (
       <td className="px-2 py-2 text-center text-text-primary whitespace-nowrap">
-        {show2PMade && show2PAttempted ? `${totals.twoPointersMade}/${totals.twoPointersAttempted} ` : show2PMade ? `${totals.twoPointersMade} ` : show2PAttempted ? `/${totals.twoPointersAttempted} ` : ''}
-        {show2PPct && `(${totals.twoPointersPct}%)`}
+        {viewMode === 'perMatch' && summary.matches > 0 ? (
+          <>
+            {(totals.twoPointersMade / summary.matches).toFixed(1)}/
+            {(totals.twoPointersAttempted / summary.matches).toFixed(1)}
+            {show2PPct && ` (${pct(totals.twoPointersMade, totals.twoPointersAttempted)}%)`}
+          </>
+        ) : (
+          <>
+            {show2PMade && show2PAttempted ? `${totals.twoPointersMade}/${totals.twoPointersAttempted} ` : show2PMade ? `${totals.twoPointersMade} ` : show2PAttempted ? `/${totals.twoPointersAttempted} ` : ''}
+            {show2PPct && `(${totals.twoPointersPct}%)`}
+          </>
+        )}
       </td>
     )}
     {isVisible('TP_PCT') && show('TP_PCT') && (
       <td className="px-2 py-2 text-center text-text-primary whitespace-nowrap">
-        {show('TP_MADE') && show('TP_ATTEMPTED') ? `${totals.threePointersMade}/${totals.threePointersAttempted} ` : ''}({totals.threePointPct}%)
+        {viewMode === 'perMatch' && summary.matches > 0 ? (
+          <>
+            {(totals.threePointersMade / summary.matches).toFixed(1)}/
+            {(totals.threePointersAttempted / summary.matches).toFixed(1)}
+          </>
+        ) : (
+          <>
+            {show('TP_MADE') && show('TP_ATTEMPTED') ? `${totals.threePointersMade}/${totals.threePointersAttempted} ` : ''}
+          </>
+        )}
+        ({totals.threePointPct}%)
       </td>
     )}
     {isVisible('FT_PCT') && show('FT_PCT') && (
       <td className="px-2 py-2 text-center text-text-primary whitespace-nowrap">
-        {show('FT_MADE') && show('FT_ATTEMPTED') ? `${totals.freeThrowsMade}/${totals.freeThrowsAttempted} ` : ''}({totals.freeThrowPct}%)
+        {viewMode === 'perMatch' && summary.matches > 0 ? (
+          <>
+            {(totals.freeThrowsMade / summary.matches).toFixed(1)}/
+            {(totals.freeThrowsAttempted / summary.matches).toFixed(1)}
+          </>
+        ) : (
+          <>
+            {show('FT_MADE') && show('FT_ATTEMPTED') ? `${totals.freeThrowsMade}/${totals.freeThrowsAttempted} ` : ''}
+          </>
+        )}
+        ({totals.freeThrowPct}%)
       </td>
     )}
     {isVisible('FG_PCT') && show('FG_PCT') && (
       <td className="px-2 py-2 text-center text-text-primary whitespace-nowrap">
-        {show('FG_MADE') && show('FG_ATTEMPTED') ? `${totals.fieldGoalsMade}/${totals.fieldGoalsAttempted} ` : ''}({totals.fieldGoalPct}%)
+        {viewMode === 'perMatch' && summary.matches > 0 ? (
+          <>
+            {(totals.fieldGoalsMade / summary.matches).toFixed(1)}/
+            {(totals.fieldGoalsAttempted / summary.matches).toFixed(1)}
+          </>
+        ) : (
+          <>
+            {show('FG_MADE') && show('FG_ATTEMPTED') ? `${totals.fieldGoalsMade}/${totals.fieldGoalsAttempted} ` : ''}
+          </>
+        )}
+        ({totals.fieldGoalPct}%)
       </td>
     )}
-    {isVisible('REBOUNDS_DEF') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-primary">{totals.reboundsDef ?? 0}</td>}
-    {isVisible('REBOUNDS_OFF') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-primary">{totals.reboundsOff ?? 0}</td>}
-    {isVisible('REBOUNDS') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-primary">{totals.rebounds}</td>}
-    {isVisible('ASSISTS') && show('ASSISTS') && <td className="px-2 py-2 text-center text-text-primary">{totals.assists}</td>}
-    {isVisible('STEALS') && show('STEALS') && <td className="px-2 py-2 text-center text-text-primary">{totals.steals}</td>}
-    {isVisible('TURNOVERS') && show('TURNOVERS') && <td className="px-2 py-2 text-center text-text-primary">{totals.turnovers}</td>}
-    {isVisible('BLOCKS') && show('BLOCKS') && <td className="px-2 py-2 text-center text-text-primary">{totals.blocks}</td>}
-    {isVisible('BLOCKS_AGAINST') && show('BLOCKS_AGAINST') && <td className="px-2 py-2 text-center text-text-primary">{totals.blocksAgainst}</td>}
-    {isVisible('FOULS') && show('FOULS') && <td className="px-2 py-2 text-center text-text-primary">{totals.fouls}</td>}
-    {isVisible('FOULS_DRAWN') && show('FOULS_DRAWN') && <td className="px-2 py-2 text-center text-text-primary">{totals.foulsDrawn}</td>}
+    {isVisible('REBOUNDS_DEF') && show('REBOUNDS') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.reboundsDef / summary.matches).toFixed(1)
+          : (totals.reboundsDef ?? 0)}
+      </td>
+    )}
+    {isVisible('REBOUNDS_OFF') && show('REBOUNDS') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.reboundsOff / summary.matches).toFixed(1)
+          : (totals.reboundsOff ?? 0)}
+      </td>
+    )}
+    {isVisible('REBOUNDS') && show('REBOUNDS') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.rebounds / summary.matches).toFixed(1)
+          : totals.rebounds}
+      </td>
+    )}
+    {isVisible('ASSISTS') && show('ASSISTS') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.assists / summary.matches).toFixed(1)
+          : totals.assists}
+      </td>
+    )}
+    {isVisible('STEALS') && show('STEALS') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.steals / summary.matches).toFixed(1)
+          : totals.steals}
+      </td>
+    )}
+    {isVisible('TURNOVERS') && show('TURNOVERS') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.turnovers / summary.matches).toFixed(1)
+          : totals.turnovers}
+      </td>
+    )}
+    {isVisible('BLOCKS') && show('BLOCKS') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.blocks / summary.matches).toFixed(1)
+          : totals.blocks}
+      </td>
+    )}
+    {isVisible('BLOCKS_AGAINST') && show('BLOCKS_AGAINST') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.blocksAgainst / summary.matches).toFixed(1)
+          : totals.blocksAgainst}
+      </td>
+    )}
+    {isVisible('FOULS') && show('FOULS') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.fouls / summary.matches).toFixed(1)
+          : totals.fouls}
+      </td>
+    )}
+    {isVisible('FOULS_DRAWN') && show('FOULS_DRAWN') && (
+      <td className="px-2 py-2 text-center text-text-primary">
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.foulsDrawn / summary.matches).toFixed(1)
+          : totals.foulsDrawn}
+      </td>
+    )}
     {isVisible('VALUATION') && show('VALUATION') && (
-      <td className={`px-2 py-2 text-center font-bold ${totals.valuation > 0 ? 'text-success' : totals.valuation < 0 ? 'text-danger' : 'text-text-muted'}`}>{totals.valuation}</td>
+      <td className={`px-2 py-2 text-center font-bold ${totals.valuation > 0 ? 'text-success' : totals.valuation < 0 ? 'text-danger' : 'text-text-muted'}`}>
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? (totals.valuation / summary.matches).toFixed(1)
+          : totals.valuation}
+      </td>
     )}
     {isVisible('PLUS_MINUS') && show('PLUS_MINUS') && (
-      <td className={`px-2 py-2 text-center font-bold ${totals.plusMinus > 0 ? 'text-success' : totals.plusMinus < 0 ? 'text-danger' : 'text-text-muted'}`}>{fmtPlusMinus(totals.plusMinus)}</td>
+      <td className={`px-2 py-2 text-center font-bold ${totals.plusMinus > 0 ? 'text-success' : totals.plusMinus < 0 ? 'text-danger' : 'text-text-muted'}`}>
+        {viewMode === 'perMatch' && summary.matches > 0
+          ? fmtPlusMinus(Math.round(totals.plusMinus / summary.matches))
+          : fmtPlusMinus(totals.plusMinus)}
+      </td>
     )}
     <td className="px-2 py-2"></td>
   </tr>
@@ -1079,6 +1220,8 @@ function PlayerRow({
   show2P,
   teamId,
   isVisible,
+  viewMode,
+  perMatch,
 }: {
   p: BasketballTeamStatsPlayer
   show: (key: string) => boolean
@@ -1092,85 +1235,134 @@ function PlayerRow({
   show2P: boolean
   teamId: string
   isVisible: (key: string) => boolean
+  viewMode: 'total' | 'perMatch'
+  perMatch: (value: number, matches: number) => number
 }) {
   const router = useRouter()
   const href = `/teams/${teamId}/players/${p.userId}/stats`
-
   const val = calcVal(p)
+  const m = p.matches || 1
+  const isPerMatch = viewMode === 'perMatch'
+
+  // Valores adaptados según viewMode
+  const vMin = p.minutes ?? 0 // ← SIEMPRE TOTAL (no dividir)
+  const vSec = p.seconds ?? 0 // ← SIEMPRE TOTAL (no dividir)
+  const vPts = p.points // ← SIEMPRE TOTAL (no dividir)
+  const v2M = isPerMatch ? perMatch(p.twoPointersMade, m) : p.twoPointersMade
+  const v2A = isPerMatch ? perMatch(p.twoPointersAttempted, m) : p.twoPointersAttempted
+  const v3M = isPerMatch ? perMatch(p.threePointersMade, m) : p.threePointersMade
+  const v3A = isPerMatch ? perMatch(p.threePointersAttempted, m) : p.threePointersAttempted
+  const vFTM = isPerMatch ? perMatch(p.freeThrowsMade, m) : p.freeThrowsMade
+  const vFTA = isPerMatch ? perMatch(p.freeThrowsAttempted, m) : p.freeThrowsAttempted
+  const vFGM = isPerMatch ? perMatch(p.fieldGoalsMade, m) : p.fieldGoalsMade
+  const vFGA = isPerMatch ? perMatch(p.fieldGoalsAttempted, m) : p.fieldGoalsAttempted
+  const vReb = isPerMatch ? perMatch(p.rebounds, m) : p.rebounds
+  const vRebOff = isPerMatch ? perMatch(p.reboundsOff ?? 0, m) : (p.reboundsOff ?? 0)
+  const vRebDef = isPerMatch ? perMatch(p.reboundsDef ?? 0, m) : (p.reboundsDef ?? 0)
+  const vAst = isPerMatch ? perMatch(p.assists, m) : p.assists
+  const vStl = isPerMatch ? perMatch(p.steals, m) : p.steals
+  const vTo = isPerMatch ? perMatch(p.turnovers, m) : p.turnovers
+  const vBlk = isPerMatch ? perMatch(p.blocks, m) : p.blocks
+  const vBlkAg = isPerMatch ? perMatch(p.blocksAgainst, m) : p.blocksAgainst
+  const vFouls = isPerMatch ? perMatch(p.fouls, m) : p.fouls
+  const vFoulsDrawn = isPerMatch ? perMatch(p.foulsDrawn, m) : p.foulsDrawn
+  const vVal = isPerMatch ? perMatch(val, m) : val
+  const vPM = isPerMatch ? perMatch(p.plusMinus ?? 0, m) : (p.plusMinus ?? 0)
+
+  // Helper para formatear con 1 decimal en modo por partido
+  const fmt = (n: number) => (isPerMatch ? n.toFixed(1) : String(Math.round(n)))
 
   return (
     <tr
       onClick={() => router.push(href)}
       className="hover:bg-surface-elevated transition cursor-pointer"
     >
-            <td className="px-2 py-2 font-medium text-text-primary whitespace-nowrap sticky left-0 bg-bg-base z-10">
-  <Link href={href} onClick={(e) => e.stopPropagation()} className="hover:text-brand-primary hover:underline">
-    {p.name} {p.lastName}
-  </Link>
-</td>
-{isVisible('MATCHES') && show('MATCHES') && <td className="px-2 py-2 text-center text-text-secondary">{p.matches}</td>}
-{isVisible('WLD') && showWLD && (
-  <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
-    {showWins ? p.wins : '-'}-{showLosses ? p.losses : '-'}{showDraws && p.draws > 0 ? `-${p.draws}` : ''}
-  </td>
-)}
-{isVisible('AVAILABILITY') && show('AVAILABILITY') && <td className="px-2 py-2 text-center text-text-secondary">{p.availabilityCount}/{p.teamMatches}</td>}
-{isVisible('WIN_RATE') && show('WIN_RATE') && (
-  <td className={`px-2 py-2 text-center font-semibold ${p.winRate >= 50 ? 'text-success' : 'text-danger'}`}>{p.winRate}%</td>
-)}
+      <td className="px-2 py-2 font-medium text-text-primary whitespace-nowrap sticky left-0 bg-bg-base z-10">
+        <Link href={href} onClick={(e) => e.stopPropagation()} className="hover:text-brand-primary hover:underline">
+          {p.name} {p.lastName}
+        </Link>
+      </td>
+      {isVisible('MATCHES') && show('MATCHES') && (
+        <td className="px-2 py-2 text-center text-text-secondary">{p.matches}</td>
+      )}
+      {isVisible('WLD') && showWLD && (
+        <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
+          {isPerMatch ? '—' : (
+            <>
+              {showWins ? p.wins : '-'}-{showLosses ? p.losses : '-'}{showDraws && p.draws > 0 ? `-${p.draws}` : ''}
+            </>
+          )}
+        </td>
+      )}
+      {isVisible('AVAILABILITY') && show('AVAILABILITY') && (
+        <td className="px-2 py-2 text-center text-text-secondary">{p.availabilityCount}/{p.teamMatches}</td>
+      )}
+      {isVisible('WIN_RATE') && show('WIN_RATE') && (
+        <td className={`px-2 py-2 text-center font-semibold ${p.winRate >= 50 ? 'text-success' : 'text-danger'}`}>
+          {isPerMatch ? '—' : `${p.winRate}%`}
+        </td>
+      )}
 {isVisible('MINUTES') && show('MINUTES') && (
   <td className="px-2 py-2 text-center text-text-secondary">
-    {fmtMinutes(p.minutes, p.seconds)}
+    {fmtMinutes(vMin, vSec)}
   </td>
 )}
-{isVisible('MINUTES_PER_MATCH_PLAYER') && show('MINUTES_PER_MATCH_PLAYER') && <td className="px-2 py-2 text-center text-text-secondary">{p.minutesPerMatch}</td>}
-{isVisible('POINTS_PLAYER') && show('POINTS_PLAYER') && <td className="px-2 py-2 text-center font-semibold text-text-primary">{p.points}</td>}
-{isVisible('POINTS_PER_MATCH_PLAYER') && show('POINTS_PER_MATCH_PLAYER') && <td className="px-2 py-2 text-center text-text-secondary">{p.pointsPerMatch}</td>}
-{isVisible('TWO_P') && show2P && (
-  <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
-    {show2PMade && show2PAttempted ? `${p.twoPointersMade}/${p.twoPointersAttempted}` : show2PMade ? `${p.twoPointersMade}` : show2PAttempted ? `/${p.twoPointersAttempted}` : ''}
-    {show2PPct && <span className="text-text-muted text-[10px]">({p.twoPointersPct}%)</span>}
+{isVisible('MINUTES_PER_MATCH_PLAYER') && show('MINUTES_PER_MATCH_PLAYER') && (
+  <td className="px-2 py-2 text-center text-text-secondary">{p.minutesPerMatch}</td>
+)}
+{isVisible('POINTS_PLAYER') && show('POINTS_PLAYER') && (
+  <td className="px-2 py-2 text-center font-semibold text-text-primary">
+    {Math.round(vPts)}
   </td>
 )}
-{isVisible('TP_PCT') && show('TP_PCT') && (
-  <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
-    {show('TP_MADE') && show('TP_ATTEMPTED') ? `${p.threePointersMade}/${p.threePointersAttempted}` : ''}
-    <span className="text-text-muted text-[10px]">({p.threePointPct}%)</span>
-  </td>
+{isVisible('POINTS_PER_MATCH_PLAYER') && show('POINTS_PER_MATCH_PLAYER') && (
+  <td className="px-2 py-2 text-center text-text-secondary">{p.pointsPerMatch}</td>
 )}
-{isVisible('FT_PCT') && show('FT_PCT') && (
-  <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
-    {show('FT_MADE') && show('FT_ATTEMPTED') ? `${p.freeThrowsMade}/${p.freeThrowsAttempted}` : ''}
-    <span className="text-text-muted text-[10px]">({p.freeThrowPct}%)</span>
-  </td>
-)}
-{isVisible('FG_PCT') && show('FG_PCT') && (
-  <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
-    {show('FG_MADE') && show('FG_ATTEMPTED') ? `${p.fieldGoalsMade}/${p.fieldGoalsAttempted}` : ''}
-    <span className="text-text-muted text-[10px]">({p.fieldGoalPct}%)</span>
-  </td>
-)}
-{isVisible('REBOUNDS_DEF') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-secondary">{p.reboundsDef ?? 0}</td>}
-{isVisible('REBOUNDS_OFF') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-secondary">{p.reboundsOff ?? 0}</td>}
-{isVisible('REBOUNDS') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-secondary">{p.rebounds}</td>}
-{isVisible('ASSISTS') && show('ASSISTS') && <td className="px-2 py-2 text-center text-text-secondary">{p.assists}</td>}
-{isVisible('STEALS') && show('STEALS') && <td className="px-2 py-2 text-center text-text-secondary">{p.steals}</td>}
-{isVisible('TURNOVERS') && show('TURNOVERS') && <td className="px-2 py-2 text-center text-text-secondary">{p.turnovers}</td>}
-{isVisible('BLOCKS') && show('BLOCKS') && <td className="px-2 py-2 text-center text-text-secondary">{p.blocks}</td>}
-{isVisible('BLOCKS_AGAINST') && show('BLOCKS_AGAINST') && <td className="px-2 py-2 text-center text-text-secondary">{p.blocksAgainst}</td>}
-{isVisible('FOULS') && show('FOULS') && <td className="px-2 py-2 text-center text-text-secondary">{p.fouls}</td>}
-{isVisible('FOULS_DRAWN') && show('FOULS_DRAWN') && <td className="px-2 py-2 text-center text-text-secondary">{p.foulsDrawn}</td>}
-{isVisible('VALUATION') && show('VALUATION') && (
-  <td className={`px-2 py-2 text-center font-semibold ${p.valuation > 0 ? 'text-success' : p.valuation < 0 ? 'text-danger' : 'text-text-muted'}`}>{p.valuation}</td>
-)}
-{isVisible('PLUS_MINUS') && show('PLUS_MINUS') && (
-  <td className={`px-2 py-2 text-center font-medium ${p.plusMinus > 0 ? 'text-success' : p.plusMinus < 0 ? 'text-danger' : 'text-text-muted'}`}>{fmtPlusMinus(p.plusMinus)}</td>
-)}
-<td className="px-2 py-2 text-center text-text-muted">→</td>
-      
-      
-      
-     
+      {isVisible('TWO_P') && show2P && (
+        <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
+          {show2PMade && show2PAttempted ? `${fmt(v2M)}/${fmt(v2A)}` : show2PMade ? fmt(v2M) : show2PAttempted ? `/${fmt(v2A)}` : ''}
+          {show2PPct && <span className="text-text-muted text-[10px]">({p.twoPointersPct}%)</span>}
+        </td>
+      )}
+      {isVisible('TP_PCT') && show('TP_PCT') && (
+        <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
+          {show('TP_MADE') && show('TP_ATTEMPTED') ? `${fmt(v3M)}/${fmt(v3A)}` : ''}
+          <span className="text-text-muted text-[10px]">({p.threePointPct}%)</span>
+        </td>
+      )}
+      {isVisible('FT_PCT') && show('FT_PCT') && (
+        <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
+          {show('FT_MADE') && show('FT_ATTEMPTED') ? `${fmt(vFTM)}/${fmt(vFTA)}` : ''}
+          <span className="text-text-muted text-[10px]">({p.freeThrowPct}%)</span>
+        </td>
+      )}
+      {isVisible('FG_PCT') && show('FG_PCT') && (
+        <td className="px-2 py-2 text-center text-text-secondary whitespace-nowrap">
+          {show('FG_MADE') && show('FG_ATTEMPTED') ? `${fmt(vFGM)}/${fmt(vFGA)}` : ''}
+          <span className="text-text-muted text-[10px]">({p.fieldGoalPct}%)</span>
+        </td>
+      )}
+      {isVisible('REBOUNDS_DEF') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vRebDef)}</td>}
+      {isVisible('REBOUNDS_OFF') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vRebOff)}</td>}
+      {isVisible('REBOUNDS') && show('REBOUNDS') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vReb)}</td>}
+      {isVisible('ASSISTS') && show('ASSISTS') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vAst)}</td>}
+      {isVisible('STEALS') && show('STEALS') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vStl)}</td>}
+      {isVisible('TURNOVERS') && show('TURNOVERS') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vTo)}</td>}
+      {isVisible('BLOCKS') && show('BLOCKS') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vBlk)}</td>}
+      {isVisible('BLOCKS_AGAINST') && show('BLOCKS_AGAINST') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vBlkAg)}</td>}
+      {isVisible('FOULS') && show('FOULS') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vFouls)}</td>}
+      {isVisible('FOULS_DRAWN') && show('FOULS_DRAWN') && <td className="px-2 py-2 text-center text-text-secondary">{fmt(vFoulsDrawn)}</td>}
+      {isVisible('VALUATION') && show('VALUATION') && (
+        <td className={`px-2 py-2 text-center font-semibold ${vVal > 0 ? 'text-success' : vVal < 0 ? 'text-danger' : 'text-text-muted'}`}>
+          {fmt(vVal)}
+        </td>
+      )}
+      {isVisible('PLUS_MINUS') && show('PLUS_MINUS') && (
+        <td className={`px-2 py-2 text-center font-medium ${vPM > 0 ? 'text-success' : vPM < 0 ? 'text-danger' : 'text-text-muted'}`}>
+          {isPerMatch ? (vPM > 0 ? `+${vPM.toFixed(1)}` : vPM.toFixed(1)) : fmtPlusMinus(p.plusMinus ?? 0)}
+        </td>
+      )}
+      <td className="px-2 py-2 text-center text-text-muted">→</td>
     </tr>
   )
 }

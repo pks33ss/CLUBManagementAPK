@@ -12,6 +12,8 @@ import {
   type PlayerStatsInput,
   type MatchResult,
 } from '@/lib/api/matches'
+import { MatchAIImportLauncher } from '@/components/matches/MatchAIImportLauncher'
+import { MatchOpponentAIImportLauncher } from '@/components/matches/MatchOpponentAIImportLauncher'
 
 // Extensión local: el backend acepta reboundsOff/reboundsDef en el upsert
 // aunque el tipo original no los declare.
@@ -1818,24 +1820,28 @@ export default function BasketballMatchStatsTab({ match, onUpdate }: Props) {
   const MAX_OPPONENTS = 15
   const remainingSlots = MAX_OPPONENTS - opponents.length
 
-const load = () => {
+// 1. Haz que load y loadOpponents devuelvan la promesa para poder hacerles await
+const load = async () => {
   if (!stats) setLoading(true)
   setError(null)
-  api
-    .get(`/matches/${match.id}/basketball-stats`)
-    .then((res) => setStats(res.data))
-    .catch((err) => {
-      setError(err.response?.data?.message || t('errorLoad'))
-    })
-    .finally(() => setLoading(false))
+  try {
+    const res = await api.get(`/matches/${match.id}/basketball-stats`)
+    setStats(res.data)
+  } catch (err: any) {
+    setError(err.response?.data?.message || t('errorLoad'))
+  } finally {
+    setLoading(false)
+  }
 }
 
-  const loadOpponents = () => {
-    api
-      .get(`/matches/${match.id}/opponents`)
-      .then((res) => setOpponents(res.data ?? []))
-      .catch(() => setOpponents([]))
+const loadOpponents = async () => {
+  try {
+    const res = await api.get(`/matches/${match.id}/opponents`)
+    setOpponents(res.data ?? [])
+  } catch {
+    setOpponents([])
   }
+}
 
 useEffect(() => {
   load()
@@ -2171,27 +2177,34 @@ const handleInclude = async (userId: string, name: string) => {
     }
   }
 
-  const handleImport = async () => {
-    if (isClosed) return
-        if (!guardDirty()) return
-    if (!selectedImportId) return
-    if (importMatchHasStats && !confirmOverwrite) return
-    setImporting(true)
-    try {
-      await api.post(`/matches/${match.id}/import-from-session`, {
-        statSessionId: selectedImportId,
-        overwrite: importMatchHasStats ? confirmOverwrite : true,
-      })
-      setShowImportModal(false)
-      load()
-      loadOpponents()
-      onUpdate()
-    } catch (err: any) {
-      alert(err.response?.data?.message || t('importError'))
-    } finally {
-      setImporting(false)
-    }
+// 2. Corrige handleImport para seguir la convención OBLIGATORIA
+const handleImport = async () => {
+  if (isClosed) return
+  if (!guardDirty()) return
+  if (!selectedImportId) return
+  if (importMatchHasStats && !confirmOverwrite) return
+  
+  setImporting(true)
+  try {
+    await api.post(`/matches/${match.id}/import-from-session`, {
+      statSessionId: selectedImportId,
+      overwrite: importMatchHasStats ? confirmOverwrite : true,
+    })
+    
+    // ✅ CONVENCIÓN OBLIGATORIA: Invalidar caché ANTES de recargar
+    invalidateCache(`/matches/${match.id}/basketball-stats`)
+    invalidateCache(`/matches/${match.id}/opponents`)
+    
+    // ✅ CONVENCIÓN OBLIGATORIA: await fetchXxx() en ese orden
+    await load()
+    await loadOpponents()
+    onUpdate()
+    
+    setShowImportModal(false)
+  } catch (err: any) {
+    alert(err.response?.data?.message || t('importError'))
   }
+}
 
   // Filas tal cual vienen del servidor (sin borrador). Sirven de base.
   const rosterBase: BasketballPlayerStatsExtended[] = useMemo(() => {
@@ -2558,15 +2571,28 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
             </div>
             <div className="flex gap-2 items-center flex-wrap">
               <ResultBadge result={stats.match.result} />
-              {!isClosed && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setShowImportModal(true)}
-                >
-                  {t('importButton')}
-                </Button>
-              )}
+{!isClosed && (
+  <>
+    <MatchAIImportLauncher
+      matchId={match.id}
+      teamId={match.team.id}
+      matchLabel={`${match.team?.name ?? ''} vs ${match.opponent} · ${new Date(match.date).toLocaleDateString()}`}
+      players={roster.map((r) => ({
+        id: r.userId,
+        number: r.jerseyNumber ?? 0,
+        name: `${r.lastName} ${r.name}`,
+      }))}
+      onSaveStats={async (userId, stats) => {
+        setTeamDraft((prev) => ({ ...prev, [userId]: stats }))
+        setSaveError(null)
+      }}
+    />
+    
+    <Button size="sm" variant="secondary" onClick={() => setShowImportModal(true)}>
+      {t('importButton')}
+    </Button>
+  </>
+)}
 <Button
   size="sm"
   variant={isClosed ? 'secondary' : 'primary'}
@@ -2848,6 +2874,24 @@ acc.rebounds += (op.stats.reboundsOff ?? 0) + (op.stats.reboundsDef ?? 0)
       >
         {t('addOpponentsButton')}
       </Button>
+      <MatchOpponentAIImportLauncher
+        matchId={match.id}
+        teamId={match.team.id}
+        matchLabel={`${match.opponent} · ${new Date(match.date).toLocaleDateString()}`}
+        opponents={opponents.map((o) => ({ id: o.id, number: o.number, name: o.name }))}
+        guardDirty={guardDirty}
+        reloadOpponents={async () => {
+          const res = await api.get(`/matches/${match.id}/opponents`)
+          const list = (res.data ?? []) as OpponentPlayerRow[]
+          setOpponents(list)
+          return list.map((o) => ({ id: o.id, number: o.number, name: o.name }))
+        }}
+        onFinished={async () => {
+          await load()
+          await loadOpponents()
+          onUpdate()
+        }}
+      />
       <Button
         size="sm"
         variant="secondary"

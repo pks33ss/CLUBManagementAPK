@@ -20,6 +20,7 @@ import { sessionToXlsx, xlsxToRows, xlsxTemplate, downloadXlsx } from '@/lib/riv
 import { RivalImageImportModal } from '@/components/rivals/RivalImageImportModal'
 import { useActiveTeam } from '@/lib/ActiveTeamContext'
 
+
 const pct = (m: number, a: number) => (a > 0 ? Math.round((m / a) * 1000) / 10 : 0)
 
 const normKey = (s: string) =>
@@ -615,6 +616,8 @@ export default function RivalsPage() {
   const [addCount, setAddCount] = useState(12)
   const [addRows, setAddRows] = useState<{ number: number; name: string }[]>([])
 
+  const [viewMode, setViewMode] = useState<'total' | 'perMatch'>('total')
+
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [aggregates, setAggregates] = useState<RivalAggregateRow[]>([])
@@ -1060,73 +1063,100 @@ export default function RivalsPage() {
   const rivalPlayers = (selected?.players ?? []).filter((p) => p.side === 'RIVAL')
   const versusPlayers = (selected?.players ?? []).filter((p) => p.side === 'VERSUS')
 
-  const aggRows = useMemo(
-    () =>
-      aggregates.map((a) => {
-        const g = Math.max(1, a.games)
-        const avg = draftFromStats(null)
-        for (const k of Object.keys(avg) as (keyof StatDraft)[]) avg[k] = (a.stats[k] ?? 0) / g
-        return { a, avg, der: derived(avg) }
-      }),
-    [aggregates],
-  )
+const aggRows = useMemo(
+  () =>
+    aggregates.map((a) => {
+      const g = Math.max(1, a.games)
+      // Sumas (totales)
+      const sum = draftFromStats(null)
+      for (const k of Object.keys(sum) as (keyof StatDraft)[]) {
+        sum[k] = a.stats[k] ?? 0
+      }
+      // Promedios (por partido)
+      const avg = draftFromStats(null)
+      for (const k of Object.keys(avg) as (keyof StatDraft)[]) {
+        avg[k] = (a.stats[k] ?? 0) / g
+      }
+      return { a, sum, avg, derSum: derived(sum), derAvg: derived(avg) }
+    }),
+  [aggregates],
+)
 
-  const aggTotals = useMemo(() => {
-    if (aggRows.length === 0) return null
-    const teamGames = Math.max(...aggRows.map((r) => r.a.games))
-    const sum = draftFromStats(null)
-    for (const r of aggRows) {
-      for (const k of Object.keys(sum) as (keyof StatDraft)[]) sum[k] += r.a.stats[k] ?? 0
-    }
-    const avg = draftFromStats(null)
-    for (const k of Object.keys(avg) as (keyof StatDraft)[]) avg[k] = sum[k] / teamGames
-    return { teamGames, avg, der: derived(avg) }
-  }, [aggRows])
+const aggTotals = useMemo(() => {
+  if (aggRows.length === 0) return null
+  const teamGames = Math.max(...aggRows.map((r) => r.a.games))
+  const sum = draftFromStats(null)
+  for (const r of aggRows) {
+    for (const k of Object.keys(sum) as (keyof StatDraft)[]) sum[k] += r.a.stats[k] ?? 0
+  }
+  const avg = draftFromStats(null)
+  for (const k of Object.keys(avg) as (keyof StatDraft)[]) avg[k] = sum[k] / teamGames
+  return { teamGames, sum, avg, derSum: derived(sum), derAvg: derived(avg) }
+}, [aggRows])
 
   const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1)
 
-  const aggValue = (col: string, avg: StatDraft, der: ReturnType<typeof derived>): React.ReactNode => {
-    switch (col) {
-      case 'MIN':
-        return `${Math.floor(avg.minutes)}:${String(Math.round(avg.seconds)).padStart(2, '0')}`
-      case 'PTS':
-        return one(der.points)
-      case 'TWO_P':
-        return `${one(avg.twoPointersMade)}/${one(avg.twoPointersAttempted)}`
-      case 'THREE_P':
-        return `${one(avg.threePointersMade)}/${one(avg.threePointersAttempted)}`
-      case 'FT':
-        return `${one(avg.freeThrowsMade)}/${one(avg.freeThrowsAttempted)}`
-      case 'TC':
-        return `${one(der.fgm)}/${one(der.fga)}`
-      case 'REB_DEF':
-        return one(avg.reboundsDef)
-      case 'REB_OFF':
-        return one(avg.reboundsOff)
-      case 'REB':
-        return one(der.rebounds)
-      case 'AST':
-        return one(avg.assists)
-      case 'STL':
-        return one(avg.steals)
-      case 'TO':
-        return one(avg.turnovers)
-      case 'BLK':
-        return one(avg.blocks)
-      case 'BLK_AG':
-        return one(avg.blocksAgainst)
-      case 'FOULS':
-        return one(avg.fouls)
-      case 'FOULS_DRAWN':
-        return one(avg.foulsDrawn)
-      case 'VAL':
-        return one(der.valuation)
-      case 'PM':
-        return avg.plusMinus > 0 ? `+${one(avg.plusMinus)}` : one(avg.plusMinus)
-      default:
-        return '—'
-    }
+const aggValue = (
+  col: string,
+  mode: 'total' | 'perMatch',
+  sum: StatDraft,
+  avg: StatDraft,
+  derSum: ReturnType<typeof derived>,
+  derAvg: ReturnType<typeof derived>,
+): React.ReactNode => {
+  const s = mode === 'total' ? sum : avg
+  const d = mode === 'total' ? derSum : derAvg
+  switch (col) {
+    case 'MIN':
+      return `${Math.floor(s.minutes)}:${String(Math.round(s.seconds)).padStart(2, '0')}`
+    case 'PTS':
+      return mode === 'total' ? d.points : one(d.points)
+    case 'TWO_P':
+      return mode === 'total'
+        ? `${s.twoPointersMade}/${s.twoPointersAttempted}`
+        : `${one(s.twoPointersMade)}/${one(s.twoPointersAttempted)}`
+    case 'THREE_P':
+      return mode === 'total'
+        ? `${s.threePointersMade}/${s.threePointersAttempted}`
+        : `${one(s.threePointersMade)}/${one(s.threePointersAttempted)}`
+    case 'FT':
+      return mode === 'total'
+        ? `${s.freeThrowsMade}/${s.freeThrowsAttempted}`
+        : `${one(s.freeThrowsMade)}/${one(s.freeThrowsAttempted)}`
+    case 'TC':
+      return mode === 'total'
+        ? `${d.fgm}/${d.fga}`
+        : `${one(d.fgm)}/${one(d.fga)}`
+    case 'REB_DEF':
+      return mode === 'total' ? s.reboundsDef : one(s.reboundsDef)
+    case 'REB_OFF':
+      return mode === 'total' ? s.reboundsOff : one(s.reboundsOff)
+    case 'REB':
+      return mode === 'total' ? d.rebounds : one(d.rebounds)
+    case 'AST':
+      return mode === 'total' ? s.assists : one(s.assists)
+    case 'STL':
+      return mode === 'total' ? s.steals : one(s.steals)
+    case 'TO':
+      return mode === 'total' ? s.turnovers : one(s.turnovers)
+    case 'BLK':
+      return mode === 'total' ? s.blocks : one(s.blocks)
+    case 'BLK_AG':
+      return mode === 'total' ? s.blocksAgainst : one(s.blocksAgainst)
+    case 'FOULS':
+      return mode === 'total' ? s.fouls : one(s.fouls)
+    case 'FOULS_DRAWN':
+      return mode === 'total' ? s.foulsDrawn : one(s.foulsDrawn)
+    case 'VAL':
+      return mode === 'total' ? d.valuation : one(d.valuation)
+    case 'PM':
+      return mode === 'total'
+        ? (s.plusMinus > 0 ? `+${s.plusMinus}` : s.plusMinus)
+        : (s.plusMinus > 0 ? `+${one(s.plusMinus)}` : one(s.plusMinus))
+    default:
+      return '—'
   }
+}
 
   if (loading) {
     return <div className="text-center py-12 text-text-muted">Cargando datos de rivales…</div>
@@ -1339,142 +1369,157 @@ export default function RivalsPage() {
         </>
       )}
 
-      {tab === 'aggregates' && (
-        <Card>
-          <CardBody>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-              <MultiSelectFilter
-                label="Equipo"
-                options={rivalOptions}
-                value={filters.rivalNames}
-                onChange={(v) => setFilters((f) => ({ ...f, rivalNames: v }))}
-              />
-              <MultiSelectFilter
-                label="Jugador"
-                options={playerOptions}
-                value={filters.playerKeys}
-                onChange={(v) => setFilters((f) => ({ ...f, playerKeys: v }))}
-              />
-              <MultiSelectFilter
-                label="Partidos"
-                options={versusOptions}
-                value={filters.versusNames}
-                onChange={(v) => setFilters((f) => ({ ...f, versusNames: v }))}
-              />
-              <MultiSelectFilter
-                label="Categoría"
-                options={categoryOptions}
-                value={filters.categories}
-                onChange={(v) => setFilters((f) => ({ ...f, categories: v }))}
-              />
-            </div>
+{tab === 'aggregates' && (
+  <Card>
+    <CardBody>
+      {/* Selector Totales / Por partido */}
+      <div className="flex items-center justify-end gap-2 mb-4">
+        <label className="text-xs text-text-muted font-medium whitespace-nowrap">
+          {t('viewMode')}:
+        </label>
+        <select
+          value={viewMode}
+          onChange={(e) => setViewMode(e.target.value as 'total' | 'perMatch')}
+          className="px-2 py-1 text-xs bg-surface-elevated border border-border-subtle text-text-primary rounded"
+        >
+          <option value="total">{t('viewModeTotal')}</option>
+          <option value="perMatch">{t('viewModePerMatch')}</option>
+        </select>
+      </div>
 
-            <div className="flex justify-end mb-4">
-              <button
-                onClick={() =>
-                  setFilters({
-                    rivalNames: null,
-                    versusNames: null,
-                    categories: null,
-                    playerKeys: null,
-                  })
-                }
-                className="text-xs font-bold text-brand-primary hover:underline"
-              >
-                Restablecer todos los filtros
-              </button>
-            </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+        <MultiSelectFilter
+          label="Equipo"
+          options={rivalOptions}
+          value={filters.rivalNames}
+          onChange={(v) => setFilters((f) => ({ ...f, rivalNames: v }))}
+        />
+        <MultiSelectFilter
+          label="Jugador"
+          options={playerOptions}
+          value={filters.playerKeys}
+          onChange={(v) => setFilters((f) => ({ ...f, playerKeys: v }))}
+        />
+        <MultiSelectFilter
+          label="Partidos"
+          options={versusOptions}
+          value={filters.versusNames}
+          onChange={(v) => setFilters((f) => ({ ...f, versusNames: v }))}
+        />
+        <MultiSelectFilter
+          label="Categoría"
+          options={categoryOptions}
+          value={filters.categories}
+          onChange={(v) => setFilters((f) => ({ ...f, categories: v }))}
+        />
+      </div>
 
-            {noSelection ? (
-              <p className="text-text-muted text-center py-8">
-                Hay un filtro sin ninguna selección. Elige al menos un valor o pulsa
-                «Restablecer todos los filtros».
-              </p>
-            ) : aggRows.length === 0 ? (
-              <p className="text-text-muted text-center py-8">No hay datos para estos filtros.</p>
-            ) : (
-              <div className="overflow-x-auto scrollbar-menu">
-                <table className="w-full min-w-max text-xs">
-                  <thead className="bg-surface-elevated">
-                    <tr>
-                      <th className="sticky left-0 z-20 bg-surface-elevated px-2 py-2 text-left text-[10px] font-bold uppercase text-text-muted">
-                        Jugador
-                      </th>
-                      <th className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted">
-                        Equipo
-                      </th>
-                      <th className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted">
-                        PJ
-                      </th>
-                      {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
-                        <th
-                          key={c}
-                          className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted whitespace-nowrap"
-                        >
-                          {COL_LABEL[c] ?? c}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-subtle">
-                    {aggRows.map(({ a, avg, der }) => (
-                      <tr
-                        key={`${a.teamName}-${a.number}-${a.name ?? ''}`}
-                        className="transition hover:bg-surface-elevated"
-                      >
-<td className="sticky left-0 z-10 whitespace-nowrap bg-bg-base px-2 py-2 font-medium text-text-primary">
-  <span className="mr-1 text-text-muted">
-    #{Array.isArray(a.numbers) ? a.numbers.join(',#') : a.number}
-  </span>
-  {a.name || 'Sin nombre'}
-</td>
-                        <td className="whitespace-nowrap px-2 py-2 text-center text-text-secondary">
-                          {a.teamName}
-                        </td>
-                        <td className="px-2 py-2 text-center tabular-nums text-text-secondary">
-                          {a.games}
-                        </td>
-                        {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
-                          <td
-                            key={c}
-                            className={`whitespace-nowrap px-2 py-2 text-center tabular-nums ${
-                              c === 'PTS' || c === 'VAL'
-                                ? 'font-bold text-text-primary'
-                                : 'text-text-secondary'
-                            }`}
-                          >
-                            {aggValue(c, avg, der)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                  {aggTotals && (
-                    <tfoot className="border-t-2 border-brand-primary/30 bg-brand-primary/5">
-                      <tr className="font-bold">
-                        <td className="sticky left-0 z-10 bg-surface-elevated px-2 py-2 text-[10px] uppercase tracking-wide text-brand-primary">
-                          Total · por partido
-                        </td>
-                        <td className="px-2 py-2 text-center text-[10px] uppercase text-text-muted">
-                          Equipo
-                        </td>
-                        <td className="px-2 py-2 text-center text-text-primary">
-                          {aggTotals.teamGames}
-                        </td>
-                        {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
-                          <td key={c} className="whitespace-nowrap px-2 py-2 text-center text-text-primary">
-                            {aggValue(c, aggTotals.avg, aggTotals.der)}
-                          </td>
-                        ))}
-                      </tr>
-                    </tfoot>
-                  )}
-                </table>
-              </div>
+      <div className="flex justify-end mb-4">
+        <button
+          onClick={() =>
+            setFilters({
+              rivalNames: null,
+              versusNames: null,
+              categories: null,
+              playerKeys: null,
+            })
+          }
+          className="text-xs font-bold text-brand-primary hover:underline"
+        >
+          Restablecer todos los filtros
+        </button>
+      </div>
+
+      {noSelection ? (
+        <p className="text-text-muted text-center py-8">
+          Hay un filtro sin ninguna selección. Elige al menos un valor o pulsa
+          «Restablecer todos los filtros».
+        </p>
+      ) : aggRows.length === 0 ? (
+        <p className="text-text-muted text-center py-8">No hay datos para estos filtros.</p>
+      ) : (
+        <div className="overflow-x-auto scrollbar-menu">
+          <table className="w-full min-w-max text-xs">
+            <thead className="bg-surface-elevated">
+              <tr>
+                <th className="sticky left-0 z-20 bg-surface-elevated px-2 py-2 text-left text-[10px] font-bold uppercase text-text-muted">
+                  Jugador
+                </th>
+                <th className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted">
+                  Equipo
+                </th>
+                <th className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted">
+                  PJ
+                </th>
+                {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
+                  <th
+                    key={c}
+                    className="px-2 py-2 text-center text-[10px] font-bold uppercase text-text-muted whitespace-nowrap"
+                  >
+                    {COL_LABEL[c] ?? c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+{aggRows.map(({ a, sum, avg, derSum, derAvg }) => (
+  <tr
+    key={`${a.teamName}-${a.number}-${a.name ?? ''}`}
+    className="transition hover:bg-surface-elevated"
+  >
+    <td className="sticky left-0 z-10 whitespace-nowrap bg-bg-base px-2 py-2 font-medium text-text-primary">
+      <span className="mr-1 text-text-muted">
+        #{Array.isArray(a.numbers) ? a.numbers.join(',#') : a.number}
+      </span>
+      {a.name || 'Sin nombre'}
+    </td>
+    <td className="whitespace-nowrap px-2 py-2 text-center text-text-secondary">
+      {a.teamName}
+    </td>
+    <td className="px-2 py-2 text-center tabular-nums text-text-secondary">
+      {a.games}
+    </td>
+    {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
+      <td
+        key={c}
+        className={`whitespace-nowrap px-2 py-2 text-center tabular-nums ${
+          c === 'PTS' || c === 'VAL'
+            ? 'font-bold text-text-primary'
+            : 'text-text-secondary'
+        }`}
+      >
+        {aggValue(c, viewMode, sum, avg, derSum, derAvg)}
+      </td>
+    ))}
+  </tr>
+))}
+            </tbody>
+            {aggTotals && (
+              <tfoot className="border-t-2 border-brand-primary/30 bg-brand-primary/5">
+                <tr className="font-bold">
+                  <td className="sticky left-0 z-10 bg-surface-elevated px-2 py-2 text-[10px] uppercase tracking-wide text-brand-primary">
+                    {viewMode === 'perMatch' ? 'Total · por partido' : 'Total'}
+                  </td>
+                  <td className="px-2 py-2 text-center text-[10px] uppercase text-text-muted">
+                    Equipo
+                  </td>
+                  <td className="px-2 py-2 text-center text-text-primary">
+                    {viewMode === 'perMatch' ? '—' : aggTotals.teamGames}
+                  </td>
+                  {COLUMNS.filter((c) => c !== 'PLAYER').map((c) => (
+                    <td key={c} className="whitespace-nowrap px-2 py-2 text-center text-text-primary">
+                      {aggValue(c, viewMode, aggTotals.sum, aggTotals.avg, aggTotals.derSum, aggTotals.derAvg)}
+                    </td>
+                  ))}
+                </tr>
+              </tfoot>
             )}
-          </CardBody>
-        </Card>
+          </table>
+        </div>
       )}
+    </CardBody>
+  </Card>
+)}
 
       <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="Nueva sesión de scouting" size="md">
         <form onSubmit={handleCreate} className="space-y-4">
